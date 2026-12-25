@@ -33,6 +33,17 @@ pnpm run build
 
 更详细的界面说明、明暗与窄屏截图、自动检查结果及最终数据边界，见仓库外的本地交付记录 `../english-practice-machine-design/README.md`。
 
+## 直接从源码运行（当前工作方式）
+
+不重新打包，直接运行源码。`start-dev.ps1` 启动两段开发服务：
+
+- FastAPI / Uvicorn 后端：<http://127.0.0.1:8765>，`--reload`；数据目录为源码内的 `backend/data`（由应用启动时初始化，不是旧安装版的数据目录）。
+- Vite 前端：<http://127.0.0.1:5173>，热更新；其 `/api` 代理到 8765。源码入口是 `frontend/src/main.ts`，样式由 `study-theme.css`、`dashboard-glass.css` 与 `design-refresh.css` 等直接提供。
+
+本机已在 `.venv` 中安装 `requirements.txt` 的 Python 依赖，前端 `node_modules` 也已就绪。在项目根目录执行 `.\start-dev.ps1` 即可启动；终端保持打开时两段服务运行。`open-quiet-desk-dev.ps1` 则会在服务尚未运行时隐藏启动它，并打开 5173；开始菜单的「英语刷题机」现在指向该源码启动器。
+
+修改 `frontend/src` 后保存，Vite 会更新已打开的页面。需要类型检查或生成生产资源时仍可在 `frontend` 目录执行 `pnpm run build`。安装目录（官方运行时与已覆盖的前端）保留为备用，但不在运行、不再作为当前入口；若将来要改回安装版，需停止源码服务并把开始菜单快捷方式重新指向安装目录的可执行文件。
+
 ## 本机安装与回退
 
 - 当前采用**原地覆盖**：Quiet Desk 前端构建已替换官方 v1.0.2 安装内的 `_internal/frontend/dist`，仍由原安装的可执行文件启动，原数据目录 `%LOCALAPPDATA%\EnglishPracticeMachinePublic` 保持原样。不再保留并行的 Quiet Desk 程序副本、重复数据或第二套日常入口。
