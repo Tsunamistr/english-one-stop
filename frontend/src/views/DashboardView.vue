@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { TextCursorInput, ListOrdered, Headphones, Files, ListChecks, ArrowRight, BookOpen, Sparkles, Star } from 'lucide-vue-next'
+import { TextCursorInput, ListOrdered, Headphones, ArrowRight, BookOpen, Star } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { get, post } from '../api'
@@ -10,6 +10,15 @@ import '../dashboard-glass.css'
 const router = useRouter()
 const data = ref<any>(null)
 const error = ref('')
+const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月']
+const weekdayNames = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+const now = new Date()
+const today = {
+  day: String(now.getDate()).padStart(2, '0'),
+  month: monthNames[now.getMonth()],
+  weekday: weekdayNames[now.getDay()],
+  iso: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
+}
 const studyTodos = computed(() => {
   if (!data.value) return null
   const session = data.value.resume_session
@@ -44,14 +53,14 @@ const hasPracticeType = (type: string) =>
 const hasAnyPractice = computed(() =>
   ['cloze', 'reading', 'part_b', 'listening'].some(hasPracticeType),
 )
-const practiceGridClass = computed(() => {
-  const count = ['cloze', 'reading', 'part_b', 'listening']
-    .filter(hasPracticeType).length
-  if (count >= 4) return 'grid-4'
-  if (count === 3) return 'grid-3'
-  if (count === 2) return 'grid-2'
-  return ''
-})
+function practiceCountLabel(type: string) {
+  if (type === 'listening') {
+    const count = Number(data.value?.paper_type_counts?.listening || 0)
+    return count ? `${count} 套可练` : ''
+  }
+  const count = Number(data.value?.unit_type_counts?.[type] || 0)
+  return count ? `${count} 题可练` : ''
+}
 
 function wordMeaning(word: any) {
   return word.common_meaning || word.contextual_meaning || '释义整理中'
@@ -147,11 +156,25 @@ async function randomPractice(type: string) {
 
 <template>
   <div class="page glass-dashboard">
+    <header class="dashboard-masthead">
+      <div class="masthead-copy">
+        <h1>慢一点读，<br />答案常藏在句子之间。</h1>
+        <p>今天从一篇真题开始，或者先复习到期的生词。</p>
+      </div>
+      <time
+        class="masthead-date"
+        :datetime="today.iso"
+        :aria-label="`今天 ${today.month}${today.day}日 ${today.weekday}`"
+      >
+        <strong>{{ today.day }}</strong>
+        <span>{{ today.month }}<br />{{ today.weekday }}</span>
+      </time>
+    </header>
     <div class="dashboard-bank-row"><QuestionBankSwitcher :show-library-link="true" @changed="loadHome" /></div>
     <StudyTodos :tasks="studyTodos" :failed="!!error" @retry="loadHome" />
     <div v-if="error" class="warning">{{ error }}</div>
-    <section v-if="vocabulary.length" class="vocabulary-ticker card" @mouseenter="tickerPaused=true" @mouseleave="tickerPaused=false">
-      <div class="ticker-heading"><div><span class="eyebrow">VOCABULARY REVIEW</span><h3>词汇回顾</h3></div><RouterLink to="/vocabulary">查看单词本 →</RouterLink></div>
+    <section v-if="vocabulary.length" class="vocabulary-ticker" @mouseenter="tickerPaused=true" @mouseleave="tickerPaused=false">
+      <div class="ticker-heading"><h3>词汇回顾</h3><RouterLink to="/vocabulary">查看单词本 →</RouterLink></div>
       <div class="ticker-window">
         <Transition name="vocabulary-flip" mode="out-in">
           <div :key="vocabularyPage" class="ticker-group">
@@ -166,46 +189,50 @@ async function randomPractice(type: string) {
         </Transition>
       </div>
     </section>
-    <div v-if="hasAnyPractice" class="section-title"><h2>题型练习</h2></div>
-    <div v-if="hasAnyPractice" class="grid practice-actions" :class="practiceGridClass">
-      <button v-if="hasPracticeType('cloze')" class="card action-card" type="button" @click="randomPractice('cloze')">
-        <span class="feature-icon orange"><TextCursorInput :size="28" /></span>
-        <span class="action-copy"><h3>完形填空</h3></span>
-        <ArrowRight class="action-arrow" :size="19" />
-      </button>
-      <button v-if="hasPracticeType('reading')" class="card action-card" type="button" @click="randomPractice('reading')">
-        <span class="feature-icon sage"><BookOpen :size="28" /></span>
-        <span class="action-copy"><h3>阅读理解</h3></span>
-        <ArrowRight class="action-arrow" :size="19" />
-      </button>
-      <button v-if="hasPracticeType('part_b')" class="card action-card" type="button" @click="randomPractice('part_b')">
-        <span class="feature-icon blue"><ListOrdered :size="28" /></span>
-        <span class="action-copy"><h3>阅读 Part B</h3></span>
-        <ArrowRight class="action-arrow" :size="19" />
-      </button>
-      <button v-if="hasListening" class="card action-card" type="button" @click="randomPractice('listening')">
-        <span class="feature-icon purple"><Headphones :size="42" aria-hidden="true" /></span>
-        <span class="action-copy"><h3>听力练习</h3></span>
-        <ArrowRight class="action-arrow" :size="19" />
-      </button>
-    </div>
-    <div v-else-if="data" class="card empty">
-      当前题库配置中还没有可练习的已发布题目，请先切换题库配置或导入题库。
-      <RouterLink class="button ghost compact" to="/library">前往题库</RouterLink>
-    </div>
-    <section v-if="data" class="dashboard-bank-summary" aria-label="题库概览">
-        <h2>题库概览</h2>
-        <dl class="overview-grid">
-          <div class="overview-stat"><dt><span>试卷</span><Files aria-hidden="true" /></dt><dd>{{ data.paper_count }}<small>套</small></dd></div>
-          <div class="overview-stat"><dt><span>篇目</span><BookOpen aria-hidden="true" /></dt><dd>{{ data.unit_count }}<small>篇</small></dd></div>
-          <div class="overview-stat"><dt><span>客观题</span><ListChecks aria-hidden="true" /></dt><dd>{{ data.question_count }}<small>道</small></dd></div>
-        </dl>
+    <div v-if="data" class="dashboard-workbench">
+      <section class="practice-board">
+        <div class="board-heading">
+          <h2>题型练习</h2>
+          <p>随机抽取一篇，保留完整语境。</p>
+        </div>
+        <div v-if="hasAnyPractice" class="practice-list">
+          <button v-if="hasPracticeType('cloze')" class="practice-row" type="button" @click="randomPractice('cloze')">
+            <span class="practice-icon"><TextCursorInput :size="23" /></span>
+            <span class="practice-copy"><strong>完形填空</strong><small>{{ practiceCountLabel('cloze') }}</small></span>
+            <ArrowRight class="practice-row-arrow" :size="20" />
+          </button>
+          <button v-if="hasPracticeType('reading')" class="practice-row" type="button" @click="randomPractice('reading')">
+            <span class="practice-icon"><BookOpen :size="23" /></span>
+            <span class="practice-copy"><strong>阅读理解</strong><small>{{ practiceCountLabel('reading') }}</small></span>
+            <ArrowRight class="practice-row-arrow" :size="20" />
+          </button>
+          <button v-if="hasPracticeType('part_b')" class="practice-row" type="button" @click="randomPractice('part_b')">
+            <span class="practice-icon"><ListOrdered :size="23" /></span>
+            <span class="practice-copy"><strong>阅读 Part B</strong><small>{{ practiceCountLabel('part_b') }}</small></span>
+            <ArrowRight class="practice-row-arrow" :size="20" />
+          </button>
+          <button v-if="hasListening" class="practice-row" type="button" @click="randomPractice('listening')">
+            <span class="practice-icon"><Headphones :size="23" /></span>
+            <span class="practice-copy"><strong>听力练习</strong><small>{{ practiceCountLabel('listening') }}</small></span>
+            <ArrowRight class="practice-row-arrow" :size="20" />
+          </button>
+        </div>
+        <div v-else class="practice-empty">
+          <p>当前题库配置中还没有可练习的已发布题目，请先切换题库配置或导入题库。</p>
+          <RouterLink class="button ghost compact" to="/library">前往题库</RouterLink>
+        </div>
       </section>
+      <aside class="bank-ledger" aria-label="题库概览">
+        <div class="ledger-head">
+          <h2>题库概览</h2>
+          <BookOpen :size="18" aria-hidden="true" />
+        </div>
+        <dl class="ledger-list">
+          <div><dt>试卷</dt><dd>{{ data.paper_count }}<small>套</small></dd></div>
+          <div><dt>篇目</dt><dd>{{ data.unit_count }}<small>篇</small></dd></div>
+          <div><dt>客观题</dt><dd>{{ data.question_count }}<small>道</small></dd></div>
+        </dl>
+      </aside>
+    </div>
   </div>
 </template>
-
-
-<style scoped>
-
-.dashboard-bank-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.dashboard-bank-row :deep(.bank-switcher){flex:1;min-width:0;margin:0}.dashboard-bank-row>.button{flex-shrink:0}.dashboard-bank-summary{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 20px;padding:14px 0;border-top:1px solid var(--line);color:var(--muted)}.dashboard-bank-summary h2{margin:0;font-size:.95rem;color:var(--ink)}.dashboard-bank-summary span{font-size:.88rem}.section-title h2{font-size:1.1rem;letter-spacing:0}
-</style>

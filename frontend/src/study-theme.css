@@ -1,79 +1,128 @@
-/* Approved shared palette; geometry and release UI remain platform-owned. */
-html:root .study-hero {
-  background-image: linear-gradient(90deg, rgba(250,252,255,.98), rgba(250,252,255,.86) 48%, rgba(250,252,255,.15)),
-    url("/assets/backgrounds/study-coast-morning-v1.webp");
-}
-html:root.dark .study-hero {
-  background-image: linear-gradient(90deg, rgba(37,40,47,.98), rgba(37,40,47,.86) 48%, rgba(37,40,47,.15)),
-    url("/assets/backgrounds/study-coast-dusk-v1.webp");
-}
+/* Quiet Desk theme: warm paper, pine-green ink and one restrained brass accent.
+   Tokens drive the whole desktop app; the 2026-12 coast photographs and glass
+   surfaces are intentionally removed for a calmer reading surface. */
 html:root {
   color-scheme: light;
-  --bg: #edf2f6;
-  --surface: rgba(250, 252, 255, .94);
-  --surface-solid: #fafcff;
-  --ink: #29313c;
-  --muted: #616d7d;
-  --line: rgba(91, 110, 133, .18);
-  --line-strong: rgba(75, 95, 121, .28);
-  --primary: #416a9a;
-  --primary-hover: #315580;
-  --primary-soft: #dfeaf6;
-  --primary-faint: #edf3fa;
-  --lavender: #e9e4f5;
-  --apricot: #f7dfc6;
-  --blue: #dcecf4;
-  --danger: #b54f46;
-  --danger-soft: #fae3dd;
-  --success: #34785a;
-  --focus: rgba(65, 106, 154, .3);
-  --shadow-sm: 0 4px 14px rgba(57, 66, 58, .075);
-  --shadow: 0 16px 42px rgba(57, 66, 58, .13);
+  --bg: #f3f0e7;
+  --bg-soft: #ebe7dc;
+  --sidebar-bg: #ebe7dc;
+  --surface: #fcfaf5;
+  --surface-solid: #fcfaf5;
+  --surface-raised: #fffef9;
+  --ink: #1f2c25;
+  --ink-soft: #33453b;
+  --muted: #68746c;
+  --line: #e2ddd0;
+  --line-strong: #c9c2b2;
+  --primary: #2d5745;
+  --primary-hover: #214235;
+  --primary-soft: #dfe9e1;
+  --primary-faint: #edf2ed;
+  --on-primary: #fbf8ef;
+  /* Filled actions stay dark in both themes so a page never becomes a field
+     of pale mint slabs after dark mode is switched on. */
+  --action-bg: #2d5745;
+  --action-hover: #214235;
+  --action-ink: #fbf8ef;
+  --gold: #ad864f;
+  --gold-soft: #efe4d2;
+  --lavender: #e8e2e8;
+  --apricot: #eee3cf;
+  --blue: #dde8e5;
+  --danger: #a54e44;
+  --danger-soft: #f5e3de;
+  --danger-solid: #a54e44;
+  --danger-solid-hover: #8f4038;
+  --danger-ink: #fff8ef;
+  --success: #3b6e56;
+  --focus: rgba(45, 87, 69, .28);
+  --shadow-sm: 0 1px 2px rgba(35, 45, 38, .04);
+  --shadow: 0 24px 60px rgba(26, 36, 30, .14);
+  --shadow-hover: 0 18px 38px rgba(26, 36, 30, .10);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --font-display: "STZhongsong", "Noto Serif SC", "Songti SC", Georgia, serif;
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", Arial, sans-serif;
+  --font-reading: Georgia, "Times New Roman", Cambria, "Songti SC", serif;
+  --ledger-bg: #29463a;
+  --ledger-ink: #f7f2e6;
+  --ledger-muted: #b7c5bb;
   background-color: var(--bg);
 }
 
 html:root.dark {
   color-scheme: dark;
-  --bg: #191b20;
-  --surface: rgba(37, 40, 47, .94);
-  --surface-solid: #25282f;
-  --ink: #f0f1f5;
-  --muted: #b7bdc8;
-  --line: rgba(211, 216, 235, .15);
-  --line-strong: rgba(211, 216, 235, .25);
-  --primary: #a5c5ed;
-  --primary-hover: #c0d7f4;
-  --primary-soft: #334154;
-  --primary-faint: #2b3340;
-  --lavender: #38324f;
-  --apricot: #49382f;
-  --blue: #263c58;
-  --danger: #f0a097;
-  --danger-soft: #4c3038;
-  --success: #91d5ae;
-  --focus: rgba(165, 197, 237, .34);
-  --shadow-sm: 0 5px 17px rgba(0, 0, 0, .2);
-  --shadow: 0 18px 48px rgba(0, 0, 0, .3);
+  --bg: #111813;
+  --bg-soft: #16211b;
+  --sidebar-bg: #0e1511;
+  --surface: #1a2620;
+  --surface-solid: #1a2620;
+  --surface-raised: #213028;
+  --ink: #eae8dd;
+  --ink-soft: #c8d1c8;
+  --muted: #9daaa0;
+  --line: #2c3a31;
+  --line-strong: #435247;
+  --primary: #a8c8b5;
+  --primary-hover: #bfdccc;
+  --primary-soft: #294237;
+  --primary-faint: #203026;
+  --on-primary: #122018;
+  --action-bg: #3b6b52;
+  --action-hover: #4b8064;
+  --action-ink: #fbf7ea;
+  --gold: #d3b27c;
+  --gold-soft: #3b3022;
+  --lavender: #302d3a;
+  --apricot: #3c3123;
+  --blue: #24383a;
+  --danger: #e3a096;
+  --danger-soft: #4a302c;
+  --danger-solid: #c77b70;
+  --danger-solid-hover: #d68e83;
+  --danger-ink: #1f1412;
+  --success: #92c8ae;
+  --focus: rgba(168, 200, 181, .34);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .18);
+  --shadow: 0 24px 60px rgba(0, 0, 0, .40);
+  --shadow-hover: 0 18px 38px rgba(0, 0, 0, .28);
+  --ledger-bg: #20392d;
+  --ledger-ink: #f3efe4;
+  --ledger-muted: #afc1b5;
 }
 
 html:root body {
   background-color: var(--bg);
-  background-image:
-    linear-gradient(rgba(237, 242, 246, .22), rgba(237, 242, 246, .22)),
-    url("/assets/backgrounds/study-coast-morning-v1.webp");
-  background-repeat: no-repeat;
-  background-position: center bottom;
-  background-size: cover;
-  background-attachment: fixed;
+  background-image: none;
+  background-attachment: scroll;
+  color: var(--ink);
 }
 
-html:root.dark .button:not(.secondary):not(.ghost):not(.danger) {
-  color: #191b20;
+/* A barely-there paper grain keeps large flat fields from feeling sterile. */
+html:root body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .034;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  mix-blend-mode: multiply;
 }
 
-html:root.dark body {
-  background-color: var(--bg);
-  background-image:
-    linear-gradient(rgba(25, 27, 32, .32), rgba(25, 27, 32, .32)),
-    url("/assets/backgrounds/study-coast-dusk-v1.webp");
+html:root body #app {
+  position: relative;
+  z-index: 1;
+}
+
+html:root.dark body::before {
+  opacity: .05;
+  mix-blend-mode: soft-light;
+}
+
+html:root.dark ::selection {
+  background: color-mix(in srgb, var(--primary) 34%, transparent);
 }

@@ -1,0 +1,737 @@
+/* Quiet Desk shared layer. Loaded after the platform styles so colour, radius,
+   spacing and control polish apply across every desktop page without touching
+   question, practice or AI business logic. */
+
+/* ---- App shell ----------------------------------------------------------- */
+html:root body #app .sidebar {
+  border-right: 0;
+  background-color: var(--sidebar-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html:root body #app .brand-mark {
+  width: 46px;
+  height: 46px;
+  flex-basis: 46px;
+  border-radius: 14px;
+  background: var(--action-bg);
+  color: var(--action-ink);
+  box-shadow: none;
+  overflow: hidden;
+}
+html:root body #app .brand-mark svg { width: 24px; height: 24px; stroke-width: 1.7; }
+html:root body #app .brand strong { font-family: var(--font-display); font-weight: 600; letter-spacing: .02em; }
+html:root body #app .brand small { color: var(--muted); letter-spacing: .02em; }
+
+@media (min-width: 981px) {
+  html:root body #app .app-shell { grid-template-columns: 264px minmax(0, 1fr); }
+  html:root body #app .sidebar { height: var(--app-vh); padding: 29px 16px 20px; }
+  html:root body #app .brand { gap: 13px; padding: 2px 10px 32px; }
+  html:root body #app .desktop-nav { gap: 5px; }
+  html:root body #app .desktop-nav a {
+    min-height: 52px;
+    padding: 10px 14px;
+    gap: 13px;
+    border-radius: 14px;
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: .01em;
+    transform: none;
+  }
+  html:root body #app .desktop-nav a > svg {
+    width: 21px;
+    height: 21px;
+    flex-basis: 21px;
+    color: var(--muted);
+    stroke-width: 1.7;
+    transition: color .18s ease;
+  }
+  html:root body #app .desktop-nav a:hover {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--primary) 7%, transparent);
+    transform: none;
+  }
+  html:root body #app .desktop-nav a:hover > svg { color: var(--primary); }
+  html:root body #app .desktop-nav a.router-link-active {
+    color: var(--action-ink);
+    background: var(--action-bg);
+    box-shadow: none;
+  }
+  html:root body #app .desktop-nav a.router-link-active > svg { color: var(--action-ink); }
+  html:root body #app .desktop-nav a.router-link-active:hover {
+    color: var(--action-ink);
+    background: var(--action-hover);
+  }
+}
+
+html:root body #app .sidebar-note {
+  margin-top: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px 10px 14px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: .72rem;
+  line-height: 1.7;
+}
+html:root body #app .sidebar-note > svg { flex: none; margin-top: 3px; color: var(--gold); }
+html:root body #app .sidebar-note p { margin: 0; }
+html:root body #app .sidebar-note strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-size: .9rem;
+  font-weight: 500;
+  letter-spacing: .03em;
+}
+html:root body #app .sidebar-note span { display: block; font-size: .7rem; color: var(--muted); }
+html:root body #app .theme-button {
+  min-height: 46px;
+  margin-top: 8px;
+  padding: 9px 12px;
+  gap: 10px;
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: .86rem;
+  font-weight: 500;
+}
+html:root body #app .theme-button:hover { background: var(--primary-faint); color: var(--ink); }
+
+/* ---- Shared surfaces and controls --------------------------------------- */
+html:root body #app .page {
+  width: min(100%, 1600px);
+  margin-inline: auto;
+}
+
+html:root body #app .card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html:root body #app .button {
+  color: var(--action-ink);
+  background: var(--action-bg);
+  border-radius: 10px;
+  font-weight: 550;
+  letter-spacing: .01em;
+  box-shadow: none;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .16s ease;
+}
+html:root body #app .button:hover:not(:disabled) {
+  background: var(--action-hover);
+  color: var(--action-ink);
+  box-shadow: none;
+  transform: translateY(-1px);
+}
+html:root body #app .button:active:not(:disabled) { transform: translateY(0); }
+html:root body #app .button.secondary {
+  background: var(--surface-raised);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+html:root body #app .button.secondary:hover:not(:disabled) {
+  background: var(--primary-faint);
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--primary) 38%, var(--line-strong));
+  transform: translateY(-1px);
+}
+html:root body #app .button.ghost {
+  background: transparent;
+  color: var(--muted);
+  border-color: transparent;
+}
+html:root body #app .button.ghost:hover:not(:disabled) {
+  background: var(--primary-faint);
+  color: var(--ink);
+  border-color: transparent;
+  transform: none;
+}
+html:root body #app .button.danger {
+  background: var(--danger-solid);
+  color: var(--danger-ink);
+  border-color: transparent;
+}
+html:root body #app .button.danger:hover:not(:disabled) {
+  background: var(--danger-solid-hover);
+  color: var(--danger-ink);
+}
+
+html:root body #app .pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--primary-faint);
+  color: var(--primary);
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+html:root body #app .field input,
+html:root body #app .field select,
+html:root body #app .field textarea {
+  border-radius: 10px;
+  border-color: var(--line-strong);
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: none;
+}
+html:root body #app .field input:focus,
+html:root body #app .field select:focus,
+html:root body #app .field textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus);
+}
+html:root body #app .field input::placeholder,
+html:root body #app .field textarea::placeholder { color: color-mix(in srgb, var(--muted) 72%, transparent); }
+
+html:root body #app .option-sheet-trigger {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-weight: 550;
+  box-shadow: none;
+}
+html:root body #app .option-sheet-trigger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--line));
+}
+html:root body #app .option-sheet-trigger svg { color: var(--muted); }
+
+html:root body #app .bank-switcher-main .button.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+html:root body #app .bank-switcher-main .button.ghost:hover:not(:disabled) {
+  background: var(--primary-faint);
+  color: var(--ink);
+}
+html:root body #app .bank-manager {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+html:root body #app .app-dialog,
+html:root body #app .app-sheet {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+/* ---- Library cards ------------------------------------------------------- */
+html:root body #app .paper-card {
+  padding: 24px 24px 20px;
+  border-radius: var(--radius-lg);
+  transition: transform .18s ease, border-color .18s ease, background-color .18s ease;
+}
+html:root body #app .paper-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--line));
+  background: var(--surface-raised);
+  box-shadow: none;
+}
+html:root body #app .paper-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -.01em;
+}
+html:root body #app .paper-card .lead { font-size: .84rem; line-height: 1.6; color: var(--muted); }
+html:root body #app .paper-card .paper-card-head svg { color: var(--primary); opacity: .65; }
+html:root body #app .paper-card .paper-actions { gap: 8px; padding-top: 18px; }
+html:root body #app .paper-card .paper-actions .button { min-height: 46px; padding: 9px 16px; font-size: .86rem; border-radius: 10px; }
+
+/* ---- Composed empty states ----------------------------------------------- */
+html:root body #app .vocab-detail.desktop-vocab-detail.card.empty {
+  display: grid;
+  place-items: center;
+  min-height: 280px;
+  padding: 36px;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  line-height: 1.75;
+  letter-spacing: .01em;
+}
+html:root body #app .vocab-list-column .vocab-list.card > .empty {
+  display: grid;
+  place-items: center;
+  min-height: 156px;
+  padding: 24px;
+}
+
+/* ---- Small typographic details ------------------------------------------ */
+html:root body #app .eyebrow { color: var(--gold); letter-spacing: .12em; font-weight: 650; }
+html:root body #app .warning { border-radius: 14px; background: var(--danger-soft); }
+html:root body #app .lead { color: var(--muted); }
+
+html:root body #app .app-overlay { background: color-mix(in srgb, var(--ink) 22%, transparent); }
+html:root body #app .app-dialog-body p { color: var(--muted); }
+
+/* ---- Subtle scrollbars --------------------------------------------------- */
+html:root body * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+html:root body ::-webkit-scrollbar { width: 10px; height: 10px; }
+html:root body ::-webkit-scrollbar-track { background: transparent; }
+html:root body ::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line-strong) 70%, transparent);
+  background-clip: content-box;
+}
+html:root body ::-webkit-scrollbar-thumb:hover { background: var(--muted); background-clip: content-box; }
+
+@media (prefers-reduced-motion: reduce) {
+  html:root body #app .button,
+  html:root body #app .paper-card { transition: none; }
+}
+
+/* ---- Detail pass: deliberate boundaries, quieter controls ----------------- */
+
+/* Filled controls share one solid ink-green family. Accent text may turn mint
+   in dark mode, but large filled surfaces stay deep pine with cream type. */
+html:root body #app .voice-button.speaking {
+  background: var(--action-bg);
+  border-color: transparent;
+  color: var(--action-ink);
+}
+html:root body #app .main-play-button {
+  background: var(--action-bg);
+  color: var(--action-ink);
+  box-shadow: none;
+}
+html:root body #app .main-play-button:hover:not(:disabled) {
+  background: var(--action-hover);
+  box-shadow: none;
+}
+html:root body #app .draft-number {
+  background: var(--action-bg);
+  color: var(--action-ink);
+}
+html:root body #app .practice-timer button:hover {
+  background: var(--action-bg);
+  color: var(--action-ink);
+}
+
+html:root body #app .review-card,
+html:root body #app .result-dialog,
+html:root body #app .timer-dialog { border-radius: 20px; }
+
+/* Wrong book: the filters are an index tab row, not a rounded bar touching
+   the paper below. A full-width rule separates the two and gives them air. */
+html:root body #app .wrong-view-switch {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 0 32px;
+  width: 100%;
+  max-width: none;
+  margin-bottom: 26px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+html:root body #app .wrong-view-switch .selection-option {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 5px 0 12px;
+  gap: 8px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .86rem;
+  font-weight: 550;
+  line-height: 1.45;
+}
+html:root body #app .wrong-view-switch .selection-option input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+html:root body #app .wrong-view-switch .selection-option:hover {
+  color: var(--ink);
+  background: transparent;
+}
+html:root body #app .wrong-view-switch .selection-option.active {
+  background: transparent;
+  color: var(--primary);
+  font-weight: 600;
+}
+html:root body #app .wrong-view-switch .selection-option.active::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+/* Vocabulary: index tabs above, one clear workspace below. The reinforcement
+   panel no longer welds itself to the two columns under it. */
+html:root body #app .vocabulary-page .vocab-stats-summary {
+  align-items: stretch;
+  gap: 0 32px;
+  width: 100%;
+  margin-bottom: 24px;
+  padding: 0 2px;
+  border-bottom: 1px solid var(--line);
+}
+html:root body #app .vocabulary-page .vocab-stat-chip {
+  position: relative;
+  min-height: 48px;
+  padding: 5px 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .86rem;
+  line-height: 1.45;
+}
+html:root body #app .vocabulary-page .vocab-stat-chip:hover { color: var(--ink); }
+html:root body #app .vocabulary-page .vocab-stat-chip.active {
+  border-color: transparent;
+  background: transparent;
+  color: var(--primary);
+  font-weight: 550;
+}
+html:root body #app .vocabulary-page .vocab-stat-chip.active strong { color: var(--primary); }
+html:root body #app .vocabulary-page .vocab-stat-chip.active::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+html:root body #app .vocab-head-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+html:root body #app .vocab-reinforcement {
+  margin-bottom: 24px;
+  padding: 22px 24px;
+}
+html:root body #app .vocab-tool-row { gap: 12px; }
+html:root body #app .vocab-tool-row .search-field {
+  min-height: 49px;
+  border-radius: 10px;
+  background: var(--surface-raised);
+}
+html:root body #app .vocab-tool-row .search-field input { font-size: .86rem; }
+html:root body #app .vocab-filter-toggle {
+  min-height: 49px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: var(--surface-raised);
+  font-size: .86rem;
+}
+html:root body #app .vocab-reinforcement-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+html:root body #app .vocab-reinforcement-copy strong {
+  color: var(--ink);
+  font-size: .95rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+html:root body #app .vocab-reinforcement-copy span {
+  color: var(--muted);
+  font-size: .8rem;
+  line-height: 1.55;
+}
+html:root body #app .vocab-reinforcement-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-raised);
+}
+html:root body #app .vocab-reinforcement-actions .button {
+  flex: 1 1 0;
+  min-width: 76px;
+  min-height: 46px;
+  margin: 0;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  font-size: .84rem;
+  font-weight: 550;
+  transform: none;
+}
+html:root body #app .vocab-reinforcement-actions .button + .button { border-left: 1px solid var(--line); }
+html:root body #app .vocab-reinforcement-actions .button:hover:not(:disabled) {
+  background: var(--primary-faint);
+  color: var(--primary);
+  transform: none;
+}
+html:root body #app .vocab-reinforcement-actions .button:focus-visible { outline-offset: -3px; }
+html:root body #app .vocabulary-layout { gap: 20px; }
+html:root body #app .vocabulary-layout.is-empty { grid-template-columns: minmax(0, 1fr); }
+html:root body #app .vocabulary-layout.is-empty .vocab-list.card > .empty {
+  min-height: 236px;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+/* AI assistant: one quiet frame, a tonal history rail and a composer that is
+   part of the bottom edge instead of another rounded card inside the frame. */
+html:root body #app .ai-assistant-page {
+  width: min(100%, 1600px);
+  margin-inline: auto;
+  padding: 34px clamp(18px, 3vw, 56px) 38px;
+}
+html:root body #app .ai-conversation-sidebar {
+  border-right: 1px solid var(--line);
+  background: var(--primary-faint);
+}
+html:root body #app .ai-workspace { padding: 0; }
+html:root body #app .ai-chat-panel { background: var(--surface); }
+html:root body #app .ai-conversation-head,
+html:root body #app .ai-chat-toolbar {
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+html:root body #app .ai-messages { display: flex; flex-direction: column; }
+html:root body #app .ai-new-chat {
+  min-height: 44px;
+  margin: 16px 14px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--action-bg);
+  color: var(--action-ink);
+  font-family: var(--font-ui);
+  font-size: .84rem;
+  font-weight: 550;
+}
+html:root body #app .ai-new-chat:hover {
+  border-color: transparent;
+  background: var(--action-hover);
+}
+html:root body #app .ai-history-empty { font-size: .82rem; }
+html:root body #app .ai-empty-state {
+  flex: 1 0 auto;
+  min-height: 0;
+  padding: 36px 20px;
+}
+html:root body #app .ai-empty-state > span {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+}
+html:root body #app .ai-empty-state strong { font-size: 1.02rem; }
+html:root body #app .ai-empty-state p { max-width: 520px; margin: 10px 0 20px; font-size: .84rem; line-height: 1.75; }
+html:root body #app .ai-message > div { box-shadow: none; }
+html:root body #app .ai-message.user > div {
+  border-color: transparent;
+  background: var(--action-bg);
+  color: var(--action-ink);
+}
+
+html:root body #app .ai-composer {
+  width: 100%;
+  margin: 0;
+  padding: 16px max(28px, calc((100% - 900px) / 2)) 18px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--primary-faint);
+  box-shadow: none;
+  transition: none;
+}
+html:root body #app .ai-composer:focus-within {
+  border-top-color: var(--primary);
+  box-shadow: none;
+}
+html:root body #app .ai-composer textarea {
+  min-height: 76px;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+html:root body #app .ai-composer textarea:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+html:root body #app .ai-composer textarea::placeholder {
+  color: color-mix(in srgb, var(--muted) 88%, var(--ink));
+  opacity: 1;
+}
+html:root body #app .ai-composer .button.compact {
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: .84rem;
+}
+html:root body #app .ai-composer .option-sheet-trigger {
+  min-height: 42px;
+  padding: 8px 12px;
+  border-color: var(--line-strong);
+  background: var(--surface-solid);
+  font-size: .84rem;
+}
+html:root body #app .ai-composer .ai-attach-button {
+  width: 42px;
+  height: 42px;
+  flex-basis: 42px;
+  border-color: var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-solid);
+  color: var(--muted);
+}
+html:root body #app .ai-composer-actions { gap: 10px; }
+html:root body #app .ai-composer-actions .ai-model-control:not(.ai-reasoning-control) {
+  flex-basis: 150px;
+}
+html:root body #app .ai-send-button {
+  width: 42px;
+  height: 42px;
+  flex-basis: 42px;
+  border-radius: 10px;
+  background: var(--action-bg);
+  color: var(--action-ink);
+}
+html:root body #app .ai-send-button:hover:not(:disabled) {
+  background: var(--action-hover);
+  box-shadow: none;
+}
+
+/* Settings stays a ruled index, only its rhythm and type weight are calmer. */
+html:root body #app .settings-hub-group { margin-bottom: 24px; }
+html:root body #app .settings-hub-group-title {
+  margin-bottom: 10px;
+  padding: 0 4px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .8rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+html:root body #app .settings-hub-rows { background: var(--surface); }
+
+@media (max-width: 720px) {
+  html:root body #app .wrong-view-switch,
+  html:root body #app .vocabulary-page .vocab-stats-summary { gap: 0 22px; }
+  html:root body #app .vocab-reinforcement { padding: 18px; }
+  html:root body #app .ai-assistant-page { padding: 22px 16px 16px; }
+  html:root body #app .ai-composer { padding: 12px 16px 14px; }
+}
+
+@media (max-width: 720px), (max-height: 680px) {
+  /* Keep the full empty-state message and its one action visible above the fold
+     even after the composer grows into two control rows. */
+  html:root body #app .ai-empty-state { padding: 12px; }
+  html:root body #app .ai-empty-state > span {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+  }
+  html:root body #app .ai-empty-state strong { font-size: 1rem; line-height: 1.4; }
+  html:root body #app .ai-empty-state p {
+    margin: 6px 0 12px;
+    font-size: .8rem;
+    line-height: 1.6;
+  }
+  html:root body #app .ai-empty-state .button.compact {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: .84rem;
+  }
+  html:root body #app .ai-composer textarea {
+    height: 80px;
+    min-height: 80px;
+    padding-inline: 8px;
+    font-size: .84rem;
+    line-height: 1.6;
+  }
+}
+
+@media (max-width: 520px) {
+  /* A fourth index tab used to fall alone onto a second row on a phone. */
+  html:root body #app .wrong-view-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 28px;
+  }
+  html:root body #app .wrong-view-switch .selection-option { width: 100%; }
+  /* Five statistics stay on one tactile rail; a sliver of the next tab is
+     the honest cue that the row scrolls sideways. */
+  html:root body #app .vocabulary-page .vocab-stats-summary {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 0 14px;
+    padding: 0 12px 0 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  html:root body #app .vocabulary-page .vocab-stats-summary::-webkit-scrollbar { display: none; }
+  html:root body #app .vocabulary-page .vocab-stat-chip { flex: 0 0 auto; }
+  html:root body #app .vocabulary-page .vocab-stat-chip.active::after { bottom: 0; }
+}
+
+@media (max-width: 380px) {
+  html:root body #app .ai-empty-state { padding: 8px 10px; }
+  html:root body #app .ai-empty-state > span {
+    width: 38px;
+    height: 38px;
+    margin-bottom: 8px;
+    border-radius: 11px;
+  }
+  html:root body #app .ai-empty-state strong { font-size: .94rem; line-height: 1.35; }
+  html:root body #app .ai-empty-state p { margin: 4px 0 10px; }
+  html:root body #app .ai-composer textarea { padding-inline: 6px; font-size: .76rem; }
+}
+
+@media (max-width: 420px) {
+  /* Both daily actions fit on one row without shrinking either hit target. */
+  html:root body #app .vocab-head-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+  html:root body #app .vocab-head-actions .button {
+    flex: 1 1 auto;
+    min-height: 48px;
+    padding: 10px;
+    font-size: .84rem;
+    white-space: nowrap;
+  }
+}

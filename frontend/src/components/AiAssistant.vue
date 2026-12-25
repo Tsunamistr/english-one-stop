@@ -170,7 +170,9 @@ const reasoningOptions = [
 
 async function scrollToBottom() {
   await nextTick()
-  if (messageList.value) messageList.value.scrollTop = messageList.value.scrollHeight
+  // An instructional empty state is not a conversation: scrolling it to the
+  // bottom after the composer's height changes cuts off its icon and heading.
+  if (messageList.value && messages.value.length) messageList.value.scrollTop = messageList.value.scrollHeight
 }
 
 async function refreshModels() {

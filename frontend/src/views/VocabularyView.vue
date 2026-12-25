@@ -1165,6 +1165,11 @@ function filterCount(key: string) {
   if (key === 'learning') return counts.value.learning ?? Math.max(0, (counts.value.total || 0) - (counts.value.mastered || 0))
   return counts.value[key] || 0
 }
+function revealStatChip(event: FocusEvent) {
+  if (!window.matchMedia('(max-width: 520px)').matches) return
+  const chip = event.currentTarget as HTMLElement | null
+  chip?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
 </script>
 
 <template>
@@ -1179,7 +1184,7 @@ function filterCount(key: string) {
     </section>
     <div class="page-head">
       <div><h1>我的单词本</h1><span v-if="currentBankScope" class="muted">当前题库</span></div>
-      <div style="display:flex;gap:8px;align-items:center">
+      <div class="vocab-head-actions">
         <button class="button secondary" @click="startDailyStudy"><BookOpenCheck :size="17" />每日一学</button>
         <button class="button" @click="startReview"><BookOpen :size="17" />每日一背 · 待背 {{ displayCount(counts.review) }} 词</button>
       </div>
@@ -1197,6 +1202,7 @@ function filterCount(key: string) {
         :class="{ active: filter === chip.key }" :aria-pressed="filter === chip.key"
         type="button"
         @click="filter = chip.key"
+        @focus="revealStatChip"
       >
         <Check v-if="filter === chip.key" :size="14" aria-hidden="true" />{{ chip.label }} <strong>{{ chip.count }}</strong>
       </button>
@@ -1204,7 +1210,7 @@ function filterCount(key: string) {
 
     <section v-if="!reviewMode" class="vocab-reinforcement card">
       <div class="vocab-tool-row"><div class="search-field"><Search :size="16" /><input v-model="search" placeholder="搜索单词或释义"></div><div class="vocab-filter-control"><button class="vocab-filter-toggle" type="button" aria-controls="vocabulary-filter-options" :aria-expanded="filtersExpanded" @click="filtersExpanded = !filtersExpanded"><span>筛选：<strong>{{ activeFilterLabel }}</strong> · {{ filterCount(filter) }}</span><ChevronDown :size="16" :class="{ rotated: filtersExpanded }" /></button><div v-if="filtersExpanded" id="vocabulary-filter-options" class="vocab-filter-options" role="group" aria-label="单词本筛选项"><label v-for="item in listFilters" :key="item[0]" class="selection-option" :class="{ active: filter === item[0] }"><input v-model="filter" type="radio" name="vocabulary-filter" :value="item[0]" @change="filtersExpanded = false"><span>{{ item[1] }} · {{ filterCount(item[0]) }}</span></label></div></div></div>
-      <div><strong>额外巩固</strong><span>不改变正式复习计划，可反复练习</span></div>
+      <div class="vocab-reinforcement-copy"><strong>额外巩固</strong><span>不改变正式复习计划，可反复练习</span></div>
       <div class="vocab-reinforcement-actions">
         <button v-for="size in [5, 10, 20]" :key="size" class="button secondary compact" type="button" @click="startReinforcement(size)">{{ size }} 词</button>
       </div>
@@ -1272,7 +1278,7 @@ function filterCount(key: string) {
       </div>
     </section>
 
-    <div v-else class="vocabulary-layout">
+    <div v-else class="vocabulary-layout" :class="{ 'is-empty': !items.length }">
       <div class="vocab-list-column">
         <section ref="listScroller" class="vocab-list card">
           <template v-for="word in items" :key="word.id">
@@ -1338,7 +1344,7 @@ function filterCount(key: string) {
           <div><button class="button" @click="saveEdit">保存修改</button><button class="button ghost" @click="editing=false">取消</button></div>
         </div>
       </section>
-      <section v-else class="vocab-detail desktop-vocab-detail card empty">选择一个单词查看详细释义与真题语境。</section>
+      <section v-else-if="items.length" class="vocab-detail desktop-vocab-detail card empty">选择一个单词查看详细释义与真题语境。</section>
     </div>
     <div v-if="showDisplayDialog" class="review-overlay" role="dialog" aria-modal="true" aria-label="单词本显示设置">
       <div class="review-card vocab-display-dialog">
@@ -1408,7 +1414,7 @@ function filterCount(key: string) {
 .vocab-filter-toggle { width: 100%; justify-content: space-between; }
 .vocab-filter-options { position: absolute; z-index: 45; top: calc(100% + 6px); left: 0; width: 100%; max-height: min(58vh, 410px); overflow-y: auto; padding: 8px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface-solid); box-shadow: var(--shadow); }
 
-.vocab-reinforcement > div:first-child {
+.vocab-reinforcement-copy {
   display: grid;
   gap: 3px;
   min-width: 0;
