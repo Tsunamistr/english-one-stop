@@ -163,6 +163,72 @@ class ChatCompletionRetryTests(unittest.TestCase):
         self.assertEqual(result, "分析完成")
         self.assertEqual(FakeClient.calls, 3)
 
+    def test_commandcode_provider_requests_include_session_header(self) -> None:
+        captured: dict[str, object] = {}
+
+        class FakeClient:
+            def __init__(self, *args, **kwargs) -> None:
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def post(self, url: str, **kwargs):
+                captured["url"] = url
+                captured["headers"] = kwargs.get("headers", {})
+                captured["json"] = kwargs.get("json", {})
+                return httpx.Response(
+                    200,
+                    json={"choices": [{"message": {"content": "连接成功"}}]},
+                    request=httpx.Request("POST", url),
+                )
+
+        connection = type(
+            "Connection",
+            (),
+            {
+                "execute": lambda self, *args: type(
+                    "Result",
+                    (),
+                    {
+                        "fetchone": lambda self: {
+                            "id": 1,
+                            "name": "Command Code",
+                            "adapter": "openai-chat",
+                            "base_url": "https://api.commandcode.ai/provider/v1",
+                            "api_key_encrypted": None,
+                            "enabled": 1,
+                            "is_default": 1,
+                            "default_model": "deepseek/deepseek-v4.1-flash",
+                            "temperature": 0.2,
+                            "max_tokens": 1200,
+                            "system_prompt": "",
+                            "reasoning_effort": "",
+                        }
+                    },
+                )(),
+            },
+        )()
+        with (
+            patch("backend.app.services.ai_client.httpx.Client", FakeClient),
+            patch("backend.app.services.ai_client.model_keys.summary", return_value={}),
+            patch("backend.app.services.ai_client.model_keys.selected", return_value="test-key"),
+        ):
+            result = chat_completion(connection, [{"role": "user", "content": "测试"}])
+
+        self.assertEqual(result, "连接成功")
+        self.assertEqual(
+            captured["url"],
+            "https://api.commandcode.ai/provider/v1/chat/completions",
+        )
+        headers = captured["headers"]
+        self.assertEqual(headers["Authorization"], "Bearer test-key")
+        self.assertTrue(str(headers["CommandCode-Session-Id"]).strip())
+        self.assertNotIn("test-key", str(captured["json"]))
+
 
 if __name__ == "__main__":
     unittest.main()

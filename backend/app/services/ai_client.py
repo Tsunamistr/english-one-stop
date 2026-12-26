@@ -5,6 +5,8 @@ import sqlite3
 import threading
 import time
 from typing import Any
+from urllib.parse import urlsplit
+from uuid import uuid4
 
 import httpx
 
@@ -337,6 +339,10 @@ def chat_completion(
         raise ValueError("Kiro 需要以 ksk_ 开头的 API Key；本应用不导入 OpenCodex/Kiro CLI 的 OAuth 会话")
     url = definition.chat_url(settings["base_url"], selected_model)
     headers = {"Content-Type": "application/json", **definition.headers(key)}
+    if urlsplit(url).hostname == "api.commandcode.ai":
+        # CommandCode's OpenAI-compatible provider endpoint requires one
+        # stable session identifier per chat/conversation request.
+        headers.setdefault("CommandCode-Session-Id", str(uuid4()))
     effort = normalize_reasoning_effort(
         settings.get("reasoning_effort") if reasoning_effort is None else reasoning_effort
     )
