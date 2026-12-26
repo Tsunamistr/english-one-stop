@@ -19,11 +19,12 @@
    - 每道题给出 number、stem（完形可空）、options（[{key, content}]）、answer（单个大写字母）、score（按卷面或常见分值：完形每题 0.5，阅读每题 2，Part B 每题 2）；
    - 题号按试卷原始题号；同一单元内不要重复；
    - 阅读的每篇文章单独成为一个 reading section；完形填空整篇为一个 cloze section；
-   - Part B 排序/匹配的候选段落/选项放在 section 级 options 数组里（key 为 A/B/C…，content 为完整段落文本），各题 answer 填对应字母。
+   - Part B 排序/匹配的候选段落放置在 section 级 options 数组里（key 为 A/B/C…，content 为完整段落文本），各题 answer 填对应字母。如果原题已经固定了部分段落的位置（例如 F → 41 → 42 → H → 43 → C → 44 → 45），在 section 的 shared_data.fixed_slots 中按原顺序输出（固定段写 {"type":"fixed","label":"F"}，空位写 {"type":"question","number":41}），否则练习页不显示固定段落链；
+   - Part B 排序题若原文按正确顺序给出了固定段落（如首段 F、末段 D），整段正文仍按原卷候选段落完整转写，不要改写顺序；候选段落 options 要包含全部字母（含固定段）。
 4. 主观题：
    - type 只能是 "translation"（翻译）或 "writing"（作文）；
    - 给出 title、prompt（题目材料/要求原文）、requirements（字数、格式等要求）、max_score（英语一：翻译 10、小作文 10、大作文 20；英语二按卷面）、min_words/max_words（有明确词数要求时填）、reference_answer（有参考答案才填，否则留空字符串）、rubric（评分标准，没有就留空字符串）；
-   - 作文如果基于漫画/图表，image 填 "images/试卷标识-题目名称.png"（文件名可自拟但保持唯一），image_note 用中文描述画面/图表以便核对；你在返回的 "image_bbox" 里尽量给出该图所在页码和大致外接框（不是给程序直接使用，只供裁图参考）；
+   - 作文如果基于漫画/图表，image 填 "images/试卷标识-题目名称.png"（文件名可自拟但保持唯一），image_note 用中文描述画面/图表以便核对；你在返回的 "image_bbox" 里尽量给出该图所在页码和大致外接框（不是给程序直接使用，只供裁图参考）；若为不配图的书信/通知类小作文，subtype 填 "part_a"，大作文填 "part_b"；
    - translation 的 prompt 保留完整原文，画线部分可用【1】…【5】标记。
 5. 顶层结构必须严格如下：
 {
@@ -32,7 +33,7 @@
   "sections": [
     {"kind": "objective", "type": "cloze", "subtype": "", "title": "完形填空", "sequence": 1, "directions": "...", "passage": "...", "questions": [{"number": 1, "stem": "", "options": [{"key": "A", "content": "..."}], "answer": "A", "score": 0.5}]},
     {"kind": "objective", "type": "reading", "subtype": "reading_a", "title": "阅读 Text 1", "sequence": 2, "passage": "...", "questions": [{"number": 21, "stem": "...", "options": [{"key": "A", "content": "..."}], "answer": "C", "score": 2}]},
-    {"kind": "objective", "type": "part_b", "subtype": "paragraph_reordering", "title": "阅读 Part B", "sequence": 3, "directions": "...", "options": [{"key": "A", "content": "..."}], "questions": [{"number": 41, "answer": "B", "score": 2}]},
+    {"kind": "objective", "type": "part_b", "subtype": "paragraph_reordering", "title": "阅读 Part B", "sequence": 3, "directions": "...", "options": [{"key": "A", "content": "..."}], "shared_data": {"fixed_slots": [{"type": "fixed", "label": "F"}, {"type": "question", "number": 41}, {"type": "question", "number": 42}, {"type": "fixed", "label": "H"}, {"type": "question", "number": 43}, {"type": "fixed", "label": "C"}, {"type": "question", "number": 44}, {"type": "question", "number": 45}]}, "questions": [{"number": 41, "answer": "B", "score": 2}]},
     {"kind": "subjective", "type": "translation", "title": "翻译", "sequence": 1, "prompt": "...", "requirements": "...", "max_score": 10, "reference_answer": "", "rubric": ""},
     {"kind": "subjective", "type": "writing", "subtype": "part_b", "title": "大作文", "sequence": 3, "prompt": "...", "requirements": "...", "max_score": 20, "min_words": 160, "max_words": 200, "reference_answer": "", "rubric": "", "image": "images/XXXX-writing-b.png", "image_note": "..."}
   ]

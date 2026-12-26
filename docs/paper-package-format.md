@@ -74,7 +74,22 @@ paper-package.zip
 - `stem` 可空（完形填空）；`score` 不填时：完形 0.5，阅读/Part B/段落匹配 2，其他 1。
 - `cloze` / `reading` 每题都需要自己的 `options`（至少两个）和 `passage`。
 - `part_b` / `word_bank` / `paragraph_matching` / `listening` 支持在 **section 级** 放共享候选项（`options`），映射到第一题作为候选池；每题 `answer` 必须是候选标识之一。按题型现有约定：
-  - `part_b` + `subtype: "paragraph_reordering"`：`options` 为候选段落 A/B/C…，每道题的 `answer` 是正确段落字母；
+  - `part_b` + `subtype: "paragraph_reordering"`：`options` 为候选段落 A/B/C…，每道题的 `answer` 是正确段落字母；如果原题已经固定了部分段落的位置（例如 `F → 41 → 42 → H → 43 → C → 44 → 45`），在 `shared_data.fixed_slots` 按原顺序写出，否则练习页不会显示固定段落链：
+    ```json
+    "shared_data": {
+      "fixed_slots": [
+        { "type": "fixed", "label": "F" },
+        { "type": "question", "number": 41 },
+        { "type": "question", "number": 42 },
+        { "type": "fixed", "label": "H" },
+        { "type": "question", "number": 43 },
+        { "type": "fixed", "label": "C" },
+        { "type": "question", "number": 44 },
+        { "type": "question", "number": 45 }
+      ]
+    }
+    ```
+    `fixed` 的 `label` 必须是候选段落之一，`question` 的 `number` 必须是本单元题目；每个题号应恰好出现一次。
   - `part_b` 其它子类型（如匹配、判断）同理；
   - `word_bank`：`options` 为词库（`key`、`content`），各题 `answer` 为词库标识。
 - 选项也支持字符串数组（自动按 A、B、C… 编号），推荐显式 `{key, content}`。
@@ -112,7 +127,7 @@ paper-package.zip
 ## 5. 校验规则与提示
 
 - 错误会阻止导入：缺少 section 类型、客观题选项/答案不合法或题号重复、新试卷缺少 `year/title`、整卷包与已有试卷冲突、补全包找不到目标试卷、图片无法解析等。
-- 仅提示（warning）不阻止导入：缺少参考答案、缺少评分标准、作文无配图/图片说明、听力题没有音频、zip 缺少 `images/xxx` 等。
+- 仅提示（warning）不阻止导入：缺少参考答案、缺少评分标准、作文无配图/图片说明（`part_a` 小作文可为纯文字，不提示）、听力题没有音频、zip 缺少 `images/xxx` 等。
 - 校验接口只读，不写数据库；发布在事务中完成（客观题走原 `publish_draft`，主观题写入独立表并绑定）。
 
 ## 6. 视觉模型识别

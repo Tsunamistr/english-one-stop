@@ -654,7 +654,7 @@ def validate_paper_package(connection: sqlite3.Connection, paper_id: Any = None,
     new_count = 0
     update_count = 0
     seen_seq = {int(row["sequence"] or 0) for row in existing}
-    for item in normalized:
+    for item, raw_item in zip(normalized, raw_sections):
         match = existing_by_ext.get(item["external_id"]) if item["external_id"] else None
         if match is None:
             match = existing_by_title.get((item["kind"], item["title"]))
@@ -666,7 +666,11 @@ def validate_paper_package(connection: sqlite3.Connection, paper_id: Any = None,
             warnings.append(f"{item['title']}：尚未提供参考答案")
         if not item["rubric"]:
             warnings.append(f"{item['title']}：尚未提供评分标准（AI 将按常规标准参考给分）")
-        if item["kind"] == "writing" and not item["image_data_url"] and not item["image_note"]:
+        writing_subtype = str(
+            (raw_item.get("subtype") if isinstance(raw_item, dict) else "") or ""
+        ).strip().lower().replace(" ", "_")
+        if (item["kind"] == "writing" and writing_subtype != "part_a"
+                and not item["image_data_url"] and not item["image_note"]):
             warnings.append(f"{item['title']}：作文通常有配图，当前既无图片也无图片说明")
         sequence = item.get("sequence") or 0
         if sequence and sequence in seen_seq:

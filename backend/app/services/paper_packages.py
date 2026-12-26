@@ -277,7 +277,7 @@ def validate_whole_package(connection: sqlite3.Connection, paper_id: Any = None,
     # Validate subjective identities and collect warnings.
     subj_ext_seen: set[str] = set()
     subj_title_seen: set[tuple[str, str]] = set()
-    for item in subjective_normalized:
+    for item, raw_subject in zip(subjective_normalized, subjective_raw):
         ext = item["external_id"]
         if ext:
             if ext in subj_ext_seen:
@@ -291,7 +291,9 @@ def validate_whole_package(connection: sqlite3.Connection, paper_id: Any = None,
             warnings.append(f"{item['title']}：尚未提供参考答案")
         if not item["rubric"]:
             warnings.append(f"{item['title']}：尚未提供评分标准（AI 将按常规标准参考给分）")
-        if item["kind"] == "writing" and not item["image_data_url"] and not item["image_note"]:
+        writing_subtype = str(raw_subject.get("subtype") or "").strip().lower().replace(" ", "_")
+        if (item["kind"] == "writing" and writing_subtype != "part_a"
+                and not item["image_data_url"] and not item["image_note"]):
             warnings.append(f"{item['title']}：作文通常有配图，当前既无图片也无图片说明")
 
     # Resolve target paper / mode.
