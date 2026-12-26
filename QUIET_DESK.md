@@ -30,6 +30,17 @@
 - 其它页面（`WrongView.vue`、`VocabularyView.vue`、`AiAssistant.vue`、`LibraryView.vue`、`ImportView.vue`、`SettingsHubView.vue`、`SettingsView.vue`）：空态与 0 数据控件补引导或隐藏无效操作；单词本按钮改为「学新词 / 复习到期词 · N 词」；AI 无可用模型时隐藏无效输入区并把配置入口做成主按钮；题库页去掉指向自身的「查看全部题库 →」，未进行中的试卷按钮降为描边；导入页压缩空「最近导入」、入口卡加箭头、明确含 AI 标签导出并减少重复管理入口；模型页移除与开关重复的「已启用」标签，在 0 个模型时直接提示未检测到可用模型，并重排窄屏卡片。
 - 最新截图与自动检查：`../english-practice-machine-design/final-round4/`（30 张截图）与同目录 `verification.json`。
 
+### 第四轮：主观题整卷、AI 判分与复盘对话（2026-12-26，提交 `273d1b4`）
+
+这一轮开始新增后端模块，但客观题的既有 `units/questions/practice_*` 判分、错题本和首页统计表保持不动。
+
+- **独立主观题模块**（`backend/app/services/subjective.py`、`routers/subjective.py`）：新增 `subjective_questions`、`subjective_attempts`、`subjective_review_conversations` 三张表；主观题通过 `paper_id`、`practice_session_id` 与客观题试卷/练习关联，支持作文、翻译、参考答案、评分标准、字数要求、可选配图（`backend/data/subjective_images/`）；支持手动编辑、题目/答案分开的 JSON 导入，以及绑定已存在试卷的整卷格式包导入（`/subjective/package/validate`、`/import`）。
+- **整卷薄编排**（`services/paper_exam.py`、`routers/paper_exams.py`）：`/api/paper-exams/sessions/{id}` 合并客观题会话与主观题项；保存草稿、提交本篇锁定、幂等的整卷交卷（先走原客观题 `submit_session`，再触发主观题 AI 评分）。只有整卷（paper）模式合并主观题；没有主观题的试卷走原流程。
+- **AI 判分**：复用 `ai_client.chat_completion` 及多适配器；把题目、作答要求、配图、参考答案、评分标准、满分和作答一起交给模型，严格解析并归一化为参考分、档次、分项、优点、逐句修改与重点句示例；评分前不会在练习接口中暴露参考答案/评分标准；后台异步状态为 grading/graded/failed，失败可在复盘页重评或换模型重评，服务重启会把中断任务标为失败。没有可用模型时整卷仍可提交，主观题会明确显示评分失败原因。
+- **前端整卷与复盘**：`PracticeView.vue` 的标签页合并客观题单元与主观题项，新增 `SubjectiveExamPanel.vue`、`useSubjectiveExam.ts` 管理主观题草稿/AI 状态；`PracticeResultDialog.vue` 抽取并支持主观题行、AI 参考分与整卷合计，点主观题行进入 `SubjectiveReviewView.vue`（题目、原文、评分报告、参考答案、重新评分、内置 `SubjectiveReviewChat.vue` 复盘对话，复用现有模型/对话存储）；新增主观题管理页 `SubjectiveView.vue`（编辑、绑定试卷、导入题目/答案/格式包、预览校验）；桌面侧栏与手机「更多」加入「主观题」。
+- **前端优化**：路由全部改为按需 `import()`，入口 JS 从约 645 KB 降至约 128 KB、入口 CSS 约 115 KB；结果弹层从 `PracticeView.vue` 抽为 `PracticeResultDialog.vue`，`formatScore`/`summarizePaper` 抽到 `services/practiceFormat.ts`。
+- **验收与边界**：本轮用本地 OpenAI 兼容 stub 模型在备份后的临时数据上完成 API 与 Playwright 全流程（见 `../english-practice-machine-design/subjective-mvp/verification.json`）；测试后已恢复 `backend/data` 备份，当前主观题为 0 题、可用模型 0 个、原 18 套客观题试卷不变。未对真实模型评分质量做评测；整卷格式包目前把主观题绑定到已有客观题试卷，从单一格式包新建整套客观题试卷仍需先用原导入创建客观题试卷；局域网同步暂未覆盖主观题数据。
+
 ## 构建
 
 在 `frontend` 目录执行：
@@ -41,6 +52,8 @@ pnpm run build
 该命令先运行 `vue-tsc --noEmit -p tsconfig.app.json`，再由 Vite 生成 `frontend/dist`。类型检查与生产构建均已通过；仅有上游已有的 diagnostics 动态/静态导入与分块体积警告。`frontend/dist` 被 `.gitignore` 忽略，安装时需使用最新构建产物，而不是仅切换源码。
 
 第三轮打磨后再次通过 `pnpm run build`。最新实机检查（8 个路由多宽度无横向溢出、明暗主题、手机「更多」面板、mock 首页有数据/加载骨架、错题空态、窄屏模型卡片、零 console error/page error）见 `../english-practice-machine-design/final-round4/verification.json`；未运行需要随包 Chromium 的 `frontend/tests/desktop-ui.mjs`。
+
+第四轮主观题模块完成后 `vue-tsc` 与 `vite build` 再次通过，入口包约 128 KB；本轮联调与界面检查（公开 API、组合交卷、AI stub 判分、复盘对话、纯客观题回归）见 `../english-practice-machine-design/subjective-mvp/verification.json`。测试使用备份后的临时数据与本地 stub 模型，结束后已恢复数据库。
 
 更详细的界面说明、明暗与窄屏截图、自动检查结果及最终数据边界，见仓库外的本地交付记录 `../english-practice-machine-design/README.md`。
 
