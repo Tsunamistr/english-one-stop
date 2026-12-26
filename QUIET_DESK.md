@@ -87,6 +87,13 @@
 - **验证**：`pnpm run build` 通过；Playwright 检查 10 个主路由（`/`、`/library`、`/wrong`、`/vocabulary`、`/subjective`、`/imports`、`/assistant`、`/settings`、`/settings/model`、`/trash`）× 明暗主题在 1620 宽下无 console/page error、无横向溢出，整卷导入弹窗两页签在英文下可切换；截图与结果见 `../english-practice-machine-design/english-redesign/verification.json` 及同目录 `home-/library-/imports-/settings-/whole-paper-dialog-*.png`。本轮只改前端源码/样式，未改后端接口、数据库或题库内容。
 - **待下一批**：深层功能仍有中文文案，后续可继续逐页清理：文档导入草稿编辑器与智能标注中心、模型/API 表单、单词详情与复习卡片、AI 助手正文、主观题编辑表单与复盘聊天正文、同步/更新/诊断/回收站内页以及后端返回的中文错误提示。它们目前已统一渲染为现代无衬线字体，但尚未全部翻译成英文。
 
+### 第十轮：首页题库卡、双语切换与 Writing 入口收敛（2026-12-27，代码提交 `1feb6cf`）
+
+- **首页右下题库概览卡**：修复英文标题/数字错位与白天主题出现黑底的问题。浅色主题下题库卡改成白色卡片 + 细描边（`--ledger-bg: #ffffff`），只有深色主题才使用深灰底；内边距统一为 `22px 24px 20px`，标题、标签、数字和 `Browse all papers` 左右基线对齐、分隔线更轻、数字改用 650 字重无衬线；删除移动端媒体查询中旧深色分隔线。明暗主题均保留，不是只做了白天主题。
+- **设置里增加界面语言**：新增 `services/uiLanguage.ts`（`uiLanguage`、`setUiLanguage`、`t(en, zh)`，持久化到 `localStorage` 的 `linjian-ui-language`，默认 English）。`设置 → 外观与显示 → Interface language` 提供 English / 中文 分段按钮；`displayLabels.ts` 的题库名/试卷名/科目/主观题标题在中文模式下恢复原始中文。当前已双语化：侧栏与移动导航、首页（标题/日期/Today/题型/题库概览/词汇回顾）、题库页与题库切换器、设置首页、导入首页和整卷导入弹窗之外的导入主界面；整卷导入弹窗、练习页细项、深层设置/编辑页仍在下一批接入。
+- **Writing 入口收敛到 Library**：侧栏与移动端 More 移除独立的 Writing 顶级入口，`/subjective` 路由保留作为二级管理页；题库页页头新增 `Writing bank / 写作题管理` 按钮进入；桌面端在 `/subjective` 时题库导航保持选中，移动端不再把它算进 More。
+- **验证**：`pnpm run build` 通过；Playwright 实测浅色首页题库卡背景为 `rgb(255,255,255)`、标题/行对齐（dt/dd 垂直中心同高）、侧栏无 Writing；在设置里 English → 中文 → English 切换后首页/设置/导航文案随之变化；全程无 console/page error。截图与结果：`../english-practice-machine-design/english-redesign/home-light-fixed-1620.png`、`home-zh-light-1620.png`、`home-dark-fixed-1620.png`、`settings-language-light-1620.png`、`library-light-fixed-1620.png`、`home-language-verification.json`。
+
 ## 构建
 
 在 `frontend` 目录执行：
