@@ -48,6 +48,13 @@
 - **格式规范与识别 prompt**：`docs/paper-package-format.md`、`docs/paper-package-vision-prompt.md`、`examples/paper-package-example.json`，供下一阶段把试卷图片转成格式包使用。
 - **验收**：通过合成整卷包（3 个客观单元含共享候选 + 翻译 + 带图作文）验证新试卷导入、练习会话合并、补全包更新与冲突拒绝；UI 通过 zip/json 上传预览、校验、一次发布与冲突禁用；通用路由/溢出检查通过。测试后已恢复数据库（主观题 0、原 18 套试卷不变）；详见 `../english-practice-machine-design/unified-import/verification.json`。
 
+### 第六轮：真实 2026 英语一试卷识图转换与补全（2026-12-26，代码修复提交 `ee358ce`）
+
+- **真实试卷识图**：把 12 页《考研英语一 2026 年真题（整卷）.pdf》逐页渲染，用当前 DeepSeek flash 视觉模型查看页面，并用 pypdf 提取文字校对；从第 12 页内嵌原图提取 1024×554 的作文图表。生成整卷格式包（6 个客观题单元 / 45 题：完形 1–20、阅读 21–40、Part B 41–45；3 道主观题：翻译 46–50、小作文、大作文）及核算总分 100 分的分值；答案经网络检索与本地 2026 题库交叉核对，45 题全部一致。产物在 `../english-practice-machine-design/exam-2026/`（`2026-english-one-whole-package.zip`、`2026-english-one-subjective-supplement.zip`、`package/manifest.json`、`verification.json` 与 `ui/` 截图）。
+- **真实试卷暴露并修好的两处细节**：`docs/paper-package-vision-prompt.md` 与 `docs/paper-package-format.md` 补充 Part B 段落排序的 `shared_data.fixed_slots`（真实 2026 Part B 固定链为 `F → 41 → 42 → H → 43 → C → 44 → 45`，不输出则练习页不显示固定段链）；写入 2026 manifest 后新试卷导入验证固定链与 A–H 候选段落可渲染。写作 `part_a` 小作文可为纯文字，没有配图/说明时不再误报“作文通常有配图”，`part_b` 仍提示。修复了整卷校验与旧主观题包校验中的告警判断（并修正后者遍历原始 section 的索引）。
+- **实际数据库的导入结果**：活动题库里已有本地 2026 真题（paper 18，45 道客观题），所以完整包校验按规则报“已存在试卷”并拒绝覆盖。改用只含 3 道主观题的补全包，从「导入题库 → 整卷导入」上传校验（补全到已有试卷、新建 3 更新 0、无告警错误）并发布成功；paper 18 现在绑定「2026 英语一 翻译 / 小作文 / 大作文」，大作文配图 334,869 字节 PNG 可正常访问；真实练习会话返回 6 个客观题单元 + 3 个主观题项，标签栏 9 项，无参考答案/评分标准泄露，Part B 固定链与候选段落可见，大作文图表与输入框正常，无 console/page error。测试创建的练习会话及答案已删除，未留下测试试卷；导入前数据库备份在 `../english-practice-machine-design/exam-2026/work/question_bank.before-2026-supplement.db`。
+- **与本地题库的差异**：均在 `exam-2026/verification.json` 列明。要点：45 题答案、题号、分值全部一致；manifest 保留了 PDF 中完整的选项词尾与标点（本地库多处尾字母被截断，如 38 题 A），Q5 A 按 PDF 为 `prospects`（本地库 `prospect`），Q31 题干按 PDF 带 `Sir John`；少数阅读正文措辞与本地库不同时以 PDF 为准（如 Text 2 本地库多出的 `while so many of our members remain unemployed...` 不在此 PDF 中）。整卷新试卷导入路径在隔离的临时数据库副本中验证（6 单元/45 题/168 选项/3 主观题、固定链 8 项）；当前环境仍无可用模型，因此真实试卷的 AI 判分与复盘对话链路未调用；翻译/作文参考答案与评分标准是辅助生成的参考文本，不是官方答案，可用补全包继续更新。
+
 ## 构建
 
 在 `frontend` 目录执行：
