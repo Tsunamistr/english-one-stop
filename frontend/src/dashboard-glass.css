@@ -451,7 +451,7 @@ html:root body #app .glass-dashboard .bank-ledger {
 html:root body #app .glass-dashboard .ledger-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 16px;
   min-height: 28px;
 }
@@ -459,29 +459,26 @@ html:root body #app .glass-dashboard .ledger-head h2 {
   margin: 0;
   color: var(--ledger-ink);
   font-family: var(--font-display);
-  font-size: 1.08rem;
+  font-size: 1.06rem;
   font-weight: 650;
   line-height: 1.35;
   letter-spacing: -.02em;
 }
-html:root body #app .glass-dashboard .ledger-head svg { color: var(--primary); opacity: 1; }
 html:root body #app .glass-dashboard .ledger-list {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: space-around;
   gap: 0;
-  margin: 14px 0 0;
+  margin: 12px 0 0;
 }
 html:root body #app .glass-dashboard .ledger-list > div {
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 62px;
-  padding: 13px 0;
-}
-html:root body #app .glass-dashboard .ledger-list > div + div {
+  min-height: 56px;
+  padding: 12px 0;
   border-top: 1px solid var(--line);
 }
 html:root body #app .glass-dashboard .ledger-list dt {
@@ -492,34 +489,23 @@ html:root body #app .glass-dashboard .ledger-list dt {
   letter-spacing: 0;
 }
 html:root body #app .glass-dashboard .ledger-list dd {
-  display: flex;
-  align-items: baseline;
-  justify-content: flex-end;
-  gap: 6px;
   margin: 0;
   color: var(--ledger-ink);
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-size: 1.95rem;
   font-weight: 650;
   line-height: 1;
   letter-spacing: -.035em;
   font-variant-numeric: tabular-nums;
+  text-align: right;
   white-space: nowrap;
-}
-html:root body #app .glass-dashboard .ledger-list dd small {
-  margin-left: 0;
-  color: var(--ledger-muted);
-  font-family: var(--font-ui);
-  font-size: .76rem;
-  font-weight: 400;
-  letter-spacing: 0;
 }
 html:root body #app .glass-dashboard .ledger-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: auto;
+  margin-top: 0;
   padding-top: 14px;
   border-top: 1px solid var(--line);
   color: var(--primary);
@@ -568,7 +554,7 @@ html:root body #app .glass-dashboard .dashboard-workbench-skeleton .ledger-skele
   padding: 17px 0;
 }
 html:root body #app .glass-dashboard .dashboard-workbench-skeleton .ledger-skeleton-row + .ledger-skeleton-row {
-  border-top: 1px solid color-mix(in srgb, var(--ledger-ink) 14%, transparent);
+  border-top: 1px solid var(--line);
 }
 html:root body #app .glass-dashboard .dashboard-workbench-skeleton .ledger-skeleton-row .skeleton-line:first-child { width: 42px; }
 html:root body #app .glass-dashboard .dashboard-workbench-skeleton .ledger-skeleton-row .skeleton-line:last-child { width: 76px; height: 26px; }
@@ -577,14 +563,15 @@ html:root body #app .glass-dashboard .dashboard-workbench-skeleton .ledger-skele
 @media (max-width: 1180px) {
   html:root body #app .glass-dashboard .dashboard-workbench { grid-template-columns: minmax(0, 1fr); }
   html:root body #app .glass-dashboard .bank-ledger { padding: 22px 24px; }
-  html:root body #app .glass-dashboard .ledger-list { flex-direction: row; flex-wrap: wrap; margin-top: 8px; }
+  html:root body #app .glass-dashboard .ledger-list { flex-direction: row; flex-wrap: wrap; margin-top: 12px; }
   html:root body #app .glass-dashboard .ledger-list > div {
     flex: 1 1 150px;
     padding: 12px 0;
+    border-top: 1px solid var(--line);
   }
   html:root body #app .glass-dashboard .ledger-list > div + div {
-    border-top: 0;
-    border-left: 1px solid color-mix(in srgb, var(--ledger-ink) 14%, transparent);
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
     padding-left: 20px;
   }
 }

@@ -245,12 +245,11 @@ async function randomPractice(type: string) {
       <aside class="bank-ledger" :aria-label="t('Question bank overview', '题库概览')">
         <div class="ledger-head">
           <h2>{{ t('Question bank', '题库概览') }}</h2>
-          <BookOpen :size="18" aria-hidden="true" />
         </div>
         <dl class="ledger-list">
-          <div><dt>{{ t('Papers', '试卷') }}</dt><dd>{{ data.paper_count }}<small>{{ t('papers', '套') }}</small></dd></div>
-          <div><dt>{{ t('Units', '篇目') }}</dt><dd>{{ data.unit_count }}<small>{{ t('units', '篇') }}</small></dd></div>
-          <div><dt>{{ t('Questions', '客观题') }}</dt><dd>{{ data.question_count }}<small>{{ t('objective', '道') }}</small></dd></div>
+          <div><dt>{{ t('Papers', '试卷') }}</dt><dd>{{ data.paper_count }}</dd></div>
+          <div><dt>{{ t('Units', '篇目') }}</dt><dd>{{ data.unit_count }}</dd></div>
+          <div><dt>{{ t('Questions', '客观题') }}</dt><dd>{{ data.question_count }}</dd></div>
         </dl>
         <RouterLink class="ledger-link" to="/library">
           <span>{{ t('Browse all papers', '查看全部题库') }}</span><ArrowRight :size="16" aria-hidden="true" />
