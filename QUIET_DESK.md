@@ -72,6 +72,21 @@
 - **格式包直接导入回归与导出验证**：切到「格式包直接导入」上传合成 zip，预览 3 行 + 1 缩略图，校验返回「新试卷整卷导入 1 个客观题单元 / 2 道客观题、2 道主观题」，无 console/page error。当前活动题库实际导出 `.esq`（555,226 字节，18 套/805 客观题/3 主观题/1 配图）可正常 `load_esq_package` 并预览 totals `subjective=3`（翻译 1、作文 2，大作文带 image_data_url）；新增 `tests/test_esq.py` 用例验证「创建主观题 → 导出 → 重新上传 → 发布」恢复 2 道主观题（含配图），`tests/test_paper_extract.py` 覆盖版面计划/Part B/配图/单题选项；连同 `test_ai_client`、`test_ai_adapters`、`test_imports` 共 44 项测试通过，前端 `pnpm run build` 通过。
 - **验收材料**：`../english-practice-machine-design/exam-2026/ai-import-verification.json`、`2026-english-one-export.esq` 及 `ui/ai-import-*.png` / `ui/package-mode-structured-preview-dark-1620.png`。当前实际数据库无新增导入任务或练习会话；导入题库仍为活动 profile 18 套试卷，2026 试卷保留 3 道主观题；AI profile 仍为默认 Command Code。
 
+### 第九轮：前端英文化与现代简洁风格（2026-12-27，代码提交 `2b5b11a`）
+
+- **整体风格**：把原先偏中文书卷气的暖纸/松绿/宋体标题，改为英语学习网站式的简洁现代外观：浅灰白画布（`#f6f7f9`）、纯白卡片、深墨色文字（`#0f172a`）、单一蓝色主操作色（`#2563eb`），深色模式改为蓝黑（`#090d14`）；移除纸纹噪点背景和重渐变/重阴影，卡片与按钮更扁平、间距更清爽。`study-theme.css` 与 `styles.css` 的 token 与基础布局同步更新，`dashboard-glass.css` 首页标题改为更大、更紧的粗体无衬线与蓝色大日期。
+- **字体**：`--font-display` / `--font-ui` 改为 `"Inter", "Segoe UI Variable Display/Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif`；清掉 `styles.css`、`dashboard-glass.css` 中的 `STZhongsong` / `Noto Serif SC` / `Songti SC` / `Cambria` 等硬编码标题字体（仅保留英文长文阅读和单词例句的 `--font-reading` 衬线用于英文阅读体验）。侧栏、标题、数字统计、对话框、结果弹层、大作文输入框等均随新字体呈现，不再出现宋体中文标题。
+- **英文界面覆盖（第一批）**：
+  - 侧栏/移动端导航、品牌与提示：Quiet Desk / Home / Library / Writing / Mistakes / Vocabulary / Import / AI Tutor / Settings、主题切换与移动 More；
+  - 首页：英文主标题 “Read closely. The answer is often between the lines.”、英文日期、Today 待办、Practice by section、Question bank 指标、Vocabulary review；`QuestionBankSwitcher` 的切换/管理弹窗；
+  - 题库页：Library / Start paper / Select / Move / Restart、移动与删除确认弹窗、空态；
+  - 导入页：Import、三张入口卡（From a document / Import ESQ bank / Whole paper）、最近导入、导出卡片、ESQ 预览/发布/冲突处理，以及整卷导入弹窗全部静态文案（AI recognition / Direct package import / 校验、导入结果与格式说明）；
+  - 练习页：Exit / 保存与进度、Part B 与阅读提示、答题/交卷/查看整卷成绩、计时对话框；`PracticeResultDialog` 与 `SubjectiveExamPanel`（写作/翻译面板、评分状态、复盘入口）；
+  - 错题本筛选标签/空态、单词本顶部操作/空态/部分统计、Writing 管理页 tab/卡片/空态；设置首页；其余路由的页面主标题与关键空态文案（Diagnostics、Help、Models & API、Device sync、Updates、Trash、Analysis history、AI Tutor、Listening、Remote banks 等）。
+- **数据标题纯展示英文化**（不改数据库）：新增 `services/displayLabels.ts`，在题库选择器、题库列表、写作管理、练习页/结果页/复盘页和待办中把默认题库名、默认试卷名、科目与主观题标题按展示转换（如 `2026年考研英语一真题` → `2026 Postgraduate English I`、`2026 英语一 翻译` → `2026 English I · Translation`），底层存库内容与匹配逻辑保持原样。
+- **验证**：`pnpm run build` 通过；Playwright 检查 10 个主路由（`/`、`/library`、`/wrong`、`/vocabulary`、`/subjective`、`/imports`、`/assistant`、`/settings`、`/settings/model`、`/trash`）× 明暗主题在 1620 宽下无 console/page error、无横向溢出，整卷导入弹窗两页签在英文下可切换；截图与结果见 `../english-practice-machine-design/english-redesign/verification.json` 及同目录 `home-/library-/imports-/settings-/whole-paper-dialog-*.png`。本轮只改前端源码/样式，未改后端接口、数据库或题库内容。
+- **待下一批**：深层功能仍有中文文案，后续可继续逐页清理：文档导入草稿编辑器与智能标注中心、模型/API 表单、单词详情与复习卡片、AI 助手正文、主观题编辑表单与复盘聊天正文、同步/更新/诊断/回收站内页以及后端返回的中文错误提示。它们目前已统一渲染为现代无衬线字体，但尚未全部翻译成英文。
+
 ## 构建
 
 在 `frontend` 目录执行：
