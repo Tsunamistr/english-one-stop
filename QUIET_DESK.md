@@ -21,6 +21,15 @@
 - `frontend/src/dashboard-glass.css`、`DashboardView.vue`、`StudyTodos.vue`、`App.vue`、`main.ts`：Quiet Desk 首页、侧栏与共享样式加载。
 - `VocabularyView.vue`：词库版面调整及窄屏统计摘要聚焦滚入；`AiAssistant.vue`：只有存在真实消息时才自动滚到底部，避免空态图标与说明被挤出可见区域。
 
+### 第三轮细节打磨（2026-12-26，提交 `9ad4654`）
+
+只改前端源码与样式，未改后端接口、题库、评分、复习、AI 调用、数据库或持久化策略。
+
+- 主题与共用层（`study-theme.css`、`design-refresh.css`、`settings-hub.css`、`App.vue`）：提高浅色 `--muted`/`--gold` 与描边对比度；≤980px 底部导航收敛为「首页 / 题库与练习 / 错题本 / 单词本 / 更多」五项，导入题库、AI 学习助手、设置与主题切换放入「更多」面板，当前落在这些路由时「更多」保持选中；设置页宽屏双列、窄屏开关列修复；错题本筛选与单词本统一为带对勾的底线索引；共享空态样式。
+- 首页（`DashboardView.vue`、`dashboard-glass.css`、`StudyTodos.vue`、`QuestionBankSwitcher.vue`）：主标题下新增「开始一篇真题」主按钮与「当前题库」标签；无待办时合并为一条轻提示、零计数不再显示大数字；题型练习计数提亮为账页式数字、尾部箭头改为圆形按钮；题库概览与标题基线对齐并补「查看全部题库 →」；词汇回顾移到练习区之后，支持分页圆点、键盘聚焦暂停与 reduced-motion；日期跨午夜自动刷新；新增工作台加载骨架。
+- 其它页面（`WrongView.vue`、`VocabularyView.vue`、`AiAssistant.vue`、`LibraryView.vue`、`ImportView.vue`、`SettingsHubView.vue`、`SettingsView.vue`）：空态与 0 数据控件补引导或隐藏无效操作；单词本按钮改为「学新词 / 复习到期词 · N 词」；AI 无可用模型时隐藏无效输入区并把配置入口做成主按钮；题库页去掉指向自身的「查看全部题库 →」，未进行中的试卷按钮降为描边；导入页压缩空「最近导入」、入口卡加箭头、明确含 AI 标签导出并减少重复管理入口；模型页移除与开关重复的「已启用」标签，在 0 个模型时直接提示未检测到可用模型，并重排窄屏卡片。
+- 最新截图与自动检查：`../english-practice-machine-design/final-round4/`（30 张截图）与同目录 `verification.json`。
+
 ## 构建
 
 在 `frontend` 目录执行：
@@ -30,6 +39,8 @@ pnpm run build
 ```
 
 该命令先运行 `vue-tsc --noEmit -p tsconfig.app.json`，再由 Vite 生成 `frontend/dist`。类型检查与生产构建均已通过；仅有上游已有的 diagnostics 动态/静态导入与分块体积警告。`frontend/dist` 被 `.gitignore` 忽略，安装时需使用最新构建产物，而不是仅切换源码。
+
+第三轮打磨后再次通过 `pnpm run build`。最新实机检查（8 个路由多宽度无横向溢出、明暗主题、手机「更多」面板、mock 首页有数据/加载骨架、错题空态、窄屏模型卡片、零 console error/page error）见 `../english-practice-machine-design/final-round4/verification.json`；未运行需要随包 Chromium 的 `frontend/tests/desktop-ui.mjs`。
 
 更详细的界面说明、明暗与窄屏截图、自动检查结果及最终数据边界，见仓库外的本地交付记录 `../english-practice-machine-design/README.md`。
 
