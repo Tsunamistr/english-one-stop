@@ -856,7 +856,7 @@ async function publishEsq() {
       resolutions,
       import_ai_labels: true,
     })
-    notice.value = 'ESQ 题库已发布'
+    notice.value = `ESQ 题库已发布${result.subjectiveCreated || result.subjectiveUpdated ? `；主观题新建 ${result.subjectiveCreated || 0} 题、更新 ${result.subjectiveUpdated || 0} 题` : ''}`
     esqCurrent.value.status = 'published'
     await loadEsqJobs()
     if (result.paperIds?.length) {
@@ -889,7 +889,7 @@ async function exportEsq(includeLabels = false) {
     anchor.download = 'english-practice-question-bank.esq'
     anchor.click()
     URL.revokeObjectURL(url)
-    notice.value = '题库包已导出'
+    notice.value = '题库包已导出（包含主观题及其配图，如有）'
   } catch (e) { error.value = String(e) }
   finally { busy.value = false }
 }
@@ -916,7 +916,7 @@ async function exportEsq(includeLabels = false) {
       <div class="import-entrances">
         <button class="card import-entrance" type="button" :disabled="busy" @click="goToSection('document')"><span class="source-heading"><FileUp :size="28" /><h2>从文档导入</h2></span><small>试卷 · 答案 · 听力附件</small></button>
         <button class="card import-entrance" type="button" :disabled="busy" @click="goToSection('esq')"><span class="source-heading"><FileArchive :size="28" /><h2>导入 ESQ 题库</h2></span><small>题库包校验 · 年份冲突处理</small></button>
-        <button class="card import-entrance import-entrance-package" type="button" :disabled="busy" @click="packageImportOpen = true"><span class="source-heading"><PackageOpen :size="28" /><h2>整卷导入</h2></span><small>整卷格式包 · 客观题 + 翻译 / 作文</small></button>
+        <button class="card import-entrance import-entrance-package" type="button" :disabled="busy" @click="packageImportOpen = true"><span class="source-heading"><PackageOpen :size="28" /><h2>整卷导入</h2></span><small>AI 识图 PDF/图片 · 格式包直接导入</small></button>
       </div>
     </section>
     <section v-if="section === 'home' || section === 'history'" class="card import-records" :class="{ 'is-empty': !recentImports.length }">
@@ -966,7 +966,7 @@ async function exportEsq(includeLabels = false) {
     <section v-if="section === 'home' || section === 'esq'" class="import-export">
         <div class="card">
           <div class="source-heading"><Download :size="18" /><h3>题库包导出</h3></div>
-          <p class="lead" style="font-size:0.75rem;margin:10px 0 14px">默认导出全部正式题库和标准答案，不包含做题记录、单词本和 API 配置。</p>
+          <p class="lead" style="font-size:0.75rem;margin:10px 0 14px">默认导出全部正式题库、标准答案、主观题及作文配图，不包含做题记录、单词本和 API 配置。</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="button secondary import-export-action" :disabled="busy" @click="exportEsq(false)"><Download :size="20" />导出题库</button>
             <button class="button ghost import-export-action" :disabled="busy" @click="exportEsq(true)"><Sparkles :size="20" />导出含 AI 标签题库包</button>
@@ -980,11 +980,12 @@ async function exportEsq(includeLabels = false) {
             <div><span class="pill">ESQ {{ esqCurrent.draft_data?.manifest?.schemaVersion || '1.0' }}</span><h2 style="margin-top:12px">{{ esqCurrent.preview.title }}</h2><p class="lead" style="font-size:0.75rem;margin-top:7px">导入目标题库：{{ esqDestinationName }} · 发布者：{{ esqCurrent.preview.publisher }} · {{ esqCurrent.preview.contentVersion }}</p></div>
             <button class="button" :disabled="busy || esqCurrent.status === 'published'" @click="publishEsq"><FileCheck2 :size="17" />{{ esqCurrent.status === 'published' ? '已入库' : '发布题库包' }}</button><button class="button secondary" :disabled="busy" @click="closeEsqPreview">关闭预览</button>
           </div>
-          <div class="grid grid-4" style="margin-top:18px">
+          <div class="grid grid-5" style="margin-top:18px">
             <div class="stat-card card"><span class="stat-label">年份</span><strong>{{ esqCurrent.preview.totals.papers }}</strong></div>
             <div class="stat-card card"><span class="stat-label">篇目</span><strong>{{ esqCurrent.preview.totals.units }}</strong></div>
             <div class="stat-card card"><span class="stat-label">题目</span><strong>{{ esqCurrent.preview.totals.questions }}</strong></div>
             <div class="stat-card card"><span class="stat-label">资源</span><strong>{{ esqCurrent.preview.totals.assets }}</strong></div>
+        <div class="stat-card card"><span class="stat-label">主观题</span><strong>{{ esqCurrent.preview.totals.subjective ?? 0 }}</strong></div>
           </div>
         </div>
         <div class="card">

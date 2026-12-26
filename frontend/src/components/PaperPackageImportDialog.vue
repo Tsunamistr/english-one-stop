@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Download, FileArchive, Info, PackageOpen, X } from 'lucide-vue-next'
-import { computed, ref, watch } from 'vue'
+import { Download, FileArchive, FileUp, Info, PackageOpen, Sparkles, X } from 'lucide-vue-next'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import JSZip from 'jszip'
-import { get, post } from '../api'
+import { api, get, post } from '../api'
 import OptionSheet from './OptionSheet.vue'
 
 const props = defineProps<{ visible: boolean }>()
@@ -46,6 +46,19 @@ const error = ref('')
 const busy = ref(false)
 const papers = ref<any[]>([])
 const overridePaperId = ref(0)
+const importMode = ref<'ai' | 'package'>('ai')
+const aiFileInput = ref<HTMLInputElement | null>(null)
+const aiAnswerInput = ref<HTMLInputElement | null>(null)
+const aiFiles = ref<File[]>([])
+const aiAnswerFiles = ref<File[]>([])
+const aiJob = ref<any>(null)
+const aiElapsed = ref(0)
+let aiPollTimer: number | null = null
+let aiTickTimer: number | null = null
+let aiPolling = false
+const aiRunning = computed(() => ['queued', 'processing'].includes(String(aiJob.value?.status || '')))
+const aiFileNames = computed(() => aiFiles.value.map(file => file.name).join('、'))
+const aiAnswerNames = computed(() => aiAnswerFiles.value.map(file => file.name).join('、'))
 
 const paperOptions = computed(() => [
   { value: 0, label: '按格式包内 paper 信息自动匹配已有试卷' },
@@ -54,7 +67,20 @@ const paperOptions = computed(() => [
 const hasObjectiveSections = computed(() => previewSections.value.some(section => section.kind === 'objective'))
 const totalPreview = computed(() => previewSections.value.length)
 
+function stopAiTimers() {
+  if (aiPollTimer !== null) {
+    window.clearInterval(aiPollTimer)
+    aiPollTimer = null
+  }
+  if (aiTickTimer !== null) {
+    window.clearInterval(aiTickTimer)
+    aiTickTimer = null
+  }
+  aiPolling = false
+}
+
 function resetState() {
+  stopAiTimers()
   packageName.value = ''
   packageDraft.value = null
   previewSections.value = []
@@ -64,8 +90,121 @@ function resetState() {
   error.value = ''
   busy.value = false
   overridePaperId.value = 0
+  aiFiles.value = []
+  aiAnswerFiles.value = []
+  aiJob.value = null
+  aiElapsed.value = 0
   if (fileInput.value) fileInput.value.value = ''
+  if (aiFileInput.value) aiFileInput.value.value = ''
+  if (aiAnswerInput.value) aiAnswerInput.value.value = ''
 }
+
+function switchMode(mode: 'ai' | 'package') {
+  if (busy.value || aiRunning.value || importMode.value === mode) return
+  importMode.value = mode
+  resetState()
+}
+
+function chooseAiFiles(event: Event) {
+  const input = event.target as HTMLInputElement
+  aiFiles.value = Array.from(input.files || [])
+  input.value = ''
+  aiJob.value = null
+  error.value = ''
+  parseWarnings.value = []
+  validateResult.value = null
+  result.value = null
+  packageDraft.value = null
+  previewSections.value = []
+}
+
+function chooseAiAnswers(event: Event) {
+  const input = event.target as HTMLInputElement
+  aiAnswerFiles.value = Array.from(input.files || [])
+  input.value = ''
+}
+
+async function finishAiJob(job: any) {
+  stopAiTimers()
+  const extracted = job?.result
+  if (!extracted?.manifest) {
+    error.value = 'AI 识别结果为空，请重试'
+    return
+  }
+  try {
+    const normalized = await normalizeManifest(extracted.manifest)
+    if (!normalized.previews.length) throw new Error('识别结果中没有可导入的 sections')
+    packageDraft.value = normalized.draft
+    previewSections.value = normalized.previews
+    parseWarnings.value = Array.from(new Set<string>([
+      ...(Array.isArray(extracted.warnings) ? extracted.warnings : []),
+      ...normalized.warnings,
+    ]))
+    packageName.value = aiFileNames.value || 'AI 识别结果'
+    validateResult.value = null
+    result.value = null
+    error.value = ''
+    await validatePackage(false)
+  } catch (cause) {
+    packageDraft.value = null
+    previewSections.value = []
+    error.value = `AI 识别结果解析失败：${String(cause)}`
+  }
+}
+
+function pollAiJob(jobId: string) {
+  if (aiPollTimer !== null) window.clearInterval(aiPollTimer)
+  aiPollTimer = window.setInterval(async () => {
+    if (aiPolling) return
+    aiPolling = true
+    try {
+      const job: any = await get(`/paper-packages/extractions/${jobId}`)
+      aiJob.value = job
+      if (job.status === 'ready') {
+        await finishAiJob(job)
+      } else if (job.status === 'failed') {
+        stopAiTimers()
+        error.value = `AI 识别失败：${job.error || '未知错误'}`
+      }
+    } catch (cause) {
+      stopAiTimers()
+      error.value = String(cause)
+    } finally {
+      aiPolling = false
+    }
+  }, 2000)
+}
+
+async function startAiExtraction() {
+  if (busy.value || aiRunning.value) return
+  if (!aiFiles.value.length) {
+    error.value = '请先选择试卷 PDF 或页面图片'
+    return
+  }
+  error.value = ''
+  result.value = null
+  validateResult.value = null
+  packageDraft.value = null
+  previewSections.value = []
+  parseWarnings.value = []
+  aiJob.value = null
+  aiElapsed.value = 0
+  const form = new FormData()
+  for (const file of aiFiles.value) form.append('files', file)
+  for (const file of aiAnswerFiles.value) form.append('answer_files', file)
+  aiTickTimer = window.setInterval(() => { aiElapsed.value += 1 }, 1000)
+  try {
+    const started: any = await api('/paper-packages/extractions', { method: 'POST', body: form })
+    aiJob.value = started
+    if (started.status === 'ready') await finishAiJob(started)
+    else pollAiJob(started.id)
+  } catch (cause) {
+    stopAiTimers()
+    error.value = String(cause)
+  }
+}
+
+onBeforeUnmount(stopAiTimers)
 
 async function loadPapers() {
   try {
@@ -78,13 +217,17 @@ async function loadPapers() {
 
 watch(() => props.visible, visible => {
   if (visible) {
+    importMode.value = 'ai'
     resetState()
     void loadPapers()
+  } else {
+    stopAiTimers()
   }
 })
 
 function close() {
   if (busy.value) return
+  stopAiTimers()
   emit('close')
 }
 
@@ -359,18 +502,63 @@ function downloadExample() {
     <div class="app-dialog whole-package-dialog">
       <header class="app-dialog-head whole-package-head">
         <span class="app-dialog-icon"><PackageOpen :size="23" /></span>
-        <div><h2 id="whole-package-title">整卷导入</h2><p>客观题与主观题一次预览、一次发布</p></div>
+        <div><h2 id="whole-package-title">整卷导入</h2><p>AI 识图或直接导入格式包 · 一次预览、一次发布</p></div>
         <button class="whole-package-close" type="button" aria-label="关闭整卷导入" :disabled="busy" @click="close"><X :size="19" /></button>
       </header>
 
       <div class="app-dialog-body whole-package-body">
-        <p class="whole-package-note">
+        <div class="whole-package-mode-switch" role="tablist" aria-label="整卷导入方式">
+          <button
+            class="whole-package-mode" :class="{ active: importMode === 'ai' }" type="button" role="tab"
+            :aria-selected="importMode === 'ai'" :disabled="busy || aiRunning" @click="switchMode('ai')"
+          >
+            <Sparkles :size="18" />
+            <span><strong>AI 识别导入</strong><small>PDF / 页面图片 → 识图生成格式包</small></span>
+          </button>
+          <button
+            class="whole-package-mode" :class="{ active: importMode === 'package' }" type="button" role="tab"
+            :aria-selected="importMode === 'package'" :disabled="busy || aiRunning" @click="switchMode('package')"
+          >
+            <FileArchive :size="18" />
+            <span><strong>格式包直接导入</strong><small>AI 解析过的 JSON / zip 或项目导出文件</small></span>
+          </button>
+        </div>
+
+        <p v-if="importMode === 'ai'" class="whole-package-note">
+          上传试卷 <strong>PDF</strong> 或页面图片（可选答案文件）。AI 会在后台逐页识图并生成整卷格式包草稿，随后自动校验；你确认预览后再发布入库，识别结果不会直接写数据库。
+        </p>
+        <p v-else class="whole-package-note">
           上传视觉模型生成的 <strong>zip</strong>（<code>manifest.json</code> + <code>images/</code>）或 <strong>json</strong> 格式包。包里的 sections 可以同时包含
           <code>kind: "objective"</code>（完形、阅读、Part B 等）与 <code>kind: "subjective"</code>（翻译、作文）。整卷包一次发布新试卷；只含主观题的补全包可绑定到已有试卷。
         </p>
 
-        <div v-if="!result" class="whole-package-toolbar">
-          <input ref="fileInput" class="whole-package-hidden-input" type="file" accept=".json,.zip,application/json,application/zip" @change="chooseFile">
+        <template v-if="importMode === 'ai' && !result">
+          <div v-if="!packageDraft" class="whole-package-ai-upload">
+            <div class="whole-package-ai-row">
+              <input ref="aiFileInput" class="whole-package-hidden-input whole-package-ai-input" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,application/pdf,image/png,image/jpeg,image/webp,image/gif" @change="chooseAiFiles">
+              <button class="button secondary" type="button" :disabled="busy || aiRunning" @click="aiFileInput?.click()"><FileUp :size="16" />选择试卷 PDF / 图片</button>
+              <span class="whole-package-file-name">{{ aiFileNames || '尚未选择试卷文件' }}</span>
+            </div>
+            <div class="whole-package-ai-row">
+              <input ref="aiAnswerInput" class="whole-package-hidden-input whole-package-ai-answer-input" type="file" multiple accept=".pdf,.doc,.docx,.txt,application/pdf,text/plain" @change="chooseAiAnswers">
+              <button class="button ghost compact" type="button" :disabled="busy || aiRunning" @click="aiAnswerInput?.click()"><FileUp :size="15" />选择答案附件（可选）</button>
+              <span class="whole-package-file-name">{{ aiAnswerNames || '未附答案文件：答案由 AI 推断，需重点核对' }}</span>
+              <button class="button whole-package-ai-start" type="button" :disabled="!aiFiles.length || busy || aiRunning" @click="startAiExtraction"><Sparkles :size="16" />{{ aiRunning ? 'AI 识别中…' : (aiJob?.status === 'failed' ? '重新识别' : '开始 AI 识别') }}</button>
+            </div>
+            <p class="whole-package-ai-hint">支持文本型或扫描型 PDF 与页面图片，一次最多 30 页 / 80 MB；多张页面图片请按页码顺序选择。答案附件支持 PDF、DOC、DOCX、TXT。识别通常需要 1–5 分钟。</p>
+          </div>
+          <div v-if="aiRunning || (aiJob && aiJob.status === 'failed')" class="whole-package-ai-progress" :class="{ failed: aiJob?.status === 'failed' }" role="status" aria-live="polite">
+            <template v-if="aiRunning">
+              <span class="whole-package-ai-spinner" aria-hidden="true"></span>
+              <div><strong>AI 正在识别：{{ aiJob?.stage || '准备中' }}</strong><small>已用时 {{ aiElapsed }} 秒 · {{ aiJob?.profile_name }} / {{ aiJob?.model_name }} · 请保持页面打开</small></div>
+            </template>
+            <template v-else>
+              <div><strong>上次识别失败</strong><small>{{ aiJob?.error || '未知错误' }}</small></div>
+            </template>
+          </div>
+        </template>
+        <div v-if="importMode === 'package' && !result" class="whole-package-toolbar">
+          <input ref="fileInput" class="whole-package-hidden-input whole-package-package-input" type="file" accept=".json,.zip,application/json,application/zip" @change="chooseFile">
           <button class="button secondary" type="button" :disabled="busy" @click="fileInput?.click()"><FileArchive :size="16" />选择 JSON / zip 格式包</button>
           <span class="whole-package-file-name">{{ packageName || '尚未选择格式包' }}</span>
           <button class="button ghost compact" type="button" :disabled="busy" @click="downloadExample"><Download :size="15" />下载格式示例</button>
@@ -480,6 +668,28 @@ function downloadExample() {
 .whole-package-close { display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin-left: auto; border: 0; border-radius: 10px; background: transparent; color: var(--muted); }
 .whole-package-close:hover:not(:disabled) { background: var(--primary-faint); color: var(--ink); }
 .whole-package-body { padding: 18px 24px; overflow-y: auto; gap: 13px; }
+.whole-package-mode-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.whole-package-mode { display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--ink-soft); text-align: left; transition: border-color .15s ease, background .15s ease, color .15s ease; }
+.whole-package-mode:hover:not(:disabled) { border-color: var(--primary); }
+.whole-package-mode.active { border-color: var(--primary); background: var(--primary-faint); color: var(--ink); }
+.whole-package-mode:disabled { opacity: .68; cursor: not-allowed; }
+.whole-package-mode > svg { flex: none; margin-top: 2px; color: var(--primary); }
+.whole-package-mode > span { display: grid; gap: 2px; min-width: 0; }
+.whole-package-mode strong { font-size: .86rem; font-weight: 600; line-height: 1.45; }
+.whole-package-mode small { color: var(--muted); font-size: .74rem; line-height: 1.5; overflow-wrap: anywhere; }
+.whole-package-ai-upload { display: grid; gap: 9px; }
+.whole-package-ai-row { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 12px; }
+.whole-package-ai-row .button { min-height: 44px; padding: 8px 14px; font-size: .86rem; }
+.whole-package-ai-row .button.compact { min-height: 40px; padding: 6px 10px; font-size: .82rem; }
+.whole-package-ai-start { margin-left: auto; }
+.whole-package-ai-hint { margin: 0; color: var(--muted); font-size: .78rem; line-height: 1.65; }
+.whole-package-ai-progress { display: flex; align-items: flex-start; gap: 11px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-raised); color: var(--ink); font-size: .84rem; line-height: 1.6; }
+.whole-package-ai-progress.failed { border-color: var(--danger); background: var(--danger-soft); }
+.whole-package-ai-progress > div { display: grid; gap: 2px; min-width: 0; }
+.whole-package-ai-progress strong { font-weight: 600; }
+.whole-package-ai-progress small { color: var(--muted); font-size: .77rem; line-height: 1.55; overflow-wrap: anywhere; }
+.whole-package-ai-spinner { flex: none; width: 18px; height: 18px; margin-top: 3px; border: 2px solid var(--line); border-top-color: var(--primary); border-radius: 50%; animation: whole-package-spin 1s linear infinite; }
+@keyframes whole-package-spin { to { transform: rotate(360deg); } }
 .whole-package-note { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.75; }
 .whole-package-note code, .whole-package-help code { padding: 1px 5px; border-radius: 5px; background: var(--primary-faint); color: var(--ink-soft); font-size: .92em; }
 .whole-package-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 12px; }
@@ -528,8 +738,11 @@ function downloadExample() {
   .whole-package-head { padding: 16px 16px 12px; }
   .whole-package-body { padding: 14px 16px; }
   .whole-package-footer { padding: 10px 16px 14px; }
+  .whole-package-mode-switch { grid-template-columns: 1fr; }
+  .whole-package-ai-start { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .whole-package-toolbar .button, .whole-package-actions .button, .whole-package-result-actions .button { transition: none; }
+  .whole-package-ai-spinner { animation: none; }
 }
 </style>

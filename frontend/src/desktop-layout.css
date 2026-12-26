@@ -143,7 +143,7 @@ body { font-size:var(--desktop-body); }
   .ai-composer { width:calc(100% - 24px); }
 }
 @media (max-width:480px) {
-  .grid-2,.grid-3,.grid-4 { grid-template-columns:minmax(0,1fr); }
+  .grid-2,.grid-3,.grid-4,.grid-5 { grid-template-columns:minmax(0,1fr); }
   .card { padding:16px; }
   .action-card { grid-template-columns:48px minmax(0,1fr) 20px; gap:10px; }
   .feature-icon,.feature-icon img { width:46px; height:46px; }

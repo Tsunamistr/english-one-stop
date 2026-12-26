@@ -1,5 +1,6 @@
 ﻿from __future__ import annotations
 
+import base64
 import hashlib
 import io
 import json
@@ -10,7 +11,7 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from ..config import QUESTION_BANK_DIR
+from ..config import QUESTION_BANK_DIR, SUBJECTIVE_IMAGE_DIR
 
 
 MAX_PACKAGE_BYTES = 2 * 1024 * 1024 * 1024
@@ -20,7 +21,7 @@ MAX_JSON_BYTES = 20 * 1024 * 1024
 MAX_TEXT_LENGTH = 100_000
 EXTERNAL_KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{2,199}$")
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
-ALLOWED_ROOTS = {"manifest.json", "papers", "answers", "labels", "assets", "LICENSE.txt", "README.md"}
+ALLOWED_ROOTS = {"manifest.json", "papers", "answers", "labels", "assets", "subjective", "LICENSE.txt", "README.md"}
 ALLOWED_ASSET_TYPES = {
     "image/png",
     "image/jpeg",
@@ -536,6 +537,9 @@ def load_esq_package(path: Path) -> dict[str, Any]:
                 answers = _read_json(archive, answer_path)
                 labels = _read_json(archive, reference["labelPath"]) if reference.get("labelPath") in member_names else None
                 normalized = _validate_paper(paper, reference, answers, labels, assets, details)
+                normalized["subjective"] = _load_subjective_sections(
+                    archive, member_names, reference, f"manifest.papers[{reference_index}]", details
+                )
                 package_papers.append(normalized)
             if details:
                 raise EsqValidationError(details)
@@ -549,6 +553,83 @@ def load_esq_package(path: Path) -> dict[str, Any]:
         raise
     except (OSError, zipfile.BadZipFile, KeyError) as error:
         raise EsqValidationError([{"path": "file", "reason": f"读取 ESQ 失败：{error}"}]) from error
+
+
+def _load_subjective_sections(
+    archive: zipfile.ZipFile,
+    member_names: set[str],
+    reference: dict[str, Any],
+    ref_path: str,
+    details: list[dict[str, str]],
+) -> list[dict[str, Any]]:
+    """Read optional subjective questions exported alongside an ESQ paper."""
+    path = reference.get("subjectivePath")
+    if not isinstance(path, str) or not path:
+        return []
+    path_label = f"{ref_path}.subjectivePath"
+    if path not in member_names:
+        _error(details, path_label, "主观题文件不存在")
+        return []
+    try:
+        payload = _read_json(archive, path)
+    except Exception as error:  # noqa: BLE001
+        _error(details, path_label, f"主观题文件读取失败：{error}")
+        return []
+    rows = payload.get("questions") if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        _error(details, path_label, "questions 必须是数组")
+        return []
+    from . import subjective
+
+    sections: list[dict[str, Any]] = []
+    image_media = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}
+    for index, raw in enumerate(rows):
+        item_path = f"{path}.questions[{index}]"
+        if not isinstance(raw, dict):
+            _error(details, item_path, "必须是对象")
+            continue
+        item = dict(raw)
+        image_path = str(item.pop("imagePath", "") or "").strip()
+        if image_path:
+            if image_path not in member_names:
+                _error(details, f"{item_path}.imagePath", "主观题配图不存在")
+                continue
+            try:
+                data = _read_member(archive, image_path, limit=5 * 1024 * 1024 + 1)
+            except ValueError as error:
+                _error(details, f"{item_path}.imagePath", str(error))
+                continue
+            if len(data) > 5 * 1024 * 1024:
+                _error(details, f"{item_path}.imagePath", "主观题配图不能超过 5 MB")
+                continue
+            mime = image_media.get(PurePosixPath(image_path).suffix.lower())
+            if not mime or not _validate_asset_signature(mime, data):
+                _error(details, f"{item_path}.imagePath", "主观题配图格式或内容无效")
+                continue
+            item["image_data_url"] = f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
+        try:
+            normalized = subjective._normalize_package_section(item)
+        except Exception as error:  # noqa: BLE001
+            _error(details, item_path, str(error))
+            continue
+        sections.append({
+            "kind": "subjective",
+            "type": normalized["kind"],
+            "subtype": str(raw.get("subtype") or ""),
+            "title": normalized["title"],
+            "sequence": normalized["sequence"],
+            "external_id": normalized["external_id"],
+            "prompt": normalized["prompt"],
+            "requirements": normalized["requirements"],
+            "reference_answer": normalized["reference_answer"],
+            "rubric": normalized["rubric"],
+            "max_score": normalized["max_score"],
+            "min_words": normalized["min_words"],
+            "max_words": normalized["max_words"],
+            "image_data_url": normalized["image_data_url"],
+            "image_note": normalized["image_note"],
+        })
+    return sections
 
 
 def _validate_manifest(manifest: dict[str, Any], details: list[dict[str, str]]) -> None:
@@ -602,11 +683,21 @@ def build_preview(
     profile_id: int = 1,
 ) -> dict[str, Any]:
     conflicts: list[dict[str, Any]] = []
-    totals = {"papers": 0, "units": 0, "questions": 0, "assets": len(package.get("assets", {}))}
+    totals = {
+        "papers": 0, "units": 0, "questions": 0, "assets": len(package.get("assets", {})),
+        "subjective": 0, "translations": 0, "writing": 0,
+    }
     for paper in package["papers"]:
         totals["papers"] += 1
         totals["units"] += len(paper["units"])
         totals["questions"] += sum(len(unit["questions"]) for unit in paper["units"])
+        for item in paper.get("subjective", []):
+            totals["subjective"] += 1
+            item_type = str(item.get("type") or item.get("kind") or "")
+            if item_type == "translation":
+                totals["translations"] += 1
+            elif item_type == "writing":
+                totals["writing"] += 1
         existing = connection.execute(
             """
             SELECT id, year, title, external_key, content_version
@@ -632,6 +723,7 @@ def build_preview(
         "publisher": package["manifest"]["publisher"],
         "hasAnswers": True,
         "hasAiLabels": any(bool(paper.get("labels")) for paper in package["papers"]),
+        "hasSubjective": totals["subjective"] > 0,
         "totals": totals,
         "conflicts": conflicts,
     }
@@ -759,6 +851,8 @@ def publish_package(
     skipped_papers = 0
     label_imported = 0
     label_skipped = 0
+    subjective_created = 0
+    subjective_updated = 0
     for paper in package["papers"]:
         paper_key = _paper_external_key(paper)
         existing = connection.execute(
@@ -1026,6 +1120,15 @@ def publish_package(
                         label_imported += 1
                     else:
                         label_skipped += 1
+        subjective_sections = paper.get("subjective", []) if isinstance(paper.get("subjective"), list) else []
+        if subjective_sections:
+            from . import subjective
+
+            subjective_result = subjective.import_paper_package(
+                connection, paper_id=int(paper_id), sections=subjective_sections, commit=False
+            )
+            subjective_created += int(subjective_result.get("created", 0) or 0)
+            subjective_updated += int(subjective_result.get("updated", 0) or 0)
         revision_summary = {
             "paperKey": paper_key,
             "action": action,
@@ -1052,6 +1155,7 @@ def publish_package(
                 "paperId": int(paper_id),
                 "action": action,
                 "questionCount": len(imported_question_keys),
+                "subjectiveCount": len(subjective_sections),
                 "preservedExistingPaper": bool(existing),
             }
         )
@@ -1107,6 +1211,8 @@ def publish_package(
         "labelsImported": label_imported,
         "labelsSkipped": label_skipped,
         "assetsImported": len(extracted_assets),
+        "subjectiveCreated": subjective_created,
+        "subjectiveUpdated": subjective_updated,
     }
 
 
@@ -1163,6 +1269,9 @@ def export_package(
     paper_files: dict[str, dict[str, Any]] = {}
     answer_files: dict[str, dict[str, Any]] = {}
     label_files: dict[str, dict[str, Any]] = {}
+    subjective_paper_files: dict[str, dict[str, Any]] = {}
+    subjective_files: dict[str, bytes] = {}
+    has_subjective = False
     asset_payloads: dict[str, tuple[dict[str, Any], bytes]] = {}
 
     def register_assets(value: Any, package_id_hint: str, version_hint: str, paper_key: str, mapping: dict[str, str]) -> None:
@@ -1324,6 +1433,48 @@ def export_package(
             )
             unit_data = _remap_asset_blocks(unit_data, paper_asset_mapping)
             paper_data["units"].append(unit_data)
+        subjective_rows = connection.execute(
+            "SELECT * FROM subjective_questions WHERE paper_id = ? ORDER BY sequence, id",
+            (paper_row["id"],),
+        ).fetchall()
+        subjective_items: list[dict[str, Any]] = []
+        for subjective_row in subjective_rows:
+            item = {
+                "kind": subjective_row["kind"],
+                "type": subjective_row["kind"],
+                "subtype": "",
+                "title": subjective_row["title"],
+                "sequence": subjective_row["sequence"],
+                "external_id": subjective_row["external_id"] or "",
+                "prompt": subjective_row["prompt"] or "",
+                "requirements": subjective_row["requirements"] or "",
+                "reference_answer": (subjective_row["reference_answer"] or "") if include_answers else "",
+                "rubric": (subjective_row["rubric"] or "") if include_answers else "",
+                "max_score": subjective_row["max_score"],
+                "min_words": subjective_row["min_words"],
+                "max_words": subjective_row["max_words"],
+                "image_note": subjective_row["image_note"] or "",
+                "imagePath": "",
+            }
+            image_filename = subjective_row["image_filename"] or ""
+            if image_filename:
+                image_file = SUBJECTIVE_IMAGE_DIR / image_filename
+                if image_file.is_file():
+                    suffix = Path(image_filename).suffix.lower() or ".png"
+                    token = hashlib.sha256(f"{paper_key}:{image_filename}".encode("utf-8")).hexdigest()[:16]
+                    image_path = f"subjective/images/{token}{suffix}"
+                    item["imagePath"] = image_path
+                    subjective_files[image_path] = image_file.read_bytes()
+            subjective_items.append(item)
+        has_subjective = has_subjective or bool(subjective_items)
+        subjective_path = ""
+        if subjective_items:
+            subjective_token = hashlib.sha256(paper_key.encode("utf-8")).hexdigest()[:12]
+            subjective_path = f"subjective/{subjective_token}.json"
+            subjective_paper_files[subjective_path] = {
+                "paperKey": paper_key,
+                "questions": subjective_items,
+            }
         paper_path = f"papers/{paper_row['year']}.json"
         answer_path = f"answers/{paper_row['year']}.json"
         reference = {
@@ -1332,6 +1483,8 @@ def export_package(
             "path": paper_path,
             "answerPath": answer_path,
         }
+        if subjective_path:
+            reference["subjectivePath"] = subjective_path
         paper_exam_type_ref = paper_row["exam_type"] if "exam_type" in paper_row.keys() else ""
         paper_exam_month_ref = paper_row["exam_month"] if "exam_month" in paper_row.keys() else 0
         has_cet_meta = bool(paper_exam_type_ref or paper_exam_month_ref)
@@ -1376,6 +1529,7 @@ def export_package(
             "hasAnswers": include_answers,
             "hasAiLabels": bool(label_files),
             "hasAssets": bool(asset_payloads),
+            "hasSubjective": has_subjective,
         },
         "generator": {"name": "英语刷题机", "version": "0.1.0"},
     }
@@ -1389,6 +1543,10 @@ def export_package(
                 archive.writestr(name, json.dumps(payload, ensure_ascii=False, indent=2))
         for name, payload in label_files.items():
             archive.writestr(name, json.dumps(payload, ensure_ascii=False, indent=2))
+        for name, payload in subjective_paper_files.items():
+            archive.writestr(name, json.dumps(payload, ensure_ascii=False, indent=2))
+        for name, data in subjective_files.items():
+            archive.writestr(name, data)
         if asset_payloads:
             archive.writestr(
                 "assets/index.json",

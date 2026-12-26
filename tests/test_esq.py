@@ -161,6 +161,12 @@ class EsqRoundTripTests(unittest.TestCase):
             active_patch.start()
 
         from backend.app.main import app
+        from backend.app.services import esq as esq_module, subjective as subjective_module
+
+        cls.subjective_image_dir = cls.temp_root / "subjective_images"
+        cls.subjective_image_dir.mkdir(parents=True, exist_ok=True)
+        esq_module.SUBJECTIVE_IMAGE_DIR = cls.subjective_image_dir
+        subjective_module.SUBJECTIVE_IMAGE_DIR = cls.subjective_image_dir
 
         cls.client_context = TestClient(app)
         cls.client = cls.client_context.__enter__()
@@ -284,6 +290,106 @@ class EsqRoundTripTests(unittest.TestCase):
         loaded = load_esq_package(exported_path)
         self.assertEqual(len(loaded["papers"]), 1)
         self.assertEqual(len(loaded["papers"][0]["units"][0]["questions"]), 1)
+
+    def test_subjective_esq_export_reimport_round_trip(self) -> None:
+        from backend.app.database import connect
+        from backend.app.services import subjective
+
+        uploaded = self._upload(DEMO_PACKAGE)
+        resolutions = [
+            {"paper_key": item["paperKey"], "action": "replace_with_imported"}
+            for item in uploaded["preview"]["conflicts"]
+            if item.get("existing")
+        ]
+        published = self.client.post(
+            f"/api/question-banks/imports/{uploaded['id']}/publish",
+            json={"resolutions": resolutions, "import_ai_labels": True},
+        )
+        self.assertEqual(published.status_code, 200, published.text)
+        with connect() as connection:
+            paper = connection.execute(
+                "SELECT id FROM papers WHERE profile_id = 1 AND external_key = 'org.example.english.demo.2026' AND deleted_at IS NULL"
+            ).fetchone()
+            self.assertIsNotNone(paper)
+            paper_id = int(paper["id"])
+            for existing in connection.execute(
+                "SELECT id, image_filename FROM subjective_questions WHERE paper_id = ?", (paper_id,)
+            ).fetchall():
+                if existing["image_filename"]:
+                    (self.subjective_image_dir / existing["image_filename"]).unlink(missing_ok=True)
+            connection.execute("DELETE FROM subjective_questions WHERE paper_id = ?", (paper_id,))
+            connection.commit()
+            translation = subjective.create_question(
+                connection,
+                {
+                    "paper_id": paper_id,
+                    "kind": "translation",
+                    "title": "ESQ 导出翻译",
+                    "prompt": "Translate the passage.",
+                    "requirements": "共 10 分。",
+                    "reference_answer": "参考译文",
+                    "rubric": "准确通顺。",
+                    "max_score": 10,
+                    "sequence": 1,
+                },
+            )
+            writing = subjective.create_question(
+                connection,
+                {
+                    "paper_id": paper_id,
+                    "kind": "writing",
+                    "title": "ESQ 导出大作文",
+                    "prompt": "Write an essay based on the picture.",
+                    "requirements": "160-200 words. 共 20 分。",
+                    "reference_answer": "参考范文",
+                    "rubric": "分档给分。",
+                    "max_score": 20,
+                    "min_words": 160,
+                    "max_words": 200,
+                    "sequence": 2,
+                    "image_data_url": "data:image/png;base64," + base64.b64encode(PNG_1X1).decode("ascii"),
+                    "image_note": "一像素测试图片",
+                },
+            )
+        self.assertTrue(translation["id"] > 0 and writing["has_image"])
+
+        exported = self.client.get("/api/question-banks/export?years=2026&include_answers=true")
+        self.assertEqual(exported.status_code, 200, exported.text)
+        exported_path = self.temp_root / "subjective-round-trip.esq"
+        exported_path.write_bytes(exported.content)
+        with zipfile.ZipFile(exported_path) as archive:
+            names = set(archive.namelist())
+            self.assertIn("manifest.json", names)
+            manifest = json.loads(archive.read("manifest.json"))
+            self.assertTrue(manifest["features"]["hasSubjective"])
+            reference = next(item for item in manifest["papers"] if item["paperKey"] == "org.example.english.demo.2026")
+            self.assertIn("subjectivePath", reference)
+            self.assertIn(reference["subjectivePath"], names)
+            self.assertTrue(any(name.startswith("subjective/images/") for name in names))
+
+        reimported = self._upload(exported_path)
+        self.assertEqual(reimported["preview"]["totals"]["subjective"], 2)
+        self.assertEqual(reimported["preview"]["totals"]["translations"], 1)
+        self.assertEqual(reimported["preview"]["totals"]["writing"], 1)
+        self.assertTrue(reimported["preview"]["hasSubjective"])
+        with connect() as connection:
+            connection.execute("DELETE FROM subjective_questions WHERE paper_id = ?", (paper_id,))
+            connection.commit()
+        republished = self.client.post(
+            f"/api/question-banks/imports/{reimported['id']}/publish",
+            json={
+                "resolutions": [{"paper_key": "org.example.english.demo.2026", "action": "replace_with_imported"}],
+                "import_ai_labels": True,
+            },
+        )
+        self.assertEqual(republished.status_code, 200, republished.text)
+        self.assertEqual(republished.json()["subjectiveCreated"], 2)
+        result = self.client.get(f"/api/subjective/questions?paper_id={paper_id}")
+        self.assertEqual(result.status_code, 200, result.text)
+        items = {item["title"]: item for item in result.json()}
+        self.assertEqual(set(items), {"ESQ 导出翻译", "ESQ 导出大作文"})
+        self.assertEqual(items["ESQ 导出大作文"]["has_image"], True)
+        self.assertEqual(items["ESQ 导出翻译"]["max_score"], 10)
 
     def test_media_round_trip_and_path_traversal_rejection(self) -> None:
         from backend.app.services.esq import EsqValidationError, load_esq_package
