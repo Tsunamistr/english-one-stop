@@ -217,7 +217,7 @@ async function refreshModels() {
         })
       error.value = models.value.length
         ? ''
-        : '没有可用于对话的模型，请在“模型与 API 设置”中启用一个模型。'
+        : '没有可用于对话的模型，请在“模型与 API”中检查本地模型服务，或添加一个 API 配置并选择要显示的模型。'
     } catch {
       models.value = []
       error.value = '暂时无法读取本机保存的模型配置，请稍后重新进入 AI 学习助手。'
@@ -478,7 +478,7 @@ onBeforeUnmount(() => {
         <h1>AI 学习助手</h1>
       </div>
       <button class="button secondary" type="button" @click="openSettings">
-        <Settings :size="17" />模型与 API 设置
+        <Settings :size="17" />模型与 API
       </button>
     </header>
 
@@ -494,7 +494,7 @@ onBeforeUnmount(() => {
           </button>
         </header>
 
-        <button class="ai-new-chat" type="button" @click="startNewConversation">
+        <button class="ai-new-chat" :class="{ secondary: !models.length && !loadingData }" type="button" @click="startNewConversation">
           <Plus :size="17" />新对话
         </button>
 
@@ -543,9 +543,9 @@ onBeforeUnmount(() => {
         <div ref="messageList" class="ai-messages" aria-live="polite">
           <div v-if="!models.length && !loadingData" class="ai-empty-state">
             <span><Settings :size="23" /></span>
-            <strong>先启用一个对话模型</strong>
-            <p>在模型设置中添加 API、同步模型，并选择哪些模型显示在这里。</p>
-            <button class="button secondary compact" type="button" @click="openSettings">前往模型设置</button>
+            <strong>还没有可用的模型</strong>
+            <p>请在「模型与 API」中确认本地模型服务已启动，或添加 API 配置并选择要显示的模型。</p>
+            <button class="button compact" type="button" @click="openSettings">配置模型与 API</button>
           </div>
           <div v-else-if="!messages.length" class="ai-empty-state">
             <span><Bot :size="23" /></span>
@@ -582,7 +582,7 @@ onBeforeUnmount(() => {
 
         <div v-if="error" class="ai-inline-error" role="alert">{{ error }}</div>
 
-        <form class="ai-composer" @submit.prevent="sendMessage">
+        <form v-if="models.length || loadingData" class="ai-composer" @submit.prevent="sendMessage">
           <div v-if="currentDocument" class="ai-document-bar">
             <span>{{ currentDocument.name }} · 工作副本 v{{ currentDocument.revision }}</span>
             <button type="button" class="button secondary compact" :disabled="loading" @click="downloadDocument">下载副本</button>

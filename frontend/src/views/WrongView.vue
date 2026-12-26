@@ -2,6 +2,7 @@
 import {
   BookOpenText,
   Brain,
+  Check,
   CheckSquare,
   ChevronDown,
   Clock3,
@@ -300,17 +301,17 @@ async function archive(unitIds: number[]) {
     <div class="page-head wrong-head">
       <div><h1>错题本</h1></div>
       <div class="wrong-head-actions">
-        <button v-if="!selecting" class="button secondary compact" type="button" @click="selecting = true"><CheckSquare :size="16" />批量删除</button>
-        <template v-else>
+        <template v-if="selecting">
           <span>已选 {{ selected.size }} 篇</span>
           <button class="button danger compact" type="button" :disabled="!selected.size" @click="archive([...selected])"><Trash2 :size="15" />删除</button>
           <button class="icon-button" type="button" aria-label="退出批量删除" @click="leaveSelection"><X :size="18" /></button>
         </template>
+        <button v-else-if="units.length" class="button secondary compact" type="button" @click="selecting = true"><CheckSquare :size="16" />批量删除</button>
       </div>
     </div>
 
     <div class="wrong-view-switch" role="group" aria-label="错题记录筛选">
-      <label v-for="item in [{ key: 'current', label: '当前错题' }, { key: 'frequent', label: '高频错题' }, { key: 'mastered', label: '已掌握' }, { key: 'all', label: '全部记录' }]" :key="item.key" class="selection-option" :class="{ active: view === item.key }"><input v-model="view" type="radio" name="wrong-filter" :value="item.key"><span>{{ item.label }}</span></label>
+      <label v-for="item in [{ key: 'current', label: '当前错题' }, { key: 'frequent', label: '高频错题' }, { key: 'mastered', label: '已掌握' }, { key: 'all', label: '全部记录' }]" :key="item.key" class="selection-option" :class="{ active: view === item.key }"><input v-model="view" type="radio" name="wrong-filter" :value="item.key"><Check v-if="view === item.key" :size="14" aria-hidden="true" /><span>{{ item.label }}</span></label>
     </div>
 
     <div v-if="error" class="warning">{{ error }}</div>
@@ -377,7 +378,12 @@ async function archive(unitIds: number[]) {
       <Brain :size="26" /><strong>错题本加载失败</strong><p class="wrong-error-text">{{ error }}</p>
       <button class="button" type="button" @click="load">重新加载</button>
     </div>
-    <div v-else-if="!loading && !loadFailed" class="card empty illustrated-empty"><Brain :size="26" /><strong>{{ view === 'current' ? '当前没有待重做错题' : '这里还没有对应记录' }}</strong><p>做题与正式重做结果会自动整理到这里。</p></div>
+    <div v-else-if="!loading && !loadFailed" class="card empty illustrated-empty wrong-empty">
+      <span class="empty-icon" aria-hidden="true"><Brain :size="24" /></span>
+      <strong>{{ view === 'current' ? '当前没有待重做错题' : '这里还没有对应记录' }}</strong>
+      <p>做题与正式重做结果会自动整理到这里。</p>
+      <RouterLink class="button compact empty-action" to="/library">去题库练习</RouterLink>
+    </div>
   </div>
 </template>
 

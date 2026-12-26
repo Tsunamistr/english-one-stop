@@ -900,7 +900,7 @@ async function exportEsq(includeLabels = false) {
         <button v-if="section !== 'labeling'" class="button secondary" type="button" :disabled="busy" @click="openLabelingCenter"><Sparkles :size="17" />智能标注中心</button>
       </div>
     </div>
-    <fieldset class="import-switcher" :disabled="busy"><QuestionBankSwitcher @changed="handleProfileChanged" /></fieldset>
+    <fieldset class="import-switcher" :disabled="busy"><QuestionBankSwitcher :show-management="false" @changed="handleProfileChanged" /></fieldset>
     <div v-if="publishStage" class="import-publish-progress card" role="status" aria-live="polite"><RefreshCw :size="17" /><span>{{ publishStage }} · {{ publishSeconds }} 秒，可切换页面，后台继续处理。</span></div>
     <div v-if="error" class="warning" role="alert">{{ error }}</div><div v-if="notice" class="card" style="margin-bottom:16px;color:var(--success)">{{ notice }}</div>
 
@@ -910,9 +910,9 @@ async function exportEsq(includeLabels = false) {
         <button class="card import-entrance" type="button" :disabled="busy" @click="goToSection('esq')"><span class="source-heading"><FileArchive :size="28" /><h2>导入 ESQ 题库</h2></span><small>题库包校验 · 年份冲突处理</small></button>
       </div>
     </section>
-    <section v-if="section === 'home' || section === 'history'" class="card import-records">
-      <div class="review-head"><h2>{{ section === 'home' ? '最近导入' : '全部导入记录' }}</h2><button v-if="section === 'home'" class="button ghost compact" type="button" @click="goToSection('history')">查看全部</button><button v-else class="button ghost compact" type="button" :disabled="busy" @click="refreshImports"><RefreshCw :size="14" />刷新</button></div>
-      <p v-if="!recentImports.length" class="lead">暂无导入记录</p>
+    <section v-if="section === 'home' || section === 'history'" class="card import-records" :class="{ 'is-empty': !recentImports.length }">
+      <div class="review-head"><h2>{{ section === 'home' ? '最近导入' : '全部导入记录' }}</h2><button v-if="section === 'home' && recentImports.length" class="button ghost compact" type="button" @click="goToSection('history')">查看全部</button><button v-else-if="section === 'history'" class="button ghost compact" type="button" :disabled="busy" @click="refreshImports"><RefreshCw :size="14" />刷新</button></div>
+      <p v-if="!recentImports.length" class="lead import-records-empty">{{ section === 'home' ? '暂无导入记录，先从上方选择一种方式开始导入。' : '还没有导入记录。' }}</p>
       <div v-for="entry in (section === 'home' ? recentImports.slice(0, 4) : recentImports)" :key="entry.kind + entry.job.id" class="import-record-row">
         <button class="import-record-open" type="button" :disabled="busy" @click="entry.kind === 'esq' ? openEsqJob(entry.job.id) : openJob(entry.job.id)"><FileArchive v-if="entry.kind === 'esq'" :size="20" /><FileUp v-else :size="20" /><span><b>{{ entry.job.display_name || entry.job.filename }}</b><small>{{ entry.kind === 'esq' ? 'ESQ' : '文档' }} · {{ importStatusText(entry.job.status) }}</small></span></button>
         <button v-if="section === 'history' && entry.job.published_paper_ids?.length" class="button ghost compact" type="button" :disabled="busy" @click="promptLabelingForJob(entry.job)"><Sparkles :size="14" />开始智能标注</button>
@@ -960,7 +960,7 @@ async function exportEsq(includeLabels = false) {
           <p class="lead" style="font-size:0.75rem;margin:10px 0 14px">默认导出全部正式题库和标准答案，不包含做题记录、单词本和 API 配置。</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="button secondary import-export-action" :disabled="busy" @click="exportEsq(false)"><Download :size="20" />导出题库</button>
-            <button class="button ghost import-export-action" :disabled="busy" @click="exportEsq(true)"><Sparkles :size="20" />含 AI 标签</button>
+            <button class="button ghost import-export-action" :disabled="busy" @click="exportEsq(true)"><Sparkles :size="20" />导出含 AI 标签题库包</button>
           </div>
         </div>
     </section>
@@ -1298,8 +1298,12 @@ async function exportEsq(includeLabels = false) {
 .import-nav{display:flex;justify-content:flex-end;align-items:center;gap:12px;flex:0 0 auto;margin:0}.import-nav .button{white-space:nowrap}
 .import-home,.import-export,.import-records{margin-bottom:20px}.import-entrances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .import-export-action{min-height:48px;min-width:148px;padding:12px 20px;font-size:1rem;line-height:1.4;gap:10px;white-space:normal}.import-export-action>svg{flex-shrink:0}
-.import-entrance{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;text-align:left;color:var(--ink);font:inherit;min-height:148px;width:100%;cursor:pointer}.import-entrance small{color:var(--muted)}.import-entrance:hover,.import-entrance:focus-visible{border-color:var(--primary)}
+.import-entrance{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;text-align:left;color:var(--ink);font:inherit;min-height:148px;width:100%;cursor:pointer;position:relative;padding-right:58px}.import-entrance small{color:var(--muted)}.import-entrance:hover,.import-entrance:focus-visible{border-color:var(--primary)}
+.import-entrance::after{content:"→";position:absolute;top:50%;right:26px;color:var(--muted);font-size:1.35rem;line-height:1;transform:translateY(-50%);transition:color .18s ease,transform .18s ease}
+.import-entrance:hover::after,.import-entrance:focus-visible::after{color:var(--primary);transform:translate(3px,-50%)}
 .source-heading{display:flex;align-items:center;gap:14px;min-width:0}.source-heading>svg{color:var(--primary);flex-shrink:0}.source-heading h2,.source-heading h3{margin:0;font-size:clamp(1.25rem,1rem + .5vw,1.5rem)}
+.review-head h2,.import-export .source-heading h3{margin:0;font-family:var(--font-display);font-size:clamp(1.15rem,1rem + .4vw,1.32rem);font-weight:600;line-height:1.4;letter-spacing:-.01em}
+.import-records.is-empty{padding:18px 24px;gap:6px}.import-records.is-empty .review-head h2{font-size:clamp(1.1rem,1rem + .25vw,1.22rem)}.import-records-empty{margin:0;font-size:.84rem}
 .import-records{display:grid;gap:12px}.review-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.import-record-row{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:12px;min-width:0;flex-wrap:wrap}.import-record-open{display:flex;align-items:center;gap:12px;flex:1;min-width:180px;text-align:left;color:var(--ink);background:transparent;border:0;padding:8px 0;font:inherit;min-height:48px}.import-record-open>svg{color:var(--primary);flex-shrink:0}.import-record-open>span{display:grid;gap:5px;min-width:0}.import-record-open small{color:var(--muted)}
 .import-page .import-source-grid,.import-page .import-review-grid{grid-template-columns:minmax(0,1fr)}.import-page .import-source-grid>:first-child{grid-row:auto}
 .document-upload-details summary,.import-attachments summary{cursor:pointer;font-weight:650;min-height:44px;align-content:center}.document-upload-details summary>.source-heading{display:inline-flex;vertical-align:middle}.document-upload-fields{display:grid;gap:14px;padding-top:12px}

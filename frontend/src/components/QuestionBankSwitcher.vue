@@ -13,7 +13,7 @@ import {
 } from '../services/questionBankProfiles'
 
 const emit = defineEmits<{ changed: [] }>()
-const props = withDefaults(defineProps<{ showLibraryLink?: boolean }>(), { showLibraryLink: false })
+const props = withDefaults(defineProps<{ showLibraryLink?: boolean; showLabel?: boolean; showManagement?: boolean }>(), { showLibraryLink: false, showLabel: false, showManagement: true })
 const managing = ref(false)
 const newName = ref('')
 const error = ref('')
@@ -75,6 +75,7 @@ async function removeProfile(profile: any) {
 <template>
   <div class="bank-switcher">
     <div class="bank-switcher-main">
+      <span v-if="props.showLabel" class="bank-switcher-label">当前题库</span>
       <OptionSheet
         :model-value="questionBankProfilesState.activeId"
         :items="questionBankProfilesState.items.map(profile => ({ value: profile.id, label: profile.name }))"
@@ -82,12 +83,12 @@ async function removeProfile(profile: any) {
         :disabled="questionBankProfilesState.loading"
         @update:model-value="activate"
       />
-      <button class="button ghost compact" type="button" @click="managing = !managing"><Settings2 :size="15" />管理</button>
-      <RouterLink class="button ghost compact" to="/trash"><Trash2 :size="15" />回收站</RouterLink>
+      <button v-if="props.showManagement" class="button ghost compact" type="button" @click="managing = !managing"><Settings2 :size="15" />管理</button>
+      <RouterLink v-if="props.showManagement" class="button ghost compact" to="/trash"><Trash2 :size="15" />回收站</RouterLink>
       <RouterLink v-if="props.showLibraryLink" class="button ghost compact bank-library-link" to="/library"><BookOpen :size="17" />查看全部题库<ArrowRight :size="16" /></RouterLink>
       <slot name="actions" />
     </div>
-    <div v-if="managing" class="bank-manager card">
+    <div v-if="managing && props.showManagement" class="bank-manager card">
       <div class="bank-manager-create">
         <input v-model="newName" maxlength="80" placeholder="新题库配置名称" @keyup.enter="createProfile">
         <button class="button compact" type="button" :disabled="!newName.trim()" @click="createProfile"><Plus :size="15" />新建</button>
@@ -103,3 +104,15 @@ async function removeProfile(profile: any) {
     </div>
   </div>
 </template>
+
+<style scoped>
+.bank-switcher-label {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .8rem;
+  font-weight: 550;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+</style>

@@ -11,9 +11,9 @@ html:root {
   --surface-raised: #fffef9;
   --ink: #1f2c25;
   --ink-soft: #33453b;
-  --muted: #68746c;
-  --line: #e2ddd0;
-  --line-strong: #c9c2b2;
+  --muted: #626e66;
+  --line: #d9d2c3;
+  --line-strong: #bfb7a6;
   --primary: #2d5745;
   --primary-hover: #214235;
   --primary-soft: #dfe9e1;
@@ -24,7 +24,7 @@ html:root {
   --action-bg: #2d5745;
   --action-hover: #214235;
   --action-ink: #fbf8ef;
-  --gold: #ad864f;
+  --gold: #8a6530;
   --gold-soft: #efe4d2;
   --lavender: #e8e2e8;
   --apricot: #eee3cf;
@@ -63,8 +63,8 @@ html:root.dark {
   --ink: #eae8dd;
   --ink-soft: #c8d1c8;
   --muted: #9daaa0;
-  --line: #2c3a31;
-  --line-strong: #435247;
+  --line: #33443a;
+  --line-strong: #46584d;
   --primary: #a8c8b5;
   --primary-hover: #bfdccc;
   --primary-soft: #294237;

@@ -24,8 +24,20 @@
 .settings-theme-switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
 .settings-hub-brand { display: flex; align-items: center; gap: 7px; justify-content: center; margin-top: 6px; color: var(--muted); font-size: 0.75rem; line-height: 1.6; }
 
-/* 桌面差异：窗口变窄时行内标题与摘要允许换行，不裁切。 */
+/* 桌面差异：宽屏双列排布，窗口变窄时恢复单列，行内开关始终保留完整宽度。 */
+.settings-hub-groups { display: grid; gap: 0; }
+@media (min-width: 1320px) {
+  .settings-hub-groups {
+    display: block;
+    columns: 2;
+    column-gap: 28px;
+  }
+  .settings-hub-groups .settings-hub-group { break-inside: avoid; }
+}
 @media (max-width: 1180px) {
-  .settings-hub .settings-hub-row { grid-template-columns: 32px minmax(0, 1fr) 40px; }
+  .settings-hub .settings-hub-row { grid-template-columns: 32px minmax(0, 1fr) 52px; }
   .settings-hub .settings-hub-row strong { font-size: 0.9375rem; }
+}
+@media (max-width: 480px) {
+  .settings-hub .settings-hub-row { grid-template-columns: 30px minmax(0, 1fr) 52px; gap: 10px; padding-inline: 12px; }
 }

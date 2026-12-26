@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BookOpen, CheckSquare, MoveRight, Play, Trash2, X } from 'lucide-vue-next'
+import { CheckSquare, MoveRight, Play, Trash2, X } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { del, get, post } from '../api'
@@ -138,8 +138,8 @@ async function deleteSelected() {
 
 <template>
   <div class="page">
-    <div class="page-head"><div><h1>按年份练习</h1></div></div>
-    <QuestionBankSwitcher :show-library-link="true" class="library-bank-switcher" @changed="loadPapers">
+    <div class="page-head"><div><h1>题库与练习</h1><span class="muted">按年份练习</span></div></div>
+    <QuestionBankSwitcher class="library-bank-switcher" @changed="loadPapers">
       <template #actions>
         <span v-if="batchMode" class="bank-batch-status">已选 {{ selectedIds.size }} 套</span>
         <button v-if="!batchMode" class="button secondary compact" type="button" @click="batchMode=true"><CheckSquare :size="16" />批量管理</button>
@@ -163,11 +163,11 @@ async function deleteSelected() {
         @click="togglePaper(paper.id)"
       >
         <label v-if="batchMode" class="selection-option" @click.stop @pointerdown.stop><input type="checkbox" :checked="selectedIds.has(paper.id)" aria-label="选择题库" @change="togglePaper(paper.id)"><span>选择题库</span></label>
-        <div class="paper-card-head"><span v-if="paper.active_session_id" class="pill">进行中 · 已做 {{ paper.active_done }}/{{ paper.unit_count }} 篇</span><span v-else-if="paper.last_score != null" class="pill">{{ scoreText(paper) }}</span><span v-else></span><BookOpen :size="20" /></div>
+        <div class="paper-card-head"><span v-if="paper.active_session_id" class="pill">进行中 · 已做 {{ paper.active_done }}/{{ paper.unit_count }} 篇</span><span v-else-if="paper.last_score != null" class="pill">{{ scoreText(paper) }}</span></div>
         <h3>{{ paper.title }}</h3>
         <p class="lead">{{ paper.subject }} · {{ paper.unit_count }}篇 · {{ paper.question_count }}题</p>
         <div class="paper-actions">
-          <button class="button paper-primary-action" :disabled="paper.status !== 'published' || batchMode" @click.stop="startPaper(paper.id)"><Play :size="16" />{{ paper.active_session_id ? '继续练习' : '开始整卷' }}</button>
+          <button class="button paper-primary-action" :class="{ secondary: !paper.active_session_id }" :disabled="paper.status !== 'published' || batchMode" @click.stop="startPaper(paper.id)"><Play :size="16" />{{ paper.active_session_id ? '继续练习' : '开始整卷' }}</button>
           <button v-if="paper.active_session_id" class="button ghost paper-restart-action" :disabled="batchMode" @click.stop="restartPaper(paper.id)">重新开始</button>
         </div>
       </article>
@@ -176,6 +176,7 @@ async function deleteSelected() {
       <img src="/assets/quiet-study-empty.webp" alt="" />
       <strong>题库还是空的</strong>
       <p>{{ emptyHint }}</p>
+      <RouterLink class="button compact empty-action" to="/imports">前往导入题库</RouterLink>
     </div>
 
     <section v-if="moveDialogOpen" class="app-overlay" role="presentation" @click.self="moveDialogOpen=false">

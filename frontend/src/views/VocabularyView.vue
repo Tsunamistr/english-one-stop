@@ -6,7 +6,7 @@ import PronunciationButtons from '../components/PronunciationButtons.vue'
 import VocabularyTerm from '../components/VocabularyTerm.vue'
 import VocabularyRequestNotice from '../components/VocabularyRequestNotice.vue'
 import { planReviewGroups, reviewGroupKey, spellingDiff } from '../vocabulary-review-groups'
-import { BookOpen, BookOpenCheck, Check, ChevronDown, RefreshCw, Search, Settings, Star, Trash2 } from 'lucide-vue-next'
+import { BookMarked, BookOpen, BookOpenCheck, Check, ChevronDown, RefreshCw, Search, Settings, Star, Trash2 } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { del, get, post, put } from '../api'
@@ -1140,6 +1140,7 @@ onMounted(async () => {
 })
 onBeforeUnmount(stopTranslationRefresh)
 
+const hasAnyVocabulary = computed(() => countsLoaded.value && Number(counts.value.total) > 0)
 const statChips = computed(() => [
   { key: 'all', label: '全部', count: displayCount(counts.value.total) },
   { key: 'frequent', label: '高频词', count: displayCount(counts.value.frequent) },
@@ -1185,8 +1186,8 @@ function revealStatChip(event: FocusEvent) {
     <div class="page-head">
       <div><h1>我的单词本</h1><span v-if="currentBankScope" class="muted">当前题库</span></div>
       <div class="vocab-head-actions">
-        <button class="button secondary" @click="startDailyStudy"><BookOpenCheck :size="17" />每日一学</button>
-        <button class="button" @click="startReview"><BookOpen :size="17" />每日一背 · 待背 {{ displayCount(counts.review) }} 词</button>
+        <button class="button secondary" type="button" title="每日一学：学习当前题库中的新词" @click="startDailyStudy"><BookOpenCheck :size="17" />学新词</button>
+        <button class="button" :class="{ secondary: !(counts.review > 0) }" type="button" :title="counts.review > 0 ? '每日一背：复习到期的单词' : '暂无到期待背单词'" @click="startReview"><BookOpen :size="17" />复习到期词 · {{ displayCount(counts.review) }} 词</button>
       </div>
     </div>
     <div v-if="error" class="warning">{{ error }}</div>
@@ -1208,7 +1209,7 @@ function revealStatChip(event: FocusEvent) {
       </button>
     </div>
 
-    <section v-if="!reviewMode" class="vocab-reinforcement card">
+    <section v-if="!reviewMode && hasAnyVocabulary" class="vocab-reinforcement card">
       <div class="vocab-tool-row"><div class="search-field"><Search :size="16" /><input v-model="search" placeholder="搜索单词或释义"></div><div class="vocab-filter-control"><button class="vocab-filter-toggle" type="button" aria-controls="vocabulary-filter-options" :aria-expanded="filtersExpanded" @click="filtersExpanded = !filtersExpanded"><span>筛选：<strong>{{ activeFilterLabel }}</strong> · {{ filterCount(filter) }}</span><ChevronDown :size="16" :class="{ rotated: filtersExpanded }" /></button><div v-if="filtersExpanded" id="vocabulary-filter-options" class="vocab-filter-options" role="group" aria-label="单词本筛选项"><label v-for="item in listFilters" :key="item[0]" class="selection-option" :class="{ active: filter === item[0] }"><input v-model="filter" type="radio" name="vocabulary-filter" :value="item[0]" @change="filtersExpanded = false"><span>{{ item[1] }} · {{ filterCount(item[0]) }}</span></label></div></div></div>
       <div class="vocab-reinforcement-copy"><strong>额外巩固</strong><span>不改变正式复习计划，可反复练习</span></div>
       <div class="vocab-reinforcement-actions">
@@ -1311,7 +1312,13 @@ function revealStatChip(event: FocusEvent) {
             <template v-if="listLoading">正在读取单词…</template>
             <template v-else>单词列表读取失败。<button class="button ghost compact" type="button" @click="load()">重试</button></template>
           </div>
-          <div v-else-if="!items.length" class="empty">这里还没有符合条件的单词。</div>
+          <div v-else-if="!items.length" class="empty vocab-list-empty">
+            <span class="empty-icon" aria-hidden="true"><BookMarked :size="24" /></span>
+            <strong>{{ hasAnyVocabulary ? '没有符合条件的单词' : '单词本还是空的' }}</strong>
+            <p>{{ hasAnyVocabulary ? '换一个筛选条件或清空搜索再看看。' : '在题库练习中收藏生词，复习过的单词会出现在这里。' }}</p>
+            <RouterLink v-if="!hasAnyVocabulary" class="button compact empty-action" to="/library">去题库练习</RouterLink>
+            <button v-else class="button secondary compact empty-action" type="button" @click="search = ''; filter = 'all'">查看全部单词</button>
+          </div>
           <div ref="listSentinel" aria-hidden="true"></div>
         </section>
       </div>

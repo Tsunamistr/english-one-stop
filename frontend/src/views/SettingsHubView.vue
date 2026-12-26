@@ -59,10 +59,11 @@ const groups = [
 <template>
   <div class="page settings-hub">
     <div class="page-head compact-page-head">
-      <div class="page-title-row"><span class="page-title-icon-lucide"><Settings2 :size="24" /></span><h1>设置</h1></div>
+      <div><h1>设置</h1></div>
     </div>
 
-    <section class="settings-hub-group" aria-labelledby="hub-appearance-title">
+    <div class="settings-hub-groups">
+      <section class="settings-hub-group" aria-labelledby="hub-appearance-title">
       <h2 id="hub-appearance-title" class="settings-hub-group-title">外观与显示</h2>
       <div class="settings-hub-rows">
         <div class="settings-hub-row"><span class="settings-hub-row-icon"><Moon :size="19" /></span><strong>深色模式</strong><button class="settings-theme-switch" type="button" role="switch" :aria-checked="dark" aria-label="深色模式" @click="toggleTheme"><span /></button></div>
@@ -72,34 +73,35 @@ const groups = [
           <b class="settings-hub-chevron" aria-hidden="true">›</b>
         </RouterLink>
       </div>
-    </section>
+      </section>
 
-    <section v-for="group in groups" :key="group.title" class="settings-hub-group" :aria-labelledby="`hub-${group.title}`">
-      <h2 :id="`hub-${group.title}`" class="settings-hub-group-title">{{ group.title }}</h2>
-      <div class="settings-hub-rows">
-        <RouterLink v-for="item in group.items" :key="item.label" class="settings-hub-row link" :to="item.to">
-          <span class="settings-hub-row-icon"><component :is="item.icon" :size="19" /></span>
-          <span><strong>{{ item.label }}</strong></span>
-          <b class="settings-hub-chevron" aria-hidden="true">›</b>
-        </RouterLink>
-      </div>
-    </section>
+      <section v-for="group in groups" :key="group.title" class="settings-hub-group" :aria-labelledby="`hub-${group.title}`">
+        <h2 :id="`hub-${group.title}`" class="settings-hub-group-title">{{ group.title }}</h2>
+        <div class="settings-hub-rows">
+          <RouterLink v-for="item in group.items" :key="item.label" class="settings-hub-row link" :to="item.to">
+            <span class="settings-hub-row-icon"><component :is="item.icon" :size="19" /></span>
+            <span><strong>{{ item.label }}</strong></span>
+            <b class="settings-hub-chevron" aria-hidden="true">›</b>
+          </RouterLink>
+        </div>
+      </section>
 
-    <section class="settings-hub-group" aria-labelledby="hub-help">
-      <h2 id="hub-help" class="settings-hub-group-title">帮助</h2>
-      <div class="settings-hub-rows">
-        <RouterLink class="settings-hub-row link" to="/help">
-          <span class="settings-hub-row-icon"><BookOpen :size="19" /></span>
-          <span><strong>使用帮助</strong></span>
-          <b class="settings-hub-chevron" aria-hidden="true">›</b>
-        </RouterLink>
-        <a class="settings-hub-row link" href="https://api.xiaoheihe.cn/v3/bbs/app/api/web/share?h_camp=link&amp;h_src=YXBwX3NoYXJl&amp;link_id=0ad4723fda0b" target="_blank" rel="noopener noreferrer">
-          <span class="settings-hub-row-icon"><NotebookText :size="19" /></span>
-          <span><strong>问题反馈</strong></span>
-          <ExternalLink class="settings-hub-chevron" :size="17" />
-        </a>
-      </div>
-    </section>
+      <section class="settings-hub-group" aria-labelledby="hub-help">
+        <h2 id="hub-help" class="settings-hub-group-title">帮助</h2>
+        <div class="settings-hub-rows">
+          <RouterLink class="settings-hub-row link" to="/help">
+            <span class="settings-hub-row-icon"><BookOpen :size="19" /></span>
+            <span><strong>使用帮助</strong></span>
+            <b class="settings-hub-chevron" aria-hidden="true">›</b>
+          </RouterLink>
+          <a class="settings-hub-row link" href="https://api.xiaoheihe.cn/v3/bbs/app/api/web/share?h_camp=link&amp;h_src=YXBwX3NoYXJl&amp;link_id=0ad4723fda0b" target="_blank" rel="noopener noreferrer">
+            <span class="settings-hub-row-icon"><NotebookText :size="19" /></span>
+            <span><strong>问题反馈</strong></span>
+            <ExternalLink class="settings-hub-chevron" :size="17" />
+          </a>
+        </div>
+      </section>
+    </div>
 
     <div class="settings-hub-brand" aria-hidden="true"><Database :size="15" />学习数据保存在本机，可随时在设备同步中备份</div>
   </div>

@@ -442,8 +442,8 @@ onMounted(() => {
               <small>{{ addressSummary(profile.base_url) }}</small>
             </span>
             <span class="api-profile-stats">
-              <small>{{ visibleModelCount(profile) }} 个模型显示</small>
-              <span :class="{ online: profile.enabled }">{{ profile.enabled ? '已启用' : '已停用' }}</span>
+              <small>{{ visibleModelCount(profile) }} 个模型显示<template v-if="profile.enabled && visibleModelCount(profile) === 0"> · 未检测到可用模型，请展开检查</template></small>
+              <span v-if="!profile.enabled">已停用</span>
             </span>
             <ChevronDown v-if="expandedProfileId !== profile.id" :size="19" />
             <ChevronUp v-else :size="19" />
@@ -658,6 +658,29 @@ onMounted(() => {
 .api-model-list-toggle { min-height:48px; }
 .api-model-list-toggle > span { font-size:0.9375rem; font-weight:600; }
 .api-profile-summary { grid-template-columns:minmax(0,1fr) 48px 48px; }
+.api-profile-stats { flex-wrap:wrap; row-gap:5px; }
+.api-profile-stats > small { white-space:normal; line-height:1.5; }
+@media (max-width: 720px) {
+  .api-profile-expand { grid-template-rows:auto auto; }
+  .api-profile-expand > .api-profile-icon { grid-column:1; grid-row:1; }
+  .api-profile-expand > .api-profile-copy { grid-column:2; grid-row:1; min-width:0; }
+  .api-profile-expand > .api-profile-stats { grid-column:2 / -1; grid-row:2; }
+  .api-profile-expand > svg { grid-column:3; grid-row:1; }
+}
+@media (max-width: 420px) {
+  .api-profile-summary { grid-template-columns:minmax(0,1fr) 44px 40px; }
+  .api-profile-expand { grid-template-columns:36px minmax(0,1fr) 16px; column-gap:9px; padding:12px 8px 12px 10px; }
+  .api-profile-expand > .api-profile-icon { width:36px; height:36px; border-radius:11px; }
+  .api-profile-expand > .api-profile-copy > span { flex-wrap:wrap; gap:3px 6px; }
+  .api-profile-expand > .api-profile-copy > span > strong { flex:0 1 auto; max-width:100%; font-size:.94rem; white-space:normal; overflow-wrap:anywhere; }
+  .api-profile-expand > .api-profile-copy > span > small { flex:none; padding:2px 5px; font-size:.7rem; }
+  .api-profile-expand > .api-profile-copy > small { white-space:normal; overflow-wrap:anywhere; line-height:1.5; }
+  .api-profile-stats { margin-top:4px; }
+  .api-enable { width:40px; height:24px; }
+  .api-enable span { width:18px; height:18px; }
+  .api-enable.active span { transform:translateX(16px); }
+  .api-delete-button { width:38px; height:38px; border-radius:11px; }
+}
 .api-delete-button { width:44px; height:44px; border:1px solid var(--line); border-radius:13px; background:var(--surface-solid); color:var(--muted); }
 .api-delete-button:hover { border-color:color-mix(in srgb, var(--danger) 36%, var(--line)); background:var(--danger-soft); color:var(--danger); }
 

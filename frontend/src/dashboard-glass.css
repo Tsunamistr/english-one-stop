@@ -27,13 +27,32 @@ html:root body #app .glass-dashboard .masthead-copy h1 {
   text-wrap: balance;
 }
 
+html:root body #app .glass-dashboard .masthead-lede {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 17px;
+}
 html:root body #app .glass-dashboard .masthead-copy p {
-  margin: 17px 0 0;
+  margin: 0;
   color: var(--muted);
   font-size: .94rem;
   line-height: 1.8;
   letter-spacing: .005em;
 }
+html:root body #app .glass-dashboard .masthead-cta {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 16px;
+  gap: 8px;
+  border-radius: 12px;
+  font-size: .86rem;
+  white-space: nowrap;
+}
+html:root body #app .glass-dashboard .masthead-cta > svg { transition: transform .18s ease; }
+html:root body #app .glass-dashboard .masthead-cta:hover:not(:disabled) > svg,
+html:root body #app .glass-dashboard .masthead-cta:focus-visible > svg { transform: translateX(2px); }
 
 html:root body #app .glass-dashboard .masthead-date {
   display: flex;
@@ -118,7 +137,8 @@ html:root body #app .glass-dashboard .todo-item {
   box-shadow: none;
   transition: border-color .18s ease, background-color .18s ease, transform .18s ease;
 }
-html:root body #app .glass-dashboard .todo-item:hover {
+html:root body #app .glass-dashboard .todo-item:hover,
+html:root body #app .glass-dashboard .todo-item:focus-visible {
   border-color: color-mix(in srgb, var(--primary) 40%, var(--line));
   background: var(--surface-raised);
   transform: translateY(-2px);
@@ -163,7 +183,8 @@ html:root body #app .glass-dashboard .todo-item > svg:last-child {
   color: var(--muted);
   transition: color .18s ease, transform .18s ease;
 }
-html:root body #app .glass-dashboard .todo-item:hover > svg:last-child {
+html:root body #app .glass-dashboard .todo-item:hover > svg:last-child,
+html:root body #app .glass-dashboard .todo-item:focus-visible > svg:last-child {
   color: var(--primary);
   transform: translateX(3px);
 }
@@ -202,6 +223,50 @@ html:root body #app .glass-dashboard .ticker-heading a {
   color: var(--primary);
   font-size: .84rem;
   font-weight: 500;
+}
+html:root body #app .glass-dashboard .ticker-heading {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+html:root body #app .glass-dashboard .ticker-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+html:root body #app .glass-dashboard .ticker-dots {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+html:root body #app .glass-dashboard .ticker-dot {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+html:root body #app .glass-dashboard .ticker-dot::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  transform: translate(-50%, -50%);
+  transition: background-color .18s ease, transform .18s ease;
+}
+html:root body #app .glass-dashboard .ticker-dot:hover::before { background: var(--primary); }
+html:root body #app .glass-dashboard .ticker-dot.active::before {
+  background: var(--primary);
+  transform: translate(-50%, -50%) scale(1.2);
+}
+html:root body #app .glass-dashboard .ticker-dot:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
 }
 html:root body #app .glass-dashboard .ticker-window { min-height: 0; overflow: hidden; }
 html:root body #app .glass-dashboard .ticker-group {
@@ -273,7 +338,7 @@ html:root body #app .glass-dashboard .practice-list { display: grid; gap: 11px; 
 
 html:root body #app .glass-dashboard .practice-row {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 24px;
+  grid-template-columns: 48px minmax(0, 1fr) 38px;
   align-items: center;
   gap: 17px;
   width: 100%;
@@ -288,7 +353,8 @@ html:root body #app .glass-dashboard .practice-row {
   box-shadow: none;
   transition: transform .18s ease, border-color .18s ease, background-color .18s ease;
 }
-html:root body #app .glass-dashboard .practice-row:hover {
+html:root body #app .glass-dashboard .practice-row:hover,
+html:root body #app .glass-dashboard .practice-row:focus-visible {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--primary) 42%, var(--line));
   background: var(--surface-raised);
@@ -305,7 +371,8 @@ html:root body #app .glass-dashboard .practice-icon {
   background: var(--primary-faint);
   transition: background-color .18s ease, color .18s ease;
 }
-html:root body #app .glass-dashboard .practice-row:hover .practice-icon {
+html:root body #app .glass-dashboard .practice-row:hover .practice-icon,
+html:root body #app .glass-dashboard .practice-row:focus-visible .practice-icon {
   background: var(--action-bg);
   color: var(--action-ink);
 }
@@ -323,13 +390,31 @@ html:root body #app .glass-dashboard .practice-copy small {
   font-size: .81rem;
   line-height: 1.55;
 }
-html:root body #app .glass-dashboard .practice-row-arrow {
-  color: var(--muted);
-  transition: color .18s ease, transform .18s ease;
-}
-html:root body #app .glass-dashboard .practice-row:hover .practice-row-arrow {
+html:root body #app .glass-dashboard .practice-copy small b {
+  margin-right: 2px;
   color: var(--primary);
-  transform: translateX(3px);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.04rem;
+  font-weight: 500;
+  line-height: 1;
+  vertical-align: -1px;
+}
+html:root body #app .glass-dashboard .practice-row-arrow {
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  padding: 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--muted);
+  transition: color .18s ease, background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+html:root body #app .glass-dashboard .practice-row:hover .practice-row-arrow,
+html:root body #app .glass-dashboard .practice-row:focus-visible .practice-row-arrow {
+  border-color: transparent;
+  background: var(--action-bg);
+  color: var(--action-ink);
+  transform: translateX(2px);
 }
 html:root body #app .glass-dashboard .practice-row:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--primary) 58%, transparent);
@@ -352,7 +437,7 @@ html:root body #app .glass-dashboard .bank-ledger {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 26px 28px 24px;
+  padding: 0 28px 22px;
   border-radius: var(--radius-xl);
   background: var(--ledger-bg);
   color: var(--ledger-ink);
@@ -364,6 +449,7 @@ html:root body #app .glass-dashboard .ledger-head {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  min-height: 29px;
 }
 html:root body #app .glass-dashboard .ledger-head h2 {
   margin: 0;
@@ -371,6 +457,7 @@ html:root body #app .glass-dashboard .ledger-head h2 {
   font-family: var(--font-display);
   font-size: 1.26rem;
   font-weight: 500;
+  line-height: 1.4;
   letter-spacing: .02em;
 }
 html:root body #app .glass-dashboard .ledger-head svg { color: var(--gold); opacity: .9; }
@@ -416,6 +503,64 @@ html:root body #app .glass-dashboard .ledger-list dd small {
   font-weight: 400;
   letter-spacing: 0;
 }
+html:root body #app .glass-dashboard .ledger-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 13px;
+  border-top: 1px solid color-mix(in srgb, var(--ledger-ink) 14%, transparent);
+  color: var(--ledger-muted);
+  font-family: var(--font-ui);
+  font-size: .8rem;
+  font-weight: 550;
+  letter-spacing: .02em;
+  transition: color .18s ease;
+}
+html:root body #app .glass-dashboard .ledger-link:hover,
+html:root body #app .glass-dashboard .ledger-link:focus-visible { color: var(--ledger-ink); }
+html:root body #app .glass-dashboard .ledger-link:focus-visible {
+  outline: 2px solid var(--ledger-ink);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+html:root body #app .glass-dashboard .ledger-link > svg { transition: transform .18s ease; }
+html:root body #app .glass-dashboard .ledger-link:hover > svg,
+html:root body #app .glass-dashboard .ledger-link:focus-visible > svg { transform: translateX(2px); }
+
+/* ---- Loading skeleton for the workbench --------------------------------- */
+html:root body #app .glass-dashboard .dashboard-workbench-skeleton { pointer-events: none; }
+html:root body #app .glass-dashboard .dashboard-workbench-skeleton .skeleton-line {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--line);
+}
+html:root body #app .glass-dashboard .dashboard-workbench-skeleton .skeleton-line.wide { width: 128px; }
+html:root body #app .glass-dashboard .dashboard-workbench-skeleton .skeleton-title { width: 112px; height: 22px; }
+html:root body #app .glass-dashboard .dashboard-workbench-skeleton .board-heading { align-items: center; min-height: 29px; }
+html:root body #app .glass-dashboard .dashboard-workbench-skeleton .skeleton-practice-row { cursor: default; }
+html:root body #app .glass-dashboard .dashboard-workbench-skeleton .skeleton-practice-row .skeleton-block {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: var(--line);
+}
+html:root body #app .glass-dashboard .dashboard-workbench-skeleton .skeleton-practice-row .practice-copy { align-content: center; gap: 8px; }
+html:root body #app .glass-dashboard .dashboard-workbench-skeleton .skeleton-practice-row .practice-copy .skeleton-line:not(.wide) { width: 62px; }
+html:root body #app .glass-dashboard .dashboard-workbench-skeleton .skeleton-ledger .ledger-list { justify-content: space-around; }
+html:root body #app .glass-dashboard .dashboard-workbench-skeleton .ledger-skeleton-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 17px 0;
+}
+html:root body #app .glass-dashboard .dashboard-workbench-skeleton .ledger-skeleton-row + .ledger-skeleton-row {
+  border-top: 1px solid color-mix(in srgb, var(--ledger-ink) 14%, transparent);
+}
+html:root body #app .glass-dashboard .dashboard-workbench-skeleton .ledger-skeleton-row .skeleton-line:first-child { width: 42px; }
+html:root body #app .glass-dashboard .dashboard-workbench-skeleton .ledger-skeleton-row .skeleton-line:last-child { width: 76px; height: 26px; }
 
 /* ---- Responsive ---------------------------------------------------------- */
 @media (max-width: 1180px) {
@@ -441,14 +586,18 @@ html:root body #app .glass-dashboard .ledger-list dd small {
 @media (max-width: 760px) {
   html:root body #app .glass-dashboard .dashboard-masthead { align-items: flex-start; gap: 18px; padding-top: 2px; }
   html:root body #app .glass-dashboard .masthead-copy h1 { font-size: 1.62rem; line-height: 1.42; letter-spacing: -.02em; }
-  html:root body #app .glass-dashboard .masthead-copy p { margin-top: 12px; font-size: .82rem; }
+  html:root body #app .glass-dashboard .masthead-lede { margin-top: 12px; gap: 10px 14px; }
+  html:root body #app .glass-dashboard .masthead-copy p { font-size: .82rem; }
+  html:root body #app .glass-dashboard .masthead-cta { min-height: 42px; padding: 7px 14px; font-size: .82rem; }
   html:root body #app .glass-dashboard .masthead-date { gap: 9px; padding-bottom: 0; }
   html:root body #app .glass-dashboard .masthead-date strong { font-size: 2.55rem; }
   html:root body #app .glass-dashboard .masthead-date span { font-size: .68rem; letter-spacing: .03em; }
   html:root body #app .glass-dashboard .todo-item { min-height: 90px; padding: 16px; gap: 12px; }
   html:root body #app .glass-dashboard .todo-item > svg:first-child { width: 20px; height: 20px; padding: 9px; border-radius: 12px; }
-  html:root body #app .glass-dashboard .practice-row { grid-template-columns: 42px minmax(0, 1fr) 20px; min-height: 82px; padding: 14px 16px; gap: 13px; }
+  html:root body #app .glass-dashboard .practice-row { grid-template-columns: 42px minmax(0, 1fr) 34px; min-height: 82px; padding: 14px 16px; gap: 13px; }
   html:root body #app .glass-dashboard .practice-icon { width: 42px; height: 42px; border-radius: 13px; }
+  html:root body #app .glass-dashboard .practice-row-arrow { width: 34px; height: 34px; padding: 8px; }
+  html:root body #app .glass-dashboard .dashboard-workbench-skeleton .skeleton-practice-row .skeleton-block { width: 42px; height: 42px; border-radius: 13px; }
   html:root body #app .glass-dashboard .board-heading p { display: none; }
   html:root body #app .glass-dashboard .vocabulary-ticker { padding: 18px 16px; }
 }
@@ -468,7 +617,8 @@ html:root body #app .glass-dashboard .ledger-list dd small {
 html:root body #app .glass-dashboard .dashboard-bank-row .bank-switcher-main .button { white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  html:root body #app .glass-dashboard :is(.todo-item, .practice-row, .practice-icon, .practice-row-arrow, .ticker-word, .todo-item > svg:last-child) { transition: none; }
+  html:root body #app .glass-dashboard :is(.todo-item, .practice-row, .practice-icon, .practice-row-arrow, .ticker-word, .todo-item > svg:last-child, .masthead-cta, .masthead-cta > svg, .ticker-dot::before, .ledger-link, .ledger-link > svg) { transition: none; }
+  html:root body #app .glass-dashboard :is(.vocabulary-flip-enter-active, .vocabulary-flip-leave-active) { transition: none; }
 }
 
 /* Keep this after the layout declaration above: portrait is a separate homepage. */
