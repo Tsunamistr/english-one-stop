@@ -51,6 +51,7 @@ html:root body #app .glass-dashboard .masthead-cta {
   white-space: nowrap;
 }
 html:root body #app .glass-dashboard .masthead-cta > svg { transition: transform .18s ease; }
+html:root body #app .glass-dashboard .masthead-cta-label { display: inline-block; transform: translateY(-1px); }
 html:root body #app .glass-dashboard .masthead-cta:hover:not(:disabled) > svg,
 html:root body #app .glass-dashboard .masthead-cta:focus-visible > svg { transform: translateX(2px); }
 

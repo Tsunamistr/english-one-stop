@@ -192,7 +192,7 @@ async function randomPractice(type: string) {
             :title="t('Start a random practice set', '随机开始：考研英语真题')"
             @click="startSuggestedPractice"
           >
-            {{ suggestedPracticeLabel }}<ArrowRight :size="17" aria-hidden="true" />
+            <span class="masthead-cta-label">{{ suggestedPracticeLabel }}</span><ArrowRight :size="17" aria-hidden="true" />
           </button>
         </div>
       </div>
