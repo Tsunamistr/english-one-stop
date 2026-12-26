@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "paper": {
+    "year": 2025,
+    "subject": "英语一",
+    "title": "2025年考研英语一真题（示例）"
+  },
+  "sections": [
+    {
+      "kind": "objective",
+      "type": "cloze",
+      "subtype": "",
+      "title": "完形填空",
+      "sequence": 1,
+      "directions": "Read the following text. Choose the best word(s) for each numbered blank.",
+      "passage": "Advances in technology are changing our lives. __(1)__ people communicate has changed. __(2)__ the way we learn is different.",
+      "questions": [
+        {
+          "number": 1,
+          "stem": "",
+          "score": 0.5,
+          "answer": "A",
+          "options": [
+            { "key": "A", "content": "How" },
+            { "key": "B", "content": "What" },
+            { "key": "C", "content": "When" },
+            { "key": "D", "content": "Where" }
+          ]
+        },
+        {
+          "number": 2,
+          "stem": "",
+          "score": 0.5,
+          "answer": "B",
+          "options": [
+            { "key": "A", "content": "Instead" },
+            { "key": "B", "content": "Likewise" },
+            { "key": "C", "content": "However" },
+            { "key": "D", "content": "Otherwise" }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "subjective",
+      "type": "translation",
+      "subtype": "",
+      "title": "翻译",
+      "sequence": 1,
+      "prompt": "Translate the following passage into Chinese.",
+      "requirements": "将英文段落译成汉语。共 10 分。",
+      "max_score": 10,
+      "reference_answer": "参考译文（请替换为真实参考答案）",
+      "rubric": "准确、完整、通顺，按采分点给分。"
+    },
+    {
+      "kind": "subjective",
+      "type": "writing",
+      "subtype": "part_b",
+      "title": "大作文",
+      "sequence": 2,
+      "prompt": "Write an essay of 160-200 words based on the picture.",
+      "requirements": "160–200 words. 共 20 分。",
+      "max_score": 20,
+      "min_words": 160,
+      "max_words": 200,
+      "reference_answer": "参考范文（请替换为真实参考范文）",
+      "rubric": "按内容、结构、语言、格式分档给分。",
+      "image": "images/writing.png",
+      "image_note": "图画说明（选填）"
+    }
+  ]
+}

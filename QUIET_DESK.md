@@ -41,6 +41,13 @@
 - **前端优化**：路由全部改为按需 `import()`，入口 JS 从约 645 KB 降至约 128 KB、入口 CSS 约 115 KB；结果弹层从 `PracticeView.vue` 抽为 `PracticeResultDialog.vue`，`formatScore`/`summarizePaper` 抽到 `services/practiceFormat.ts`。
 - **验收与边界**：本轮用本地 OpenAI 兼容 stub 模型在备份后的临时数据上完成 API 与 Playwright 全流程（见 `../english-practice-machine-design/subjective-mvp/verification.json`）；测试后已恢复 `backend/data` 备份，当前主观题为 0 题、可用模型 0 个、原 18 套客观题试卷不变。未对真实模型评分质量做评测；整卷格式包目前把主观题绑定到已有客观题试卷，从单一格式包新建整套客观题试卷仍需先用原导入创建客观题试卷；局域网同步暂未覆盖主观题数据。
 
+### 第五轮：统一整卷格式包导入（2026-12-26，提交 `ca91d44`）
+
+- **后端统一导入服务**（`services/paper_packages.py`、`routers/paper_packages.py`）：新增 `POST /api/paper-packages/validate` 与 `/import`。一个格式包的 `sections` 可同时含 `kind: "objective"`（cloze/reading/part_b/word_bank/paragraph_matching/listening）与 `kind: "subjective"`（writing/translation）：有客观题时按「新试卷整卷导入」校验发布（客观题走原 `publish_draft`，主观题写入独立主观题表并绑定新 `paper_id`，同一事务）；只有主观题时按「补全/更新包」绑定已有试卷（按 `external_id` 或 `(type, title)` upsert）。若整卷包与已有试卷（年份+科目+标题）冲突会拒绝并提示移除客观题 sections 用作补全包或更换标题；校验只读、发布失败回滚。
+- **前端统一入口**：`ImportView` 首页新增第三张卡「整卷导入」，弹窗 `PaperPackageImportDialog.vue` 支持 zip（`manifest.json` + `images/`）或 json；解析后按 section 展示客观/主观类型、题量、满分、配图缩略图与缺项，补全包可选择目标试卷，点击校验预览后显示新试卷/补全模式、统计与 warning/error，再确认导入；冲突时禁用导入并显示原因。`SubjectiveView` 移除了独立的格式包与 JSON 导入弹窗，只保留主观题新增/编辑/绑定/删除，并链接到统一的「导入题库 → 整卷导入」。
+- **格式规范与识别 prompt**：`docs/paper-package-format.md`、`docs/paper-package-vision-prompt.md`、`examples/paper-package-example.json`，供下一阶段把试卷图片转成格式包使用。
+- **验收**：通过合成整卷包（3 个客观单元含共享候选 + 翻译 + 带图作文）验证新试卷导入、练习会话合并、补全包更新与冲突拒绝；UI 通过 zip/json 上传预览、校验、一次发布与冲突禁用；通用路由/溢出检查通过。测试后已恢复数据库（主观题 0、原 18 套试卷不变）；详见 `../english-practice-machine-design/unified-import/verification.json`。
+
 ## 构建
 
 在 `frontend` 目录执行：
