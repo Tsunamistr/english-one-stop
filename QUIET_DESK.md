@@ -62,6 +62,16 @@
 - **真实链路验证**：`POST /api/ai/profiles/2/test` 返回「连接成功」。在隔离的数据库副本（`exam-2026/work/grading-temp`，含 DB、DPAPI sidecar 和作文配图）上对真实 2026 试卷的 3 道主观题作答并调用真实评分：翻译 9/10（22.5s）、小作文 9/10（15.6s）、带图大作文 16.5/20（23.9s，反馈引用了两幅图表数据，确认图片进入视觉模型）；对子题调用复盘对话成功（28.6s）。实际数据库未写入测试作答/会话（仍 0 sessions / 0 attempts / 0 conversations），只保留新 AI profile 与密钥 sidecar。
 - **验收材料**：`../english-practice-machine-design/exam-2026/ai-grading.json` 及 `ui/2026-ai-settings-commandcode*.png`；测试分数基于辅助生成的样答与参考标准，不是官方成绩。
 
+### 第八轮：应用内 AI 整卷识别导入与导出补主观题（2026-12-27，代码提交 `d583505`）
+
+- **整卷导入两个页签**（`PaperPackageImportDialog.vue`）：打开「整卷导入」后默认是 **AI 识别导入**（上传试卷 PDF / 页面图片，可选答案文件；后台识别、显示阶段与耗时，完成后自动进入预览与校验），旁边保留 **格式包直接导入**（AI 识别过的 JSON / zip 或外部生成格式包，直接解析校验，不调用 AI）。两者共用同一份预览、校验和发布逻辑，都不会让 AI 直接写题库。导入首页卡片文案改为「AI 识图 PDF/图片 · 格式包直接导入」。
+- **AI 识别后端**（`services/paper_extract.py`、`routers/paper_packages.py`）：新增 `POST /api/paper-packages/extractions`（multipart：`files`、`answer_files`、可选 `profile_id/model_id`）与 `GET /api/paper-packages/extractions/{job_id}` 轮询。PDF 用 pypdf 取文字层、pypdfium2 渲染页面；上传图片直接当页面；先做一次带页面缩略图 + 文字的版面分析，再按 section 逐个调用当前默认视觉模型（2026 真题 9 个 section 共约 4.5 分钟，失败会带错误重试一次），最后拼成标准 manifest 交给原 `/validate` `/import`。文字型 PDF 使用文字层 + 图片，扫描件/照片走视觉模型。
+- **质量与配图**：作文配图优先直接取 PDF 内嵌图片；没有内嵌图时使用模型返回的全局页码 + 归一化 bbox 从页面裁切。未附答案文件时在预览明确提示「答案/参考由 AI 推断，需重点核对」；附答案文件时客观题答案与参考内容优先按答案文件。提示已去重（不再每节重复提示）。任务进度暂存后端进程内存，服务重启或关闭页面后需重新识别；识别结果只有通过预览校验并点击确认导入才入库。
+- **导出补主观题**（`services/esq.py`、`ImportView.vue`）：`.esq` 导出按试卷写入 `subjectivePath`，含翻译/作文题目、要求、参考答案、评分标准、字数、配图说明与 `subjective/images/` 图片；manifest `features.hasSubjective` 标记；预览统计新增「主观题」；ESQ 发布在同一事务内用 `subjective.import_paper_package(commit=False)` 写入/更新独立主观题表（冲突选择保留已有试卷时跳过）。UI 导出说明与提示同步更新。导入仍直接解析 `.esq`，不经过 AI。
+- **真实 2026 试卷验证**：用当前 Command Code / DeepSeek V4.1 Flash 在应用内 UI 走 PDF → 识别 → 预览：265 秒完成，9 个 section（完形 20、阅读 4×5、Part B 5、翻译、小作文、大作文带图），配图缩略图 1 张；因当前活动题库已有 2026 试卷，预览自动校验按预期报冲突并禁用导入。另一次直接 API 识别（268.9 秒）与人工格式包/本地题库比对：45 题答案、题号、分值全部一致；5 篇客观题正文和 Part B A–H 段落归一化后完全一致；选项与本地题库的 9 处差异正好是本地库尾字母截断/Q5 `prospects`/Q31 `Sir John` 等，与人工格式包修正一致；在隔离数据库副本中导入该 AI manifest 成功（6 单元 / 45 题 / 168 选项 / 3 主观题，答案仍 45/45，作文配图入库）。
+- **格式包直接导入回归与导出验证**：切到「格式包直接导入」上传合成 zip，预览 3 行 + 1 缩略图，校验返回「新试卷整卷导入 1 个客观题单元 / 2 道客观题、2 道主观题」，无 console/page error。当前活动题库实际导出 `.esq`（555,226 字节，18 套/805 客观题/3 主观题/1 配图）可正常 `load_esq_package` 并预览 totals `subjective=3`（翻译 1、作文 2，大作文带 image_data_url）；新增 `tests/test_esq.py` 用例验证「创建主观题 → 导出 → 重新上传 → 发布」恢复 2 道主观题（含配图），`tests/test_paper_extract.py` 覆盖版面计划/Part B/配图/单题选项；连同 `test_ai_client`、`test_ai_adapters`、`test_imports` 共 44 项测试通过，前端 `pnpm run build` 通过。
+- **验收材料**：`../english-practice-machine-design/exam-2026/ai-import-verification.json`、`2026-english-one-export.esq` 及 `ui/ai-import-*.png` / `ui/package-mode-structured-preview-dark-1620.png`。当前实际数据库无新增导入任务或练习会话；导入题库仍为活动 profile 18 套试卷，2026 试卷保留 3 道主观题；AI profile 仍为默认 Command Code。
+
 ## 构建
 
 在 `frontend` 目录执行：
