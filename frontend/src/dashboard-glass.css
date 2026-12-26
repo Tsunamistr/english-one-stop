@@ -439,11 +439,12 @@ html:root body #app .glass-dashboard .bank-ledger {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 0 28px 22px;
-  border-radius: var(--radius-xl);
+  padding: 22px 24px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   background: var(--ledger-bg);
   color: var(--ledger-ink);
-  box-shadow: none;
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
 html:root body #app .glass-dashboard .ledger-head {
@@ -451,18 +452,18 @@ html:root body #app .glass-dashboard .ledger-head {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 29px;
+  min-height: 28px;
 }
 html:root body #app .glass-dashboard .ledger-head h2 {
   margin: 0;
   color: var(--ledger-ink);
   font-family: var(--font-display);
-  font-size: 1.26rem;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: .02em;
+  font-size: 1.08rem;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -.02em;
 }
-html:root body #app .glass-dashboard .ledger-head svg { color: var(--gold); opacity: .9; }
+html:root body #app .glass-dashboard .ledger-head svg { color: var(--primary); opacity: 1; }
 html:root body #app .glass-dashboard .ledger-list {
   flex: 1;
   display: flex;
@@ -473,35 +474,42 @@ html:root body #app .glass-dashboard .ledger-list {
 }
 html:root body #app .glass-dashboard .ledger-list > div {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 17px 0;
+  min-height: 62px;
+  padding: 13px 0;
 }
 html:root body #app .glass-dashboard .ledger-list > div + div {
-  border-top: 1px solid color-mix(in srgb, var(--ledger-ink) 14%, transparent);
+  border-top: 1px solid var(--line);
 }
 html:root body #app .glass-dashboard .ledger-list dt {
   color: var(--ledger-muted);
-  font-size: .86rem;
-  line-height: 1.6;
-  letter-spacing: .04em;
+  font-size: .84rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
 }
 html:root body #app .glass-dashboard .ledger-list dd {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
   margin: 0;
   color: var(--ledger-ink);
   font-family: var(--font-display);
-  font-size: 2.35rem;
-  font-weight: 400;
+  font-size: 2rem;
+  font-weight: 650;
   line-height: 1;
-  letter-spacing: -.02em;
+  letter-spacing: -.035em;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 html:root body #app .glass-dashboard .ledger-list dd small {
-  margin-left: 8px;
+  margin-left: 0;
   color: var(--ledger-muted);
   font-family: var(--font-ui);
-  font-size: .78rem;
+  font-size: .76rem;
   font-weight: 400;
   letter-spacing: 0;
 }
@@ -510,18 +518,18 @@ html:root body #app .glass-dashboard .ledger-link {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 10px;
-  padding-top: 13px;
-  border-top: 1px solid color-mix(in srgb, var(--ledger-ink) 14%, transparent);
-  color: var(--ledger-muted);
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--primary);
   font-family: var(--font-ui);
-  font-size: .8rem;
-  font-weight: 550;
-  letter-spacing: .02em;
+  font-size: .84rem;
+  font-weight: 600;
+  letter-spacing: 0;
   transition: color .18s ease;
 }
 html:root body #app .glass-dashboard .ledger-link:hover,
-html:root body #app .glass-dashboard .ledger-link:focus-visible { color: var(--ledger-ink); }
+html:root body #app .glass-dashboard .ledger-link:focus-visible { color: var(--primary-hover); }
 html:root body #app .glass-dashboard .ledger-link:focus-visible {
   outline: 2px solid var(--ledger-ink);
   outline-offset: 4px;

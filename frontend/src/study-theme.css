@@ -44,9 +44,9 @@ html:root {
   --font-display: "Inter", "Segoe UI Variable Display", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --font-ui: "Inter", "Segoe UI Variable Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --font-reading: Georgia, Cambria, "Times New Roman", serif;
-  --ledger-bg: #0f172a;
-  --ledger-ink: #f8fafc;
-  --ledger-muted: #94a3b8;
+  --ledger-bg: #ffffff;
+  --ledger-ink: #0f172a;
+  --ledger-muted: #64748b;
   background-color: var(--bg);
 }
 
@@ -87,7 +87,7 @@ html:root.dark {
   --shadow: 0 24px 60px rgba(0, 0, 0, .45);
   --shadow-hover: 0 14px 32px rgba(0, 0, 0, .32);
   --ledger-bg: #111827;
-  --ledger-ink: #f8fafc;
+  --ledger-ink: #f1f5f9;
   --ledger-muted: #94a3b8;
 }
 

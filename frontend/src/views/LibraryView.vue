@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { CheckSquare, MoveRight, Play, Trash2, X } from 'lucide-vue-next'
-import { onMounted, ref } from 'vue'
+import { CheckSquare, MoveRight, PenLine, Play, Trash2, X } from 'lucide-vue-next'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { del, get, post } from '../api'
 import { confirmDialog } from '../platform/dialogs'
@@ -8,9 +8,11 @@ import OptionSheet from '../components/OptionSheet.vue'
 import QuestionBankSwitcher from '../components/QuestionBankSwitcher.vue'
 import { loadQuestionBankProfiles, questionBankProfilesState } from '../services/questionBankProfiles'
 import { displayPaperTitle, displaySubject } from '../services/displayLabels'
+import { useUiLanguage } from '../services/uiLanguage'
 
 const router = useRouter()
-const emptyHint = 'Import a Word paper or an ESQ package from Import first.'
+const { t } = useUiLanguage()
+const emptyHint = computed(() => t('Import a Word paper or an ESQ package from Import first.', '请先到「导入题库」上传 Word 真题或 ESQ 题库包。'))
 const papers = ref<any[]>([])
 const error = ref('')
 const batchMode = ref(false)
@@ -39,12 +41,12 @@ async function startPaper(id: number) {
 
 async function restartPaper(id: number) {
   const confirmed = await confirmDialog({
-    title: 'Restart this paper?',
+    title: t('Restart this paper?', '重新开始这套试卷？'),
     message: [
-      'Your unfinished attempt for this paper will be discarded.',
-      'Submitted scores and completed history stay unchanged.',
+      t('Your unfinished attempt for this paper will be discarded.', '重新开始会作废上一次未完成的练习进度。'),
+      t('Submitted scores and completed history stay unchanged.', '已提交判分的历史成绩保留不变。'),
     ],
-    confirmLabel: 'Restart',
+    confirmLabel: t('Restart', '重新开始'),
   })
   if (!confirmed) return
   try {
@@ -92,7 +94,7 @@ const moveTargets = () => questionBankProfilesState.items.filter(
 async function moveSelected() {
   const targets = moveTargets()
   if (!targets.length) {
-    error.value = 'Create another question bank first.'
+    error.value = t('Create another question bank first.', '请先新建另一个题库配置')
     return
   }
   moveTargetId.value = Number(targets[0].id)
@@ -118,12 +120,12 @@ async function confirmMoveSelected() {
 async function deleteSelected() {
   if (!selectedIds.value.size) return
   const confirmed = await confirmDialog({
-    title: `Move ${selectedIds.value.size} selected ${selectedIds.value.size === 1 ? 'paper' : 'papers'} to Trash?`,
+    title: t(`Move ${selectedIds.value.size} selected ${selectedIds.value.size === 1 ? 'paper' : 'papers'} to Trash?`, `将选中的 ${selectedIds.value.size} 套试卷移入回收站？`),
     message: [
-      'They will no longer appear in the current question bank.',
-      'Items stay in Trash for seven days and can be restored during that time.',
+      t('They will no longer appear in the current question bank.', '移动后这些试卷不再出现在当前题库练习列表。'),
+      t('Items stay in Trash for seven days and can be restored during that time.', '内容将在回收站保留七天，期间可以恢复。'),
     ],
-    confirmLabel: 'Move to Trash',
+    confirmLabel: t('Move to Trash', '移入回收站'),
     danger: true,
   })
   if (!confirmed) return
@@ -139,15 +141,18 @@ async function deleteSelected() {
 
 <template>
   <div class="page">
-    <div class="page-head"><div><h1>Library</h1><span class="muted">Practice by year</span></div></div>
+    <div class="page-head">
+      <div><h1>{{ t('Library', '题库与练习') }}</h1><span class="muted">{{ t('Practice by year', '按年份练习') }}</span></div>
+      <RouterLink class="button secondary compact" to="/subjective"><PenLine :size="16" />{{ t('Writing bank', '写作题管理') }}</RouterLink>
+    </div>
     <QuestionBankSwitcher class="library-bank-switcher" @changed="loadPapers">
       <template #actions>
-        <span v-if="batchMode" class="bank-batch-status">{{ selectedIds.size }} selected</span>
-        <button v-if="!batchMode" class="button secondary compact" type="button" @click="batchMode=true"><CheckSquare :size="16" />Select</button>
+        <span v-if="batchMode" class="bank-batch-status">{{ selectedIds.size }} {{ t('selected', '套已选') }}</span>
+        <button v-if="!batchMode" class="button secondary compact" type="button" @click="batchMode=true"><CheckSquare :size="16" />{{ t('Select', '批量管理') }}</button>
         <template v-else>
-          <button class="button secondary compact" type="button" :disabled="!selectedIds.size" @click="moveSelected"><MoveRight :size="16" />Move</button>
-          <button class="button ghost danger compact" type="button" :disabled="!selectedIds.size" @click="deleteSelected"><Trash2 :size="16" />Move to Trash</button>
-          <button class="button ghost compact" type="button" @click="leaveBatch"><X :size="16" />Cancel</button>
+          <button class="button secondary compact" type="button" :disabled="!selectedIds.size" @click="moveSelected"><MoveRight :size="16" />{{ t('Move', '移动') }}</button>
+          <button class="button ghost danger compact" type="button" :disabled="!selectedIds.size" @click="deleteSelected"><Trash2 :size="16" />{{ t('Move to Trash', '移入回收站') }}</button>
+          <button class="button ghost compact" type="button" @click="leaveBatch"><X :size="16" />{{ t('Cancel', '取消') }}</button>
         </template>
       </template>
     </QuestionBankSwitcher>
@@ -163,33 +168,33 @@ async function deleteSelected() {
         @pointerleave="cancelHold"
         @click="togglePaper(paper.id)"
       >
-        <label v-if="batchMode" class="selection-option" @click.stop @pointerdown.stop><input type="checkbox" :checked="selectedIds.has(paper.id)" aria-label="Select paper" @change="togglePaper(paper.id)"><span>Select</span></label>
-        <div class="paper-card-head"><span v-if="paper.active_session_id" class="pill">In progress · {{ paper.active_done }}/{{ paper.unit_count }} units</span><span v-else-if="paper.last_score != null" class="pill">{{ scoreText(paper) }}</span></div>
+        <label v-if="batchMode" class="selection-option" @click.stop @pointerdown.stop><input type="checkbox" :checked="selectedIds.has(paper.id)" :aria-label="t('Select paper', '选择题库')" @change="togglePaper(paper.id)"><span>{{ t('Select', '选择题库') }}</span></label>
+        <div class="paper-card-head"><span v-if="paper.active_session_id" class="pill">{{ t('In progress', '进行中') }} · {{ t('done', '已做') }} {{ paper.active_done }}/{{ paper.unit_count }} {{ t('units', '篇') }}</span><span v-else-if="paper.last_score != null" class="pill">{{ scoreText(paper) }}</span></div>
         <h3>{{ displayPaperTitle(paper.title) }}</h3>
-        <p class="lead">{{ displaySubject(paper.subject) }} · {{ paper.unit_count }} units · {{ paper.question_count }} questions</p>
+        <p class="lead">{{ displaySubject(paper.subject) }} · {{ paper.unit_count }} {{ t('units', '篇') }} · {{ paper.question_count }} {{ t('questions', '题') }}</p>
         <div class="paper-actions">
-          <button class="button paper-primary-action" :class="{ secondary: !paper.active_session_id }" :disabled="paper.status !== 'published' || batchMode" @click.stop="startPaper(paper.id)"><Play :size="16" />{{ paper.active_session_id ? 'Continue' : 'Start paper' }}</button>
-          <button v-if="paper.active_session_id" class="button ghost paper-restart-action" :disabled="batchMode" @click.stop="restartPaper(paper.id)">Restart</button>
+          <button class="button paper-primary-action" :class="{ secondary: !paper.active_session_id }" :disabled="paper.status !== 'published' || batchMode" @click.stop="startPaper(paper.id)"><Play :size="16" />{{ paper.active_session_id ? t('Continue', '继续练习') : t('Start paper', '开始整卷') }}</button>
+          <button v-if="paper.active_session_id" class="button ghost paper-restart-action" :disabled="batchMode" @click.stop="restartPaper(paper.id)">{{ t('Restart', '重新开始') }}</button>
         </div>
       </article>
     </div>
     <div v-else class="card empty illustrated-empty">
       <img src="/assets/quiet-study-empty.webp" alt="" />
-      <strong>Your library is empty</strong>
+      <strong>{{ t('Your library is empty', '题库还是空的') }}</strong>
       <p>{{ emptyHint }}</p>
-      <RouterLink class="button compact empty-action" to="/imports">Open Import</RouterLink>
+      <RouterLink class="button compact empty-action" to="/imports">{{ t('Open Import', '前往导入题库') }}</RouterLink>
     </div>
 
     <section v-if="moveDialogOpen" class="app-overlay" role="presentation" @click.self="moveDialogOpen=false">
       <div class="app-dialog" role="dialog" aria-modal="true" aria-labelledby="move-dialog-title">
-        <header class="app-dialog-head"><h2 id="move-dialog-title">Move to another question bank</h2></header>
+        <header class="app-dialog-head"><h2 id="move-dialog-title">{{ t('Move to another question bank', '移动到哪个题库配置？') }}</h2></header>
         <div class="app-dialog-body">
-          <p>Move {{ selectedIds.size }} selected {{ selectedIds.size === 1 ? 'paper' : 'papers' }} to the target bank. You can keep practising there right away.</p>
-          <OptionSheet v-model="moveTargetId" :items="moveTargets().map(item => ({ value: Number(item.id), label: item.name }))" title="Choose target question bank" />
+          <p>{{ t('Move', '将选中的') }} {{ selectedIds.size }} {{ t(selectedIds.size === 1 ? 'selected paper' : 'selected papers', '套试卷') }} {{ t('to the target bank. You can keep practising there right away.', '移动到目标配置；移动后可在该配置下继续练习。') }}</p>
+          <OptionSheet v-model="moveTargetId" :items="moveTargets().map(item => ({ value: Number(item.id), label: item.name }))" :title="t('Choose target question bank', '选择目标题库配置')" />
         </div>
         <footer class="app-dialog-actions">
-          <button class="button secondary" type="button" @click="moveDialogOpen=false">Cancel</button>
-          <button class="button" type="button" @click="confirmMoveSelected">Move</button>
+          <button class="button secondary" type="button" @click="moveDialogOpen=false">{{ t('Cancel', '取消') }}</button>
+          <button class="button" type="button" @click="confirmMoveSelected">{{ t('Move', '移动') }}</button>
         </footer>
       </div>
     </section>

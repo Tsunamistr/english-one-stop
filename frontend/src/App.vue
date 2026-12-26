@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import AppDialogHost from './components/AppDialogHost.vue'
-import { BookMarked, BookOpenText, FileUp, House, LibraryBig, Moon, MoreHorizontal, NotebookPen, PenLine, Settings2, Sparkles, Sun } from 'lucide-vue-next'
+import { BookMarked, BookOpenText, FileUp, House, LibraryBig, Moon, MoreHorizontal, NotebookPen, Settings2, Sparkles, Sun } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useThemeState } from './composables/useThemeState'
+import { useUiLanguage } from './services/uiLanguage'
 
 const route = useRoute()
 const dark = useThemeState()
+const { t } = useUiLanguage()
 const moreOpen = ref(false)
 const morePanel = ref<HTMLElement | null>(null)
 const moreActive = computed(() =>
   route.path.startsWith('/imports') || route.path.startsWith('/assistant')
-  || route.path.startsWith('/settings') || route.path.startsWith('/subjective'),
+  || route.path.startsWith('/settings'),
 )
 async function toggleMore() {
   moreOpen.value = !moreOpen.value
@@ -47,17 +49,16 @@ onMounted(() => {
     <aside class="sidebar" v-if="!route.path.startsWith('/practice')">
       <RouterLink class="brand" to="/">
         <span class="brand-mark" aria-hidden="true"><BookOpenText :size="24" :stroke-width="1.7" /></span>
-        <span class="brand-copy"><strong>Quiet Desk</strong><small>English exam practice</small></span>
+        <span class="brand-copy"><strong>{{ t('Quiet Desk', '英语刷题机') }}</strong><small>{{ t('English exam practice', '本地题库 · 静心学习') }}</small></span>
       </RouterLink>
       <nav class="desktop-nav" aria-label="Main navigation">
-        <RouterLink to="/"><House :size="21" :stroke-width="1.7" /><span>Home</span></RouterLink>
-        <RouterLink to="/library"><LibraryBig :size="21" :stroke-width="1.7" /><span>Library</span></RouterLink>
-        <RouterLink to="/subjective" class="nav-more-item"><PenLine :size="21" :stroke-width="1.7" /><span>Writing</span></RouterLink>
-        <RouterLink to="/wrong"><NotebookPen :size="21" :stroke-width="1.7" /><span>Mistakes</span></RouterLink>
-        <RouterLink to="/vocabulary"><BookMarked :size="21" :stroke-width="1.7" /><span>Vocabulary</span></RouterLink>
-        <RouterLink to="/imports" class="nav-more-item"><FileUp :size="21" :stroke-width="1.7" /><span>Import</span></RouterLink>
-        <RouterLink to="/assistant" class="nav-more-item"><Sparkles :size="21" :stroke-width="1.7" /><span>AI Tutor</span></RouterLink>
-        <RouterLink to="/settings" class="nav-more-item"><Settings2 :size="20" /><span>Settings</span></RouterLink>
+        <RouterLink to="/"><House :size="21" :stroke-width="1.7" /><span>{{ t('Home', '首页') }}</span></RouterLink>
+        <RouterLink to="/library" :class="{ 'router-link-active': route.path.startsWith('/library') || route.path.startsWith('/subjective') }"><LibraryBig :size="21" :stroke-width="1.7" /><span>{{ t('Library', '题库与练习') }}</span></RouterLink>
+        <RouterLink to="/wrong"><NotebookPen :size="21" :stroke-width="1.7" /><span>{{ t('Mistakes', '错题本') }}</span></RouterLink>
+        <RouterLink to="/vocabulary"><BookMarked :size="21" :stroke-width="1.7" /><span>{{ t('Vocabulary', '单词本') }}</span></RouterLink>
+        <RouterLink to="/imports" class="nav-more-item"><FileUp :size="21" :stroke-width="1.7" /><span>{{ t('Import', '导入题库') }}</span></RouterLink>
+        <RouterLink to="/assistant" class="nav-more-item"><Sparkles :size="21" :stroke-width="1.7" /><span>{{ t('AI Tutor', 'AI 学习助手') }}</span></RouterLink>
+        <RouterLink to="/settings" class="nav-more-item"><Settings2 :size="20" /><span>{{ t('Settings', '设置') }}</span></RouterLink>
         <button
           class="mobile-more-toggle"
           :class="{ 'is-active': moreActive }"
@@ -66,16 +67,16 @@ onMounted(() => {
           :aria-expanded="moreOpen"
           @click="toggleMore"
         >
-          <MoreHorizontal :size="21" :stroke-width="1.7" /><span>More</span>
+          <MoreHorizontal :size="21" :stroke-width="1.7" /><span>{{ t('More', '更多') }}</span>
         </button>
       </nav>
       <div class="sidebar-note">
         <BookOpenText :size="17" />
-        <p><strong>Read closely. Learn calmly.</strong><span>Everything stays on this device.</span></p>
+        <p><strong>{{ t('Read closely. Learn calmly.', '安静地读，慢慢地懂') }}</strong><span>{{ t('Everything stays on this device.', '学习记录仅保存在本机') }}</span></p>
       </div>
-      <button class="theme-button" type="button" @click="toggleTheme" :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'">
+      <button class="theme-button" type="button" @click="toggleTheme" :aria-label="dark ? t('Switch to light mode', '切换到浅色模式') : t('Switch to dark mode', '切换到深色模式')">
         <Sun v-if="dark" :size="18" /><Moon v-else :size="18" />
-        {{ dark ? 'Light mode' : 'Dark mode' }}
+        {{ dark ? t('Light mode', '浅色模式') : t('Dark mode', '深色模式') }}
       </button>
     </aside>
     <Teleport to="body">
@@ -88,13 +89,12 @@ onMounted(() => {
         aria-label="More navigation"
         @keydown.esc="moreOpen = false"
       >
-        <span class="mobile-more-title">More</span>
-        <RouterLink to="/subjective" class="mobile-more-link" @click="moreOpen = false"><PenLine :size="19" /><span>Writing</span></RouterLink>
-        <RouterLink to="/imports" class="mobile-more-link" @click="moreOpen = false"><FileUp :size="19" /><span>Import</span></RouterLink>
-        <RouterLink to="/assistant" class="mobile-more-link" @click="moreOpen = false"><Sparkles :size="19" /><span>AI Tutor</span></RouterLink>
-        <RouterLink to="/settings" class="mobile-more-link" @click="moreOpen = false"><Settings2 :size="19" /><span>Settings</span></RouterLink>
+        <span class="mobile-more-title">{{ t('More', '更多') }}</span>
+        <RouterLink to="/imports" class="mobile-more-link" @click="moreOpen = false"><FileUp :size="19" /><span>{{ t('Import', '导入题库') }}</span></RouterLink>
+        <RouterLink to="/assistant" class="mobile-more-link" @click="moreOpen = false"><Sparkles :size="19" /><span>{{ t('AI Tutor', 'AI 学习助手') }}</span></RouterLink>
+        <RouterLink to="/settings" class="mobile-more-link" @click="moreOpen = false"><Settings2 :size="19" /><span>{{ t('Settings', '设置') }}</span></RouterLink>
         <button type="button" class="mobile-more-link mobile-more-theme" @click="toggleTheme(); moreOpen = false">
-          <Sun v-if="dark" :size="19" /><Moon v-else :size="19" /><span>{{ dark ? 'Light mode' : 'Dark mode' }}</span>
+          <Sun v-if="dark" :size="19" /><Moon v-else :size="19" /><span>{{ dark ? t('Light mode', '浅色模式') : t('Dark mode', '深色模式') }}</span>
         </button>
       </div>
     </Teleport>

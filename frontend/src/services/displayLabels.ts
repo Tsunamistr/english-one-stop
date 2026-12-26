@@ -1,6 +1,9 @@
-// Display-only English labels for the bundled Chinese question-bank metadata.
-// Stored titles, subjects and bank names in the database stay untouched so
-// imports, matching and existing data continue to work exactly as before.
+// Display-only labels for bundled Chinese question-bank metadata.
+// Stored titles, subjects and bank names stay untouched, so imports, matching
+// and existing data continue to work. In Chinese UI mode the original value is
+// returned unchanged; in English mode default names are shown in English.
+import { uiLanguage } from './uiLanguage'
+
 const EXACT_BANK_NAMES: Array<[RegExp, string]> = [
   [/^考研英语（一）$|^考研英语一$/g, 'Postgraduate English I'],
   [/^考研英语（二）$|^考研英语二$/g, 'Postgraduate English II'],
@@ -46,6 +49,7 @@ function applyRules(value: string, rules: Array<[RegExp, string]>): string {
 export function displayBankName(name?: string | null): string {
   const input = String(name || '').trim()
   if (!input) return ''
+  if (uiLanguage.value === 'zh') return input
   for (const [pattern, replacement] of EXACT_BANK_NAMES) {
     pattern.lastIndex = 0
     if (pattern.test(input)) {
@@ -59,6 +63,7 @@ export function displayBankName(name?: string | null): string {
 export function displayPaperTitle(title?: string | null): string {
   const input = String(title || '').trim()
   if (!input) return ''
+  if (uiLanguage.value === 'zh') return input
   const exact = applyRules(input, PAPER_RULES)
   if (exact !== input) return exact
   // Also handle a leading year followed by a longer custom title.
@@ -68,14 +73,22 @@ export function displayPaperTitle(title?: string | null): string {
 }
 
 export function displaySubject(subject?: string | null): string {
-  return applyRules(String(subject || ''), SUBJECT_RULES)
+  const input = String(subject || '')
+  if (uiLanguage.value === 'zh') return input
+  return applyRules(input, SUBJECT_RULES)
 }
 
 export function displayKindLabel(label?: string | null, kind?: string | null): string {
   const typed = String(kind || '').toLowerCase()
+  const input = String(label || '').trim()
+  if (uiLanguage.value === 'zh') {
+    if (input === '翻译' || input === '作文') return input
+    if (typed === 'translation') return '翻译'
+    if (typed === 'writing') return '作文'
+    return input
+  }
   if (typed === 'translation') return 'Translation'
   if (typed === 'writing') return 'Writing'
-  const input = String(label || '').trim()
   if (input === '翻译') return 'Translation'
   if (input === '作文') return 'Writing'
   return input
@@ -84,6 +97,7 @@ export function displayKindLabel(label?: string | null, kind?: string | null): s
 export function displaySubjectiveTitle(title?: string | null): string {
   const input = String(title || '').trim()
   if (!input) return ''
+  if (uiLanguage.value === 'zh') return input
   return input.replace(
     /^(\d{4})\s*年?\s*英语（?([一二])）?\s*(翻译|小作文|大作文)$/,
     (_match, year: string, numeral: string, kind: string) => {
