@@ -94,6 +94,11 @@
 - **Writing 入口收敛到 Library**：侧栏与移动端 More 移除独立的 Writing 顶级入口，`/subjective` 路由保留作为二级管理页；题库页页头新增 `Writing bank / 写作题管理` 按钮进入；桌面端在 `/subjective` 时题库导航保持选中，移动端不再把它算进 More。
 - **验证**：`pnpm run build` 通过；Playwright 实测浅色首页题库卡背景为 `rgb(255,255,255)`、标题/行对齐（dt/dd 垂直中心同高）、侧栏无 Writing；在设置里 English → 中文 → English 切换后首页/设置/导航文案随之变化；全程无 console/page error。截图与结果：`../english-practice-machine-design/english-redesign/home-light-fixed-1620.png`、`home-zh-light-1620.png`、`home-dark-fixed-1620.png`、`settings-language-light-1620.png`、`library-light-fixed-1620.png`、`home-language-verification.json`。
 
+### 第十一轮：首页题库概览卡重新设计（2026-12-27，代码提交 `2d5fa89`）
+
+- 重做右下角题库卡排版：去掉顶部右侧装饰图标和数字旁容易造成右缘参差的 `papers / units / objective` 小单位；改为简洁表格结构：标题 + 三条横线分隔的 `Papers / Units / Questions` 行，左侧标签与标题同左缘、右侧纯数字与横线和底部箭头同右缘；卡片高度随左侧题型列表填满，行内容垂直居中。浅色主题仍为白卡，深色主题深灰卡，横线与内边距统一。移除旧小单位与对比度较低的内部线样式，响应式布局同步改为 `var(--line)`。
+- 验证：`pnpm run build` 通过；Playwright 测得浅色卡片 `rgb(255,255,255)`、内容左右内边距 25px、标签与数字垂直中心一致（596.17 = 596.17），无 console/page error；截图见 `../english-practice-machine-design/english-redesign/ledger-redesign-light.png` / `ledger-redesign-dark.png`、`home-light-1620.png` / `home-dark-1620.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
