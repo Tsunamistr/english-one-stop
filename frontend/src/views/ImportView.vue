@@ -10,6 +10,7 @@ import {
   FileUp,
   LibraryBig,
   Lock,
+  PackageOpen,
   Pause,
   Play,
   RefreshCw,
@@ -24,6 +25,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api, del, get, patch, post, put } from '../api'
 import { confirmDialog, promptDialog } from '../platform/dialogs'
 import QuestionBankSwitcher from '../components/QuestionBankSwitcher.vue'
+import PaperPackageImportDialog from '../components/PaperPackageImportDialog.vue'
 import { loadQuestionBankProfiles, questionBankProfilesState } from '../services/questionBankProfiles'
 import {
   type LabelScope,
@@ -104,6 +106,11 @@ const uploadStage = ref('')
 const uploadElapsedSeconds = ref(0)
 const error = ref('')
 const notice = ref('')
+const packageImportOpen = ref(false)
+function onPaperPackageImported(result: any) {
+  const title = result?.paper?.title || '试卷'
+  notice.value = `整卷「${title}」导入完成：客观题 ${result?.objective_units || 0} 个单元 / ${result?.objective_questions || 0} 题；主观题新建 ${result?.subjective_created ?? 0} 题${result?.subjective_updated ? `，更新 ${result.subjective_updated} 题` : ''}。`
+}
 const aiInstructions = ref('')
 const aiSuggestion = ref<any>(null)
 const expandedEditorUnits = ref<Record<string, boolean>>({})
@@ -890,6 +897,7 @@ async function exportEsq(includeLabels = false) {
 
 <template>
   <div class="page import-page">
+    <PaperPackageImportDialog :visible="packageImportOpen" @close="packageImportOpen=false" @imported="onPaperPackageImported" />
     <div class="page-head import-page-head">
       <div class="import-page-title">
         <button v-if="section !== 'home'" class="button ghost compact" type="button" :disabled="busy" @click="goToSection('home')"><ArrowLeft :size="17" />导入题库</button>
@@ -908,6 +916,7 @@ async function exportEsq(includeLabels = false) {
       <div class="import-entrances">
         <button class="card import-entrance" type="button" :disabled="busy" @click="goToSection('document')"><span class="source-heading"><FileUp :size="28" /><h2>从文档导入</h2></span><small>试卷 · 答案 · 听力附件</small></button>
         <button class="card import-entrance" type="button" :disabled="busy" @click="goToSection('esq')"><span class="source-heading"><FileArchive :size="28" /><h2>导入 ESQ 题库</h2></span><small>题库包校验 · 年份冲突处理</small></button>
+        <button class="card import-entrance import-entrance-package" type="button" :disabled="busy" @click="packageImportOpen = true"><span class="source-heading"><PackageOpen :size="28" /><h2>整卷导入</h2></span><small>整卷格式包 · 客观题 + 翻译 / 作文</small></button>
       </div>
     </section>
     <section v-if="section === 'home' || section === 'history'" class="card import-records" :class="{ 'is-empty': !recentImports.length }">
@@ -1296,7 +1305,8 @@ async function exportEsq(includeLabels = false) {
 .import-page>.import-page-head{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:nowrap}
 .import-page-title{display:grid;justify-items:start;gap:10px;min-width:0}.import-page-title h1{margin:0}
 .import-nav{display:flex;justify-content:flex-end;align-items:center;gap:12px;flex:0 0 auto;margin:0}.import-nav .button{white-space:nowrap}
-.import-home,.import-export,.import-records{margin-bottom:20px}.import-entrances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.import-home,.import-export,.import-records{margin-bottom:20px}.import-entrances{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@container(max-width:1050px){.import-entrances{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .import-export-action{min-height:48px;min-width:148px;padding:12px 20px;font-size:1rem;line-height:1.4;gap:10px;white-space:normal}.import-export-action>svg{flex-shrink:0}
 .import-entrance{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;text-align:left;color:var(--ink);font:inherit;min-height:148px;width:100%;cursor:pointer;position:relative;padding-right:58px}.import-entrance small{color:var(--muted)}.import-entrance:hover,.import-entrance:focus-visible{border-color:var(--primary)}
 .import-entrance::after{content:"→";position:absolute;top:50%;right:26px;color:var(--muted);font-size:1.35rem;line-height:1;transform:translateY(-50%);transition:color .18s ease,transform .18s ease}

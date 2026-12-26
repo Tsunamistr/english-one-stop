@@ -684,7 +684,8 @@ def validate_paper_package(connection: sqlite3.Connection, paper_id: Any = None,
 
 def import_paper_package(connection: sqlite3.Connection, paper_id: Any = None,
                          paper: dict[str, Any] | None = None,
-                         sections: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+                         sections: list[dict[str, Any]] | None = None, *,
+                         commit: bool = True) -> dict[str, Any]:
     checked = validate_paper_package(connection, paper_id, paper, sections)
     if checked["errors"]:
         raise ValueError("；".join(checked["errors"][:5]))
@@ -725,7 +726,8 @@ def import_paper_package(connection: sqlite3.Connection, paper_id: Any = None,
                 saved = create_question(connection, payload, commit=False)
                 created += 1
             results.append(saved)
-        connection.commit()
+        if commit:
+            connection.commit()
     except Exception:
         connection.rollback()
         raise

@@ -394,3 +394,9 @@ class SubjectiveChatRequest(BaseModel):
 class SubjectiveRegradeRequest(BaseModel):
     profile_id: int | None = None
     model_id: str | None = Field(default=None, max_length=200)
+
+class WholePaperPackagePayload(BaseModel):
+    schema_version: int = 1
+    paper_id: int | None = None
+    paper: dict[str, Any] | None = None
+    sections: list[dict[str, Any]] = Field(default_factory=list, max_length=300)

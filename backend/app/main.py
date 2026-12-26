@@ -16,6 +16,7 @@ from .routers import (
     dashboard,
     imports,
     paper_exams,
+    paper_packages,
     papers,
     practice,
     question_bank_profiles,
@@ -80,6 +81,7 @@ app.include_router(dashboard.router, prefix="/api")
 app.include_router(papers.router, prefix="/api")
 app.include_router(practice.router, prefix="/api")
 app.include_router(paper_exams.router, prefix="/api")
+app.include_router(paper_packages.router, prefix="/api")
 app.include_router(subjective.router, prefix="/api")
 app.include_router(wrong.router, prefix="/api")
 app.include_router(imports.router, prefix="/api")
