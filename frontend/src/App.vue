@@ -47,17 +47,17 @@ onMounted(() => {
     <aside class="sidebar" v-if="!route.path.startsWith('/practice')">
       <RouterLink class="brand" to="/">
         <span class="brand-mark" aria-hidden="true"><BookOpenText :size="24" :stroke-width="1.7" /></span>
-        <span class="brand-copy"><strong>英语刷题机</strong><small>本地题库 · 静心学习</small></span>
+        <span class="brand-copy"><strong>Quiet Desk</strong><small>English exam practice</small></span>
       </RouterLink>
-      <nav class="desktop-nav" aria-label="主要导航">
-        <RouterLink to="/"><House :size="21" :stroke-width="1.7" /><span>首页</span></RouterLink>
-        <RouterLink to="/library"><LibraryBig :size="21" :stroke-width="1.7" /><span>题库与练习</span></RouterLink>
-        <RouterLink to="/subjective" class="nav-more-item"><PenLine :size="21" :stroke-width="1.7" /><span>主观题</span></RouterLink>
-        <RouterLink to="/wrong"><NotebookPen :size="21" :stroke-width="1.7" /><span>错题本</span></RouterLink>
-        <RouterLink to="/vocabulary"><BookMarked :size="21" :stroke-width="1.7" /><span>单词本</span></RouterLink>
-        <RouterLink to="/imports" class="nav-more-item"><FileUp :size="21" :stroke-width="1.7" /><span>导入题库</span></RouterLink>
-        <RouterLink to="/assistant" class="nav-more-item"><Sparkles :size="21" :stroke-width="1.7" /><span>AI 学习助手</span></RouterLink>
-        <RouterLink to="/settings" class="nav-more-item"><Settings2 :size="20" /><span>设置</span></RouterLink>
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <RouterLink to="/"><House :size="21" :stroke-width="1.7" /><span>Home</span></RouterLink>
+        <RouterLink to="/library"><LibraryBig :size="21" :stroke-width="1.7" /><span>Library</span></RouterLink>
+        <RouterLink to="/subjective" class="nav-more-item"><PenLine :size="21" :stroke-width="1.7" /><span>Writing</span></RouterLink>
+        <RouterLink to="/wrong"><NotebookPen :size="21" :stroke-width="1.7" /><span>Mistakes</span></RouterLink>
+        <RouterLink to="/vocabulary"><BookMarked :size="21" :stroke-width="1.7" /><span>Vocabulary</span></RouterLink>
+        <RouterLink to="/imports" class="nav-more-item"><FileUp :size="21" :stroke-width="1.7" /><span>Import</span></RouterLink>
+        <RouterLink to="/assistant" class="nav-more-item"><Sparkles :size="21" :stroke-width="1.7" /><span>AI Tutor</span></RouterLink>
+        <RouterLink to="/settings" class="nav-more-item"><Settings2 :size="20" /><span>Settings</span></RouterLink>
         <button
           class="mobile-more-toggle"
           :class="{ 'is-active': moreActive }"
@@ -66,16 +66,16 @@ onMounted(() => {
           :aria-expanded="moreOpen"
           @click="toggleMore"
         >
-          <MoreHorizontal :size="21" :stroke-width="1.7" /><span>更多</span>
+          <MoreHorizontal :size="21" :stroke-width="1.7" /><span>More</span>
         </button>
       </nav>
       <div class="sidebar-note">
         <BookOpenText :size="17" />
-        <p><strong>安静地读，慢慢地懂</strong><span>学习记录仅保存在本机</span></p>
+        <p><strong>Read closely. Learn calmly.</strong><span>Everything stays on this device.</span></p>
       </div>
-      <button class="theme-button" type="button" @click="toggleTheme" :aria-label="dark ? '切换到浅色模式' : '切换到深色模式'">
+      <button class="theme-button" type="button" @click="toggleTheme" :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'">
         <Sun v-if="dark" :size="18" /><Moon v-else :size="18" />
-        {{ dark ? '浅色模式' : '深色模式' }}
+        {{ dark ? 'Light mode' : 'Dark mode' }}
       </button>
     </aside>
     <Teleport to="body">
@@ -85,16 +85,16 @@ onMounted(() => {
         ref="morePanel"
         class="mobile-more"
         role="dialog"
-        aria-label="更多导航"
+        aria-label="More navigation"
         @keydown.esc="moreOpen = false"
       >
-        <span class="mobile-more-title">更多</span>
-        <RouterLink to="/subjective" class="mobile-more-link" @click="moreOpen = false"><PenLine :size="19" /><span>主观题</span></RouterLink>
-        <RouterLink to="/imports" class="mobile-more-link" @click="moreOpen = false"><FileUp :size="19" /><span>导入题库</span></RouterLink>
-        <RouterLink to="/assistant" class="mobile-more-link" @click="moreOpen = false"><Sparkles :size="19" /><span>AI 学习助手</span></RouterLink>
-        <RouterLink to="/settings" class="mobile-more-link" @click="moreOpen = false"><Settings2 :size="19" /><span>设置</span></RouterLink>
+        <span class="mobile-more-title">More</span>
+        <RouterLink to="/subjective" class="mobile-more-link" @click="moreOpen = false"><PenLine :size="19" /><span>Writing</span></RouterLink>
+        <RouterLink to="/imports" class="mobile-more-link" @click="moreOpen = false"><FileUp :size="19" /><span>Import</span></RouterLink>
+        <RouterLink to="/assistant" class="mobile-more-link" @click="moreOpen = false"><Sparkles :size="19" /><span>AI Tutor</span></RouterLink>
+        <RouterLink to="/settings" class="mobile-more-link" @click="moreOpen = false"><Settings2 :size="19" /><span>Settings</span></RouterLink>
         <button type="button" class="mobile-more-link mobile-more-theme" @click="toggleTheme(); moreOpen = false">
-          <Sun v-if="dark" :size="19" /><Moon v-else :size="19" /><span>{{ dark ? '浅色模式' : '深色模式' }}</span>
+          <Sun v-if="dark" :size="19" /><Moon v-else :size="19" /><span>{{ dark ? 'Light mode' : 'Dark mode' }}</span>
         </button>
       </div>
     </Teleport>

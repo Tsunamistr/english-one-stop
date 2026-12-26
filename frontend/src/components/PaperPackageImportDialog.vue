@@ -25,14 +25,14 @@ type PreviewSection = {
 const OBJECTIVE_TYPES = ['cloze', 'reading', 'part_b', 'listening', 'word_bank', 'paragraph_matching', '完形填空', '阅读理解', '听力', '选词填空', '长篇匹配', '段落匹配']
 const SUBJECTIVE_TYPES = ['writing', 'translation', '作文', '翻译', 'essay', 'translate']
 const TYPE_LABELS: Record<string, string> = {
-  cloze: '完形填空', '完形填空': '完形填空',
-  reading: '阅读理解', '阅读理解': '阅读理解',
-  part_b: '阅读 Part B',
-  listening: '听力', '听力': '听力',
-  word_bank: '选词填空', '选词填空': '选词填空',
-  paragraph_matching: '长篇匹配', '长篇匹配': '长篇匹配', '段落匹配': '长篇匹配',
-  writing: '作文', '作文': '作文', essay: '作文',
-  translation: '翻译', '翻译': '翻译', translate: '翻译',
+  cloze: 'Cloze', '完形填空': 'Cloze',
+  reading: 'Reading', '阅读理解': 'Reading',
+  part_b: 'Part B',
+  listening: 'Listening', '听力': 'Listening',
+  word_bank: 'Word bank', '选词填空': 'Word bank',
+  paragraph_matching: 'Paragraph matching', '长篇匹配': 'Paragraph matching', '段落匹配': 'Paragraph matching',
+  writing: 'Writing', '作文': 'Writing', essay: 'Writing',
+  translation: 'Translation', '翻译': 'Translation', translate: 'Translation',
 }
 
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -61,8 +61,8 @@ const aiFileNames = computed(() => aiFiles.value.map(file => file.name).join('�
 const aiAnswerNames = computed(() => aiAnswerFiles.value.map(file => file.name).join('、'))
 
 const paperOptions = computed(() => [
-  { value: 0, label: '按格式包内 paper 信息自动匹配已有试卷' },
-  ...papers.value.map(paper => ({ value: paper.id, label: `${paper.title} · 已有主观题 ${paper.subjective_count} 题` })),
+  { value: 0, label: 'Match an existing paper from the package metadata' },
+  ...papers.value.map(paper => ({ value: paper.id, label: `${paper.title} · ${paper.subjective_count} subjective` })),
 ])
 const hasObjectiveSections = computed(() => previewSections.value.some(section => section.kind === 'objective'))
 const totalPreview = computed(() => previewSections.value.length)
@@ -128,19 +128,19 @@ async function finishAiJob(job: any) {
   stopAiTimers()
   const extracted = job?.result
   if (!extracted?.manifest) {
-    error.value = 'AI 识别结果为空，请重试'
+    error.value = 'AI recognition returned no result. Try again.'
     return
   }
   try {
     const normalized = await normalizeManifest(extracted.manifest)
-    if (!normalized.previews.length) throw new Error('识别结果中没有可导入的 sections')
+    if (!normalized.previews.length) throw new Error('The recognition result has no importable sections')
     packageDraft.value = normalized.draft
     previewSections.value = normalized.previews
     parseWarnings.value = Array.from(new Set<string>([
       ...(Array.isArray(extracted.warnings) ? extracted.warnings : []),
       ...normalized.warnings,
     ]))
-    packageName.value = aiFileNames.value || 'AI 识别结果'
+    packageName.value = aiFileNames.value || 'AI result'
     validateResult.value = null
     result.value = null
     error.value = ''
@@ -148,7 +148,7 @@ async function finishAiJob(job: any) {
   } catch (cause) {
     packageDraft.value = null
     previewSections.value = []
-    error.value = `AI 识别结果解析失败：${String(cause)}`
+    error.value = `Could not read the AI result: ${String(cause)}`
   }
 }
 
@@ -164,7 +164,7 @@ function pollAiJob(jobId: string) {
         await finishAiJob(job)
       } else if (job.status === 'failed') {
         stopAiTimers()
-        error.value = `AI 识别失败：${job.error || '未知错误'}`
+        error.value = `AI recognition failed: ${job.error || 'Unknown error'}`
       }
     } catch (cause) {
       stopAiTimers()
@@ -178,7 +178,7 @@ function pollAiJob(jobId: string) {
 async function startAiExtraction() {
   if (busy.value || aiRunning.value) return
   if (!aiFiles.value.length) {
-    error.value = '请先选择试卷 PDF 或页面图片'
+    error.value = 'Choose a paper PDF or page images first'
     return
   }
   error.value = ''
@@ -274,8 +274,8 @@ function normalizeObjectiveRaw(raw: Record<string, any>) {
 }
 
 async function normalizeManifest(manifest: any, zip?: JSZip) {
-  if (!manifest || typeof manifest !== 'object') throw new Error('manifest 必须是一个 JSON 对象')
-  if (!Array.isArray(manifest.sections) || !manifest.sections.length) throw new Error('manifest 中缺少非空的 sections 数组')
+  if (!manifest || typeof manifest !== 'object') throw new Error('manifest must be a JSON object')
+  if (!Array.isArray(manifest.sections) || !manifest.sections.length) throw new Error('manifest needs a non-empty sections array')
   const warnings: string[] = []
   const sections: Record<string, any>[] = []
   const previews: PreviewSection[] = []
@@ -287,12 +287,12 @@ async function normalizeManifest(manifest: any, zip?: JSZip) {
     if (!pathRaw) return null
     const path = String(pathRaw).replace(/^\.?\//, '').replace(/^\/+/, '')
     if (!zip) {
-      warnings.push(`${title || '未命名题目'}：image 路径需把图片一并打包为 zip 才能读取`)
+      warnings.push(`${title || 'Untitled question'}: image paths are only readable from a zip package`)
       return null
     }
     const entry = zip.file(path) || zip.file(path.replace(/^images\//, '')) || zipEntries.find((item: any) => item.name.toLowerCase() === path.toLowerCase() || item.name.split('/').pop() === path.split('/').pop())
     if (!entry) {
-      warnings.push(`${title || '未命名题目'}：压缩包中未找到图片 ${path}`)
+      warnings.push(`${title || 'Untitled question'}: image not found in the package: ${path}`)
       return null
     }
     return `data:${mimeFromPath(path)};base64,${await entry.async('base64')}`
@@ -308,12 +308,12 @@ async function normalizeManifest(manifest: any, zip?: JSZip) {
       const normalized = normalizeObjectiveRaw(raw)
       sections.push(normalized)
       previews.push({
-        kind: 'objective', type: rawType, label: TYPE_LABELS[rawType] || rawType || '客观题',
-        title: titleBase || TYPE_LABELS[rawType] || '客观题', raw: normalized,
+        kind: 'objective', type: rawType, label: TYPE_LABELS[rawType] || rawType || 'Objective',
+        title: titleBase || TYPE_LABELS[rawType] || 'Objective', raw: normalized,
         questionCount: normalized.questions.length,
       })
     } else if (kind === 'subjective') {
-      let imageDataUrl = await resolveImage(raw, titleBase || '主观题')
+      let imageDataUrl = await resolveImage(raw, titleBase || 'Subjective')
       if (imageDataUrl) imageDataUrl = imageDataUrl
       const item: Record<string, any> = {
         kind: 'subjective',
@@ -334,17 +334,17 @@ async function normalizeManifest(manifest: any, zip?: JSZip) {
       if (imageDataUrl) item.image_data_url = imageDataUrl
       sections.push(item)
       previews.push({
-        kind: 'subjective', type: rawType, label: TYPE_LABELS[rawType] || (rawType || '主观题'),
-        title: titleBase || TYPE_LABELS[rawType] || '主观题', raw: item,
+        kind: 'subjective', type: rawType, label: TYPE_LABELS[rawType] || (rawType || 'Subjective'),
+        title: titleBase || TYPE_LABELS[rawType] || 'Subjective', raw: item,
         hasImage: Boolean(imageDataUrl || raw.image_note), imageDataUrl: imageDataUrl || undefined,
         hasReference: Boolean(String(raw.reference_answer || '').trim()),
         hasRubric: Boolean(String(raw.rubric || '').trim()),
         maxScore: raw.max_score ?? null,
       })
     } else {
-      warnings.push(`第 ${index + 1} 个 section 无法判断是客观题还是主观题；请填写 kind 或正确的 type`)
+      warnings.push(`Section ${index + 1}: could not tell objective from subjective. Set kind or a valid type.`)
       sections.push({ ...raw })
-      previews.push({ kind: 'unknown', type: rawType, label: rawType || '未知题型', title: titleBase || '未命名 section', raw })
+      previews.push({ kind: 'unknown', type: rawType, label: rawType || 'Unknown type', title: titleBase || 'Untitled section', raw })
     }
   }
   return {
@@ -374,21 +374,21 @@ async function chooseFile(event: Event) {
     if (/\.zip$/i.test(file.name)) {
       const zip = await JSZip.loadAsync(file)
       const manifestEntry = zip.file('manifest.json') || zip.file(/manifest\.json$/i)[0] || zip.file(/(^|\/)[^/]+\.json$/)[0]
-      if (!manifestEntry) throw new Error('zip 中没有 manifest.json')
+      if (!manifestEntry) throw new Error('No manifest.json found in the zip')
       normalized = await normalizeManifest(JSON.parse(await manifestEntry.async('string')), zip)
     } else if (/\.json$/i.test(file.name)) {
       normalized = await normalizeManifest(JSON.parse(await file.text()))
     } else {
-      throw new Error('仅支持 .json 或 .zip 格式包')
+      throw new Error('Only .json and .zip packages are supported')
     }
     packageDraft.value = normalized.draft
     previewSections.value = normalized.previews
     parseWarnings.value = normalized.warnings
-    if (!normalized.previews.length) throw new Error('格式包中没有可导入的 sections')
+    if (!normalized.previews.length) throw new Error('The package has no importable sections')
   } catch (cause) {
     packageDraft.value = null
     previewSections.value = []
-    error.value = `格式包解析失败：${String(cause)}`
+    error.value = `Could not read the package: ${String(cause)}`
   } finally {
     busy.value = false
   }
@@ -406,7 +406,7 @@ function buildPayload() {
 async function validatePackage(showErrors = true) {
   const payload = buildPayload()
   if (!payload) {
-    error.value = '请先选择整卷格式包'
+    error.value = 'Choose a whole-paper package first'
     return null
   }
   if (busy.value) return null
@@ -455,10 +455,10 @@ async function importPackage() {
 function downloadExample() {
   const example = {
     schema_version: 1,
-    paper: { year: 2025, subject: '英语一', title: '2025年考研英语一真题（示例）' },
+    paper: { year: 2025, subject: 'English I', title: '2025 Postgraduate English I (example)' },
     sections: [
       {
-        kind: 'objective', type: 'cloze', subtype: '', title: '完形填空', sequence: 1,
+        kind: 'objective', type: 'cloze', subtype: '', title: 'Cloze', sequence: 1,
         directions: 'Read the following text. Choose the best word(s) for each numbered blank.',
         passage: 'Advances in technology are changing our lives. __(1)__ people communicate has changed. __(2)__ the way we learn is different.',
         questions: [
@@ -467,16 +467,16 @@ function downloadExample() {
         ],
       },
       {
-        kind: 'subjective', type: 'translation', subtype: '', title: '翻译', sequence: 1,
-        prompt: 'Translate the following passage into Chinese.', requirements: '将英文段落译成汉语。共 10 分。',
-        max_score: 10, reference_answer: '参考译文（请替换为真实参考答案）', rubric: '准确、完整、通顺，按采分点给分。',
+        kind: 'subjective', type: 'translation', subtype: '', title: 'Translation', sequence: 1,
+        prompt: 'Translate the following passage into Chinese.', requirements: 'Translate the passage into Chinese. 10 points.',
+        max_score: 10, reference_answer: 'Reference translation (replace with the real key).', rubric: 'Award marks for accuracy, completeness and fluency.',
       },
       {
-        kind: 'subjective', type: 'writing', subtype: 'part_b', title: '大作文', sequence: 2,
-        prompt: 'Write an essay of 160-200 words based on the picture.', requirements: '160–200 words. 共 20 分。',
+        kind: 'subjective', type: 'writing', subtype: 'part_b', title: 'Writing B', sequence: 2,
+        prompt: 'Write an essay of 160-200 words based on the picture.', requirements: '160–200 words. 20 points.',
         max_score: 20, min_words: 160, max_words: 200,
-        reference_answer: '参考范文（请替换为真实参考范文）', rubric: '按内容、结构、语言、格式分档给分。',
-        image: 'images/writing.png', image_note: '图画说明（选填）',
+        reference_answer: 'Sample essay (replace with a real reference).', rubric: 'Band marks by content, structure, language and format.',
+        image: 'images/writing.png', image_note: 'Image description (optional)',
       },
     ],
   }
@@ -502,158 +502,157 @@ function downloadExample() {
     <div class="app-dialog whole-package-dialog">
       <header class="app-dialog-head whole-package-head">
         <span class="app-dialog-icon"><PackageOpen :size="23" /></span>
-        <div><h2 id="whole-package-title">整卷导入</h2><p>AI 识图或直接导入格式包 · 一次预览、一次发布</p></div>
-        <button class="whole-package-close" type="button" aria-label="关闭整卷导入" :disabled="busy" @click="close"><X :size="19" /></button>
+        <div><h2 id="whole-package-title">Import a whole paper</h2><p>AI recognition or direct package import — one preview, one publish</p></div>
+        <button class="whole-package-close" type="button" aria-label="Close whole-paper import" :disabled="busy" @click="close"><X :size="19" /></button>
       </header>
 
       <div class="app-dialog-body whole-package-body">
-        <div class="whole-package-mode-switch" role="tablist" aria-label="整卷导入方式">
+        <div class="whole-package-mode-switch" role="tablist" aria-label="Import method">
           <button
             class="whole-package-mode" :class="{ active: importMode === 'ai' }" type="button" role="tab"
             :aria-selected="importMode === 'ai'" :disabled="busy || aiRunning" @click="switchMode('ai')"
           >
             <Sparkles :size="18" />
-            <span><strong>AI 识别导入</strong><small>PDF / 页面图片 → 识图生成格式包</small></span>
+            <span><strong>AI recognition</strong><small>PDF / page images → model reads the paper</small></span>
           </button>
           <button
             class="whole-package-mode" :class="{ active: importMode === 'package' }" type="button" role="tab"
             :aria-selected="importMode === 'package'" :disabled="busy || aiRunning" @click="switchMode('package')"
           >
             <FileArchive :size="18" />
-            <span><strong>格式包直接导入</strong><small>AI 解析过的 JSON / zip 或项目导出文件</small></span>
+            <span><strong>Direct package import</strong><small>Parsed JSON / zip or a project export</small></span>
           </button>
         </div>
 
         <p v-if="importMode === 'ai'" class="whole-package-note">
-          上传试卷 <strong>PDF</strong> 或页面图片（可选答案文件）。AI 会在后台逐页识图并生成整卷格式包草稿，随后自动校验；你确认预览后再发布入库，识别结果不会直接写数据库。
+          Upload a paper <strong>PDF</strong> or page images (answer files optional). AI reads every page in the background and builds a standard package draft, then validates it. Nothing is published until you confirm the preview.
         </p>
         <p v-else class="whole-package-note">
-          上传视觉模型生成的 <strong>zip</strong>（<code>manifest.json</code> + <code>images/</code>）或 <strong>json</strong> 格式包。包里的 sections 可以同时包含
-          <code>kind: "objective"</code>（完形、阅读、Part B 等）与 <code>kind: "subjective"</code>（翻译、作文）。整卷包一次发布新试卷；只含主观题的补全包可绑定到已有试卷。
+          Upload a structured <strong>zip</strong> (<code>manifest.json</code> + <code>images/</code>) or <strong>json</strong> package. Sections may contain both <code>kind: "objective"</code> (Cloze, Reading, Part B…) and <code>kind: "subjective"</code> (Translation, Writing). A whole-paper package creates a new paper; a subjective-only package attaches to an existing paper.
         </p>
 
         <template v-if="importMode === 'ai' && !result">
           <div v-if="!packageDraft" class="whole-package-ai-upload">
             <div class="whole-package-ai-row">
               <input ref="aiFileInput" class="whole-package-hidden-input whole-package-ai-input" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,application/pdf,image/png,image/jpeg,image/webp,image/gif" @change="chooseAiFiles">
-              <button class="button secondary" type="button" :disabled="busy || aiRunning" @click="aiFileInput?.click()"><FileUp :size="16" />选择试卷 PDF / 图片</button>
-              <span class="whole-package-file-name">{{ aiFileNames || '尚未选择试卷文件' }}</span>
+              <button class="button secondary" type="button" :disabled="busy || aiRunning" @click="aiFileInput?.click()"><FileUp :size="16" />Choose paper PDF / images</button>
+              <span class="whole-package-file-name">{{ aiFileNames || 'No paper file selected' }}</span>
             </div>
             <div class="whole-package-ai-row">
               <input ref="aiAnswerInput" class="whole-package-hidden-input whole-package-ai-answer-input" type="file" multiple accept=".pdf,.doc,.docx,.txt,application/pdf,text/plain" @change="chooseAiAnswers">
-              <button class="button ghost compact" type="button" :disabled="busy || aiRunning" @click="aiAnswerInput?.click()"><FileUp :size="15" />选择答案附件（可选）</button>
-              <span class="whole-package-file-name">{{ aiAnswerNames || '未附答案文件：答案由 AI 推断，需重点核对' }}</span>
-              <button class="button whole-package-ai-start" type="button" :disabled="!aiFiles.length || busy || aiRunning" @click="startAiExtraction"><Sparkles :size="16" />{{ aiRunning ? 'AI 识别中…' : (aiJob?.status === 'failed' ? '重新识别' : '开始 AI 识别') }}</button>
+              <button class="button ghost compact" type="button" :disabled="busy || aiRunning" @click="aiAnswerInput?.click()"><FileUp :size="15" />Add answer files (optional)</button>
+              <span class="whole-package-file-name">{{ aiAnswerNames || 'No answer file: answers are AI-inferred — review carefully' }}</span>
+              <button class="button whole-package-ai-start" type="button" :disabled="!aiFiles.length || busy || aiRunning" @click="startAiExtraction"><Sparkles :size="16" />{{ aiRunning ? 'Recognising…' : (aiJob?.status === 'failed' ? 'Try again' : 'Start AI recognition') }}</button>
             </div>
-            <p class="whole-package-ai-hint">支持文本型或扫描型 PDF 与页面图片，一次最多 30 页 / 80 MB；多张页面图片请按页码顺序选择。答案附件支持 PDF、DOC、DOCX、TXT。识别通常需要 1–5 分钟。</p>
+            <p class="whole-package-ai-hint">Supports text or scanned PDFs plus page images, up to 30 pages / 80 MB. Select multiple images in page order. Answer files: PDF, DOC, DOCX, TXT. Usually takes 1–5 minutes.</p>
           </div>
           <div v-if="aiRunning || (aiJob && aiJob.status === 'failed')" class="whole-package-ai-progress" :class="{ failed: aiJob?.status === 'failed' }" role="status" aria-live="polite">
             <template v-if="aiRunning">
               <span class="whole-package-ai-spinner" aria-hidden="true"></span>
-              <div><strong>AI 正在识别：{{ aiJob?.stage || '准备中' }}</strong><small>已用时 {{ aiElapsed }} 秒 · {{ aiJob?.profile_name }} / {{ aiJob?.model_name }} · 请保持页面打开</small></div>
+              <div><strong>AI is reading: {{ aiJob?.stage || 'Preparing' }}</strong><small>{{ aiElapsed }}s elapsed · {{ aiJob?.profile_name }} / {{ aiJob?.model_name }} · Keep this page open</small></div>
             </template>
             <template v-else>
-              <div><strong>上次识别失败</strong><small>{{ aiJob?.error || '未知错误' }}</small></div>
+              <div><strong>Last recognition failed</strong><small>{{ aiJob?.error || 'Unknown error' }}</small></div>
             </template>
           </div>
         </template>
         <div v-if="importMode === 'package' && !result" class="whole-package-toolbar">
           <input ref="fileInput" class="whole-package-hidden-input whole-package-package-input" type="file" accept=".json,.zip,application/json,application/zip" @change="chooseFile">
-          <button class="button secondary" type="button" :disabled="busy" @click="fileInput?.click()"><FileArchive :size="16" />选择 JSON / zip 格式包</button>
-          <span class="whole-package-file-name">{{ packageName || '尚未选择格式包' }}</span>
-          <button class="button ghost compact" type="button" :disabled="busy" @click="downloadExample"><Download :size="15" />下载格式示例</button>
+          <button class="button secondary" type="button" :disabled="busy" @click="fileInput?.click()"><FileArchive :size="16" />Choose JSON / zip package</button>
+          <span class="whole-package-file-name">{{ packageName || 'No package selected' }}</span>
+          <button class="button ghost compact" type="button" :disabled="busy" @click="downloadExample"><Download :size="15" />Download example</button>
         </div>
 
         <div v-if="parseWarnings.length" class="whole-package-warnings" role="status">
-          <strong>解析提示</strong>
+          <strong>Notes</strong>
           <ul><li v-for="(item, index) in parseWarnings" :key="'pw' + index">{{ item }}</li></ul>
         </div>
 
         <template v-if="packageDraft && !result">
           <div class="whole-package-preview">
             <div class="whole-package-target">
-              <span class="whole-package-target-label">格式包试卷</span>
-              <span>{{ packageDraft.paper?.year ?? '—' }} · {{ packageDraft.paper?.subject ?? '—' }} · {{ packageDraft.paper?.title || '未填写标题（补全包按年份+科目匹配已有试卷）' }}</span>
+              <span class="whole-package-target-label">Package paper</span>
+              <span>{{ packageDraft.paper?.year ?? '—' }} · {{ packageDraft.paper?.subject ?? '—' }} · {{ packageDraft.paper?.title || 'No title (subjective-only packages match by year + subject)' }}</span>
             </div>
             <div v-if="!hasObjectiveSections" class="whole-package-paper-row">
-              <span>绑定到已有试卷</span>
-              <OptionSheet v-model="overridePaperId" :items="paperOptions" title="选择补全包要绑定的试卷" :disabled="busy" @update:model-value="validateResult = null" />
+              <span>Attach to an existing paper</span>
+              <OptionSheet v-model="overridePaperId" :items="paperOptions" title="Choose the paper for this subjective package" :disabled="busy" @update:model-value="validateResult = null" />
             </div>
-            <p v-else class="whole-package-mode-hint">包含客观题 sections：将作为<strong>新试卷</strong>发布（客观题 + 主观题一次入库）；如只想给已有试卷补主观题，请移除客观题 sections。</p>
+            <p v-else class="whole-package-mode-hint">Contains objective sections: this will publish as a <strong>new paper</strong> (objective + subjective in one import). To add subjective questions to an existing paper, remove the objective sections first.</p>
 
             <div class="whole-package-section-list">
               <div v-for="(section, index) in previewSections" :key="'sec' + index" class="whole-package-section-row">
-                <img v-if="section.imageDataUrl" :src="section.imageDataUrl" alt="格式包配图预览">
-                <span class="whole-package-kind" :class="section.kind">{{ section.kind === 'objective' ? '客观题' : section.kind === 'subjective' ? '主观题' : '未识别' }}</span>
+                <img v-if="section.imageDataUrl" :src="section.imageDataUrl" alt="Package image preview">
+                <span class="whole-package-kind" :class="section.kind">{{ section.kind === 'objective' ? 'Objective' : section.kind === 'subjective' ? 'Subjective' : 'Unknown' }}</span>
                 <strong>{{ section.title }}</strong>
                 <small>
                   {{ section.label }}
-                  <template v-if="section.kind === 'objective'"> · {{ section.questionCount ?? 0 }} 题</template>
-                  <template v-else-if="section.kind === 'subjective'"> · 满分 {{ section.maxScore ?? '—' }} · {{ section.hasReference ? '有参考答案' : '缺参考答案' }} · {{ section.hasRubric ? '有评分标准' : '缺评分标准' }}{{ section.hasImage ? ' · 已带配图/说明' : ' · 无配图' }}</template>
+                  <template v-if="section.kind === 'objective'"> · {{ section.questionCount ?? 0 }} questions</template>
+                  <template v-else-if="section.kind === 'subjective'"> · {{ section.maxScore ?? '—' }} pts · {{ section.hasReference ? 'reference answer' : 'no reference answer' }} · {{ section.hasRubric ? 'rubric' : 'no rubric' }}{{ section.hasImage ? ' · image / note' : ' · no image' }}</template>
                 </small>
               </div>
             </div>
 
             <div v-if="validateResult" class="whole-package-validation" :class="{ 'has-errors': validateResult.errors?.length }" role="status">
               <template v-if="validateResult.errors?.length">
-                <strong>校验未通过（{{ validateResult.errors.length }} 项）</strong>
+                <strong>Validation failed ({{ validateResult.errors.length }})</strong>
                 <ul><li v-for="(item, index) in validateResult.errors" :key="'err' + index">{{ item }}</li></ul>
               </template>
               <template v-else>
                 <p class="whole-package-validation-title">
-                  <strong>校验通过</strong> · {{ validateResult.summary.mode === 'new' ? '新试卷整卷导入' : '主观题补全到已有试卷' }}
+                  <strong>Validation passed</strong> · {{ validateResult.summary.mode === 'new' ? 'New whole-paper import' : 'Subjective questions attached to an existing paper' }}
                 </p>
                 <p v-if="validateResult.summary.paper" class="whole-package-validation-paper">
                   {{ validateResult.summary.paper.year }} · {{ validateResult.summary.paper.subject }} · {{ validateResult.summary.paper.title }}
                 </p>
                 <div class="whole-package-summary-grid">
-                  <span><strong>{{ validateResult.summary.objective_units }}</strong> 个客观题单元 / <strong>{{ validateResult.summary.objective_questions }}</strong> 道客观题</span>
-                  <span><strong>{{ validateResult.summary.subjective_total }}</strong> 道主观题（翻译 {{ validateResult.summary.translations }} · 作文 {{ validateResult.summary.writing }}）</span>
-                  <span v-if="validateResult.summary.mode === 'attach'">主观题新建 {{ validateResult.summary.new_subjective }} · 更新 {{ validateResult.summary.update_subjective }}</span>
+                  <span><strong>{{ validateResult.summary.objective_units }}</strong> objective units / <strong>{{ validateResult.summary.objective_questions }}</strong> objective questions</span>
+                  <span><strong>{{ validateResult.summary.subjective_total }}</strong> subjective ({{ validateResult.summary.translations }} translation · {{ validateResult.summary.writing }} writing)</span>
+                  <span v-if="validateResult.summary.mode === 'attach'">Subjective: {{ validateResult.summary.new_subjective }} new · {{ validateResult.summary.update_subjective }} updated</span>
                 </div>
               </template>
               <div v-if="validateResult.warnings?.length" class="whole-package-warnings">
-                <strong>提示</strong>
+                <strong>Notes</strong>
                 <ul><li v-for="(item, index) in validateResult.warnings" :key="'vw' + index">{{ item }}</li></ul>
               </div>
             </div>
 
             <div class="whole-package-actions">
-              <button class="button secondary" type="button" :disabled="busy" @click="validatePackage(true)">{{ busy ? '校验中…' : '校验预览' }}</button>
+              <button class="button secondary" type="button" :disabled="busy" @click="validatePackage(true)">{{ busy ? 'Validating…' : 'Validate preview' }}</button>
               <button class="button" type="button" :disabled="busy || !validateResult || !!validateResult.errors?.length" @click="importPackage">
-                {{ busy ? '正在导入…' : `确认导入${validateResult?.summary ? '（客观题 ' + validateResult.summary.objective_units + ' 单元 / 主观题 ' + validateResult.summary.subjective_total + ' 题）' : ''}` }}
+                {{ busy ? 'Importing…' : `Confirm import${validateResult?.summary ? ' (' + validateResult.summary.objective_units + ' objective units / ' + validateResult.summary.subjective_total + ' subjective)' : ''}` }}
               </button>
             </div>
           </div>
         </template>
 
         <div v-if="result" class="whole-package-result" role="status">
-          <strong>导入完成：{{ result.paper?.title }}</strong>
+          <strong>Imported: {{ result.paper?.title }}</strong>
           <p>
-            {{ result.mode === 'new' ? '已新建整卷：' : '已补全到已有试卷：' }}
-            <template v-if="result.objective_units || result.objective_questions">客观题 {{ result.objective_units }} 个单元 / {{ result.objective_questions }} 题；</template>
-            主观题新建 {{ result.subjective_created ?? result.created ?? 0 }} 题<template v-if="result.subjective_updated ?? result.updated">，更新 {{ result.subjective_updated ?? result.updated }} 题</template>。
+            {{ result.mode === 'new' ? 'Created a new paper: ' : 'Attached to the existing paper: ' }}
+            <template v-if="result.objective_units || result.objective_questions">objective {{ result.objective_units }} units / {{ result.objective_questions }} questions; </template>
+            Subjective added: {{ result.subjective_created ?? result.created ?? 0 }}<template v-if="result.subjective_updated ?? result.updated">, updated {{ result.subjective_updated ?? result.updated }}</template>.
           </p>
           <ul v-if="result.warnings?.length" class="whole-package-warnings-list">
             <li v-for="(item, index) in result.warnings" :key="'rw' + index">{{ item }}</li>
           </ul>
           <div class="whole-package-result-actions">
-            <button class="button secondary" type="button" @click="resetState()">继续导入</button>
-            <button class="button" type="button" @click="close">完成</button>
+            <button class="button secondary" type="button" @click="resetState()">Import another</button>
+            <button class="button" type="button" @click="close">Done</button>
           </div>
         </div>
 
         <p v-if="error" class="error whole-package-error" role="alert">{{ error }}</p>
 
         <details class="whole-package-help">
-          <summary><Info :size="15" />格式说明</summary>
-          <p>整卷包 <code>sections</code> 每项必填 <code>kind</code>（objective / subjective）和 <code>type</code>。客观题支持 <code>cloze / reading / part_b / word_bank / paragraph_matching / listening</code>，每题需要 <code>number</code>、<code>options</code>、<code>answer</code>、可选 <code>score</code>；共用候选题（如 Part B 排序/匹配）可在 section 级写 <code>options</code>。主观题 type 为 <code>writing / translation</code>，可包含 <code>prompt / requirements / reference_answer / rubric / max_score / min_words / max_words / image / image_note</code>。</p>
-          <p>zip 示例：根目录 <code>manifest.json</code> + <code>images/</code>；主观题 section 的 <code>image</code> 填相对路径（如 <code>images/writing.png</code>）。参考答案和评分标准可先留空，之后再导入只含相同 <code>external_id</code> 或标题的主观题补全包更新。</p>
+          <summary><Info :size="15" />Format guide</summary>
+          <p>Each item in <code>sections</code> needs <code>kind</code> (objective / subjective) and <code>type</code>. Objective types: <code>cloze / reading / part_b / word_bank / paragraph_matching / listening</code>; each question needs <code>number</code>, <code>options</code>, <code>answer</code> and optional <code>score</code>. Shared-candidate sections (e.g. Part B ordering/matching) put <code>options</code> at section level. Subjective types are <code>writing / translation</code> and may include <code>prompt / requirements / reference_answer / rubric / max_score / min_words / max_words / image / image_note</code>.</p>
+          <p>Zip layout: root <code>manifest.json</code> + <code>images/</code>. Subjective <code>image</code> is a relative path such as <code>images/writing.png</code>. Reference answers and rubrics may be left blank and updated later with a subjective-only package using the same <code>external_id</code> or title.</p>
         </details>
       </div>
 
       <footer class="app-dialog-actions whole-package-footer">
-        <button class="button secondary" type="button" :disabled="busy" @click="close">关闭</button>
+        <button class="button secondary" type="button" :disabled="busy" @click="close">Close</button>
       </footer>
     </div>
   </section>

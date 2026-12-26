@@ -59,7 +59,7 @@ type QuestionLabel = {
 const router = useRouter()
 const route = useRoute()
 type ImportSection = 'home' | 'document' | 'esq' | 'history' | 'labeling'
-const sectionTitles: Record<ImportSection, string> = { home: '导入题库', document: '从文档导入', esq: '导入 ESQ 题库', history: '导入记录', labeling: '智能标注中心' }
+const sectionTitles: Record<ImportSection, string> = { home: 'Import', document: 'Import from document', esq: 'Import ESQ bank', history: 'Import history', labeling: 'Smart labeling' }
 const section = computed<ImportSection>(() => {
   const value = String(route.query.section || '')
   return ['document', 'esq', 'history', 'labeling'].includes(value) ? value as ImportSection : 'home'
@@ -109,7 +109,7 @@ const notice = ref('')
 const packageImportOpen = ref(false)
 function onPaperPackageImported(result: any) {
   const title = result?.paper?.title || '试卷'
-  notice.value = `整卷「${title}」导入完成：客观题 ${result?.objective_units || 0} 个单元 / ${result?.objective_questions || 0} 题；主观题新建 ${result?.subjective_created ?? 0} 题${result?.subjective_updated ? `，更新 ${result.subjective_updated} 题` : ''}。`
+  notice.value = `Whole paper “${title}” imported: ${result?.objective_units || 0} objective units / ${result?.objective_questions || 0} questions; ${result?.subjective_created ?? 0} subjective questions added${result?.subjective_updated ? `, ${result.subjective_updated} updated` : ''}.`
 }
 const aiInstructions = ref('')
 const aiSuggestion = ref<any>(null)
@@ -889,7 +889,7 @@ async function exportEsq(includeLabels = false) {
     anchor.download = 'english-practice-question-bank.esq'
     anchor.click()
     URL.revokeObjectURL(url)
-    notice.value = '题库包已导出（包含主观题及其配图，如有）'
+    notice.value = 'Question bank exported (including subjective questions and images when present)'
   } catch (e) { error.value = String(e) }
   finally { busy.value = false }
 }
@@ -900,76 +900,76 @@ async function exportEsq(includeLabels = false) {
     <PaperPackageImportDialog :visible="packageImportOpen" @close="packageImportOpen=false" @imported="onPaperPackageImported" />
     <div class="page-head import-page-head">
       <div class="import-page-title">
-        <button v-if="section !== 'home'" class="button ghost compact" type="button" :disabled="busy" @click="goToSection('home')"><ArrowLeft :size="17" />导入题库</button>
+        <button v-if="section !== 'home'" class="button ghost compact" type="button" :disabled="busy" @click="goToSection('home')"><ArrowLeft :size="17" />Import</button>
         <h1>{{ sectionTitles[section] }}</h1>
       </div>
       <div class="import-nav">
-        <button v-if="section !== 'history'" class="button secondary" type="button" :disabled="busy" @click="goToSection('history')"><History :size="17" />导入记录</button>
-        <button v-if="section !== 'labeling'" class="button secondary" type="button" :disabled="busy" @click="openLabelingCenter"><Sparkles :size="17" />智能标注中心</button>
+        <button v-if="section !== 'history'" class="button secondary" type="button" :disabled="busy" @click="goToSection('history')"><History :size="17" />Import history</button>
+        <button v-if="section !== 'labeling'" class="button secondary" type="button" :disabled="busy" @click="openLabelingCenter"><Sparkles :size="17" />Smart labeling</button>
       </div>
     </div>
     <fieldset class="import-switcher" :disabled="busy"><QuestionBankSwitcher :show-management="false" @changed="handleProfileChanged" /></fieldset>
-    <div v-if="publishStage" class="import-publish-progress card" role="status" aria-live="polite"><RefreshCw :size="17" /><span>{{ publishStage }} · {{ publishSeconds }} 秒，可切换页面，后台继续处理。</span></div>
+    <div v-if="publishStage" class="import-publish-progress card" role="status" aria-live="polite"><RefreshCw :size="17" /><span>{{ publishStage }} · {{ publishSeconds }}s — you can switch pages while this continues in the background.</span></div>
     <div v-if="error" class="warning" role="alert">{{ error }}</div><div v-if="notice" class="card" style="margin-bottom:16px;color:var(--success)">{{ notice }}</div>
 
     <section v-if="section === 'home'" class="import-home">
       <div class="import-entrances">
-        <button class="card import-entrance" type="button" :disabled="busy" @click="goToSection('document')"><span class="source-heading"><FileUp :size="28" /><h2>从文档导入</h2></span><small>试卷 · 答案 · 听力附件</small></button>
-        <button class="card import-entrance" type="button" :disabled="busy" @click="goToSection('esq')"><span class="source-heading"><FileArchive :size="28" /><h2>导入 ESQ 题库</h2></span><small>题库包校验 · 年份冲突处理</small></button>
-        <button class="card import-entrance import-entrance-package" type="button" :disabled="busy" @click="packageImportOpen = true"><span class="source-heading"><PackageOpen :size="28" /><h2>整卷导入</h2></span><small>AI 识图 PDF/图片 · 格式包直接导入</small></button>
+        <button class="card import-entrance" type="button" :disabled="busy" @click="goToSection('document')"><span class="source-heading"><FileUp :size="28" /><h2>From a document</h2></span><small>Paper · answer key · audio</small></button>
+        <button class="card import-entrance" type="button" :disabled="busy" @click="goToSection('esq')"><span class="source-heading"><FileArchive :size="28" /><h2>Import ESQ bank</h2></span><small>Validated packages · year conflicts</small></button>
+        <button class="card import-entrance import-entrance-package" type="button" :disabled="busy" @click="packageImportOpen = true"><span class="source-heading"><PackageOpen :size="28" /><h2>Whole paper</h2></span><small>AI recognition for PDFs · direct package import</small></button>
       </div>
     </section>
     <section v-if="section === 'home' || section === 'history'" class="card import-records" :class="{ 'is-empty': !recentImports.length }">
-      <div class="review-head"><h2>{{ section === 'home' ? '最近导入' : '全部导入记录' }}</h2><button v-if="section === 'home' && recentImports.length" class="button ghost compact" type="button" @click="goToSection('history')">查看全部</button><button v-else-if="section === 'history'" class="button ghost compact" type="button" :disabled="busy" @click="refreshImports"><RefreshCw :size="14" />刷新</button></div>
-      <p v-if="!recentImports.length" class="lead import-records-empty">{{ section === 'home' ? '暂无导入记录，先从上方选择一种方式开始导入。' : '还没有导入记录。' }}</p>
+      <div class="review-head"><h2>{{ section === 'home' ? 'Recent imports' : 'Import history' }}</h2><button v-if="section === 'home' && recentImports.length" class="button ghost compact" type="button" @click="goToSection('history')">View all</button><button v-else-if="section === 'history'" class="button ghost compact" type="button" :disabled="busy" @click="refreshImports"><RefreshCw :size="14" />Refresh</button></div>
+      <p v-if="!recentImports.length" class="lead import-records-empty">{{ section === 'home' ? 'No imports yet. Choose one of the options above to get started.' : 'No import history yet.' }}</p>
       <div v-for="entry in (section === 'home' ? recentImports.slice(0, 4) : recentImports)" :key="entry.kind + entry.job.id" class="import-record-row">
-        <button class="import-record-open" type="button" :disabled="busy" @click="entry.kind === 'esq' ? openEsqJob(entry.job.id) : openJob(entry.job.id)"><FileArchive v-if="entry.kind === 'esq'" :size="20" /><FileUp v-else :size="20" /><span><b>{{ entry.job.display_name || entry.job.filename }}</b><small>{{ entry.kind === 'esq' ? 'ESQ' : '文档' }} · {{ importStatusText(entry.job.status) }}</small></span></button>
-        <button v-if="section === 'history' && entry.job.published_paper_ids?.length" class="button ghost compact" type="button" :disabled="busy" @click="promptLabelingForJob(entry.job)"><Sparkles :size="14" />开始智能标注</button>
-        <button v-else-if="section === 'history'" class="button ghost danger compact" type="button" :disabled="busy" :aria-label="'删除草稿：' + entry.job.filename" @click="removeImportJob(entry.job, entry.kind === 'esq')"><Trash2 :size="16" /></button>
+        <button class="import-record-open" type="button" :disabled="busy" @click="entry.kind === 'esq' ? openEsqJob(entry.job.id) : openJob(entry.job.id)"><FileArchive v-if="entry.kind === 'esq'" :size="20" /><FileUp v-else :size="20" /><span><b>{{ entry.job.display_name || entry.job.filename }}</b><small>{{ entry.kind === 'esq' ? 'ESQ' : 'Document' }} · {{ importStatusText(entry.job.status) }}</small></span></button>
+        <button v-if="section === 'history' && entry.job.published_paper_ids?.length" class="button ghost compact" type="button" :disabled="busy" @click="promptLabelingForJob(entry.job)"><Sparkles :size="14" />Smart labeling</button>
+        <button v-else-if="section === 'history'" class="button ghost danger compact" type="button" :disabled="busy" :aria-label="'Delete draft: ' + entry.job.filename" @click="removeImportJob(entry.job, entry.kind === 'esq')"><Trash2 :size="16" /></button>
       </div>
     </section>
     <section v-show="section === 'document' || section === 'esq'" class="import-source-grid">
         <div v-show="section === 'document'" class="card">
-          <details :open="!current" class="document-upload-details"><summary><span class="source-heading"><FileUp :size="22" /><h2>Word / PDF 辅助导入</h2></span></summary><div class="document-upload-fields">
-          <label class="field"><span>试卷 Word / 文本型 PDF（必选）</span><input type="file" accept=".doc,.docx,.pdf" @change="selectedFile=($event.target as HTMLInputElement).files?.[0] || null"></label>
-          <details class="import-attachments"><summary>答案与听力附件（可选）<small v-if="selectedAnswerFiles.length || selectedAudioFiles.length"> · 已选 {{ selectedAnswerFiles.length + selectedAudioFiles.length }} 个文件</small></summary><div class="document-upload-fields">
-          <label class="field"><span>答案附件（可多选）</span><input type="file" accept=".doc,.docx,.pdf" multiple @change="selectedAnswerFiles=Array.from(($event.target as HTMLInputElement).files || [])"><small v-if="selectedAnswerFiles.length">已选择 {{ selectedAnswerFiles.length }} 份答案附件</small></label>
-          <label class="field"><span>听力音频（可多选，支持 MP3 / M4A / WAV / OGG）</span><input type="file" accept=".mp3,.m4a,.wav,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/ogg" multiple @change="selectedAudioFiles=Array.from(($event.target as HTMLInputElement).files || [])"><small v-if="selectedAudioFiles.length">已选择 {{ selectedAudioFiles.length }} 个音频文件</small></label>
+          <details :open="!current" class="document-upload-details"><summary><span class="source-heading"><FileUp :size="22" /><h2>Word / PDF import</h2></span></summary><div class="document-upload-fields">
+          <label class="field"><span>Paper in Word / text-based PDF (required)</span><input type="file" accept=".doc,.docx,.pdf" @change="selectedFile=($event.target as HTMLInputElement).files?.[0] || null"></label>
+          <details class="import-attachments"><summary>Answer key & listening audio (optional)<small v-if="selectedAnswerFiles.length || selectedAudioFiles.length"> · {{ selectedAnswerFiles.length + selectedAudioFiles.length }} files selected</small></summary><div class="document-upload-fields">
+          <label class="field"><span>Answer files (multiple allowed)</span><input type="file" accept=".doc,.docx,.pdf" multiple @change="selectedAnswerFiles=Array.from(($event.target as HTMLInputElement).files || [])"><small v-if="selectedAnswerFiles.length">{{ selectedAnswerFiles.length }} answer files selected</small></label>
+          <label class="field"><span>Listening audio (MP3 / M4A / WAV / OGG, multiple allowed)</span><input type="file" accept=".mp3,.m4a,.wav,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/ogg" multiple @change="selectedAudioFiles=Array.from(($event.target as HTMLInputElement).files || [])"><small v-if="selectedAudioFiles.length">{{ selectedAudioFiles.length }} audio files selected</small></label>
           </div></details>
           <label class="import-assist-toggle">
             <input v-model="useModelAssist" type="checkbox">
-            <span>上传解析时用模型辅助定位题目与对应答案（默认开启）</span>
+            <span>Use the default model to align questions and answers during import (on by default)</span>
           </label>
           <label class="import-assist-toggle">
             <input v-model="modelAssistRewrite" type="checkbox" :disabled="!useModelAssist">
-            <span>允许模型直接修正题干与选项归属（默认关闭，风险较高）</span>
+            <span>Let the model rewrite question stems and option ownership (off by default — higher risk)</span>
           </label>
-          <p class="lead import-file-hint">支持 DOC、DOCX 和文本型 PDF。扫描版或水印干扰严重的 PDF 会回退到人工录入。</p>
-          <p v-if="useModelAssist" class="lead import-file-hint">本地解析完成后会自动调用默认模型核对答案，可能需要 30 秒以上。</p>
-          <button class="button" style="width:100%" :disabled="!selectedFile || busy" @click="upload"><FileUp :size="16" />{{ busy ? '正在分析…' : '生成结构化草稿' }}</button>
-          <p v-if="busy && uploadStage" class="lead import-file-hint import-progress">{{ uploadStage }} · {{ uploadElapsedSeconds }} 秒</p>
+          <p class="lead import-file-hint">Supports DOC, DOCX and text-based PDFs. Scanned or heavily watermarked PDFs fall back to manual entry.</p>
+          <p v-if="useModelAssist" class="lead import-file-hint">After local parsing, the default model checks answers and structure. This can take 30 seconds or more.</p>
+          <button class="button" style="width:100%" :disabled="!selectedFile || busy" @click="upload"><FileUp :size="16" />{{ busy ? 'Analysing…' : 'Build structured draft' }}</button>
+          <p v-if="busy && uploadStage" class="lead import-file-hint import-progress">{{ uploadStage }} · {{ uploadElapsedSeconds }}s</p>
           </div></details>
         </div>
         <div v-show="section === 'esq'" class="card">
-          <details :open="!esqCurrent" class="document-upload-details"><summary><span class="source-heading"><FileArchive :size="22" /><h2>ESQ 分享题库</h2></span></summary><div class="document-upload-fields">
-          <label class="field"><span>导入 ESQ 共享题库</span><input type="file" accept=".esq,.zip" @change="selectedEsqFile=($event.target as HTMLInputElement).files?.[0] || null"></label>
-          <button class="button secondary" style="width:100%" :disabled="!selectedEsqFile || busy" @click="uploadEsq"><FileArchive :size="16" />{{ busy ? '正在校验…' : '上传 ESQ 题库包' }}</button>
-          <div class="lead" style="font-size:0.75rem;margin-top:10px">题库包会先进入预览，不会自动覆盖本地题库。</div>
+          <details :open="!esqCurrent" class="document-upload-details"><summary><span class="source-heading"><FileArchive :size="22" /><h2>ESQ question bank</h2></span></summary><div class="document-upload-fields">
+          <label class="field"><span>Upload an ESQ package</span><input type="file" accept=".esq,.zip" @change="selectedEsqFile=($event.target as HTMLInputElement).files?.[0] || null"></label>
+          <button class="button secondary" style="width:100%" :disabled="!selectedEsqFile || busy" @click="uploadEsq"><FileArchive :size="16" />{{ busy ? 'Validating…' : 'Upload ESQ package' }}</button>
+          <div class="lead" style="font-size:0.75rem;margin-top:10px">Packages are previewed first. Nothing replaces your library automatically.</div>
 <div v-if="stagedEsqTasks.length" class="staged-tasks">
 <div v-for="task in stagedEsqTasks" :key="task.stage_id" class="staged-task-row">
 <span><b>{{ task.filename }}</b><small>{{ stagedTaskSize(task.archive_bytes) }} · {{ stagedTaskPhase(task) }}</small></span>
-<div class="staged-task-actions"><button class="button secondary compact" :disabled="busy || !task.complete || task.phase === 'parsing'" @click="resumeStagedTask(task)">继续解析</button><button class="button ghost danger compact" :disabled="busy || task.phase === 'parsing'" @click="discardStagedTask(task)">删除暂存</button></div>
+<div class="staged-task-actions"><button class="button secondary compact" :disabled="busy || !task.complete || task.phase === 'parsing'" @click="resumeStagedTask(task)">Resume</button><button class="button ghost danger compact" :disabled="busy || task.phase === 'parsing'" @click="discardStagedTask(task)">Remove</button></div>
 </div></div>
           </div></details>
         </div>
     </section>
     <section v-if="section === 'home' || section === 'esq'" class="import-export">
         <div class="card">
-          <div class="source-heading"><Download :size="18" /><h3>题库包导出</h3></div>
-          <p class="lead" style="font-size:0.75rem;margin:10px 0 14px">默认导出全部正式题库、标准答案、主观题及作文配图，不包含做题记录、单词本和 API 配置。</p>
+          <div class="source-heading"><Download :size="18" /><h3>Export question bank</h3></div>
+          <p class="lead" style="font-size:0.75rem;margin:10px 0 14px">Exports every published paper, answer key, subjective question and writing image. Practice history, vocabulary and API settings are not included.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="button secondary import-export-action" :disabled="busy" @click="exportEsq(false)"><Download :size="20" />导出题库</button>
-            <button class="button ghost import-export-action" :disabled="busy" @click="exportEsq(true)"><Sparkles :size="20" />导出含 AI 标签题库包</button>
+            <button class="button secondary import-export-action" :disabled="busy" @click="exportEsq(false)"><Download :size="20" />Export bank</button>
+            <button class="button ghost import-export-action" :disabled="busy" @click="exportEsq(true)"><Sparkles :size="20" />Export with AI labels</button>
           </div>
         </div>
     </section>
@@ -977,27 +977,27 @@ async function exportEsq(includeLabels = false) {
       <section v-show="section === 'esq'" v-if="esqCurrent?.preview" class="grid">
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <div><span class="pill">ESQ {{ esqCurrent.draft_data?.manifest?.schemaVersion || '1.0' }}</span><h2 style="margin-top:12px">{{ esqCurrent.preview.title }}</h2><p class="lead" style="font-size:0.75rem;margin-top:7px">导入目标题库：{{ esqDestinationName }} · 发布者：{{ esqCurrent.preview.publisher }} · {{ esqCurrent.preview.contentVersion }}</p></div>
-            <button class="button" :disabled="busy || esqCurrent.status === 'published'" @click="publishEsq"><FileCheck2 :size="17" />{{ esqCurrent.status === 'published' ? '已入库' : '发布题库包' }}</button><button class="button secondary" :disabled="busy" @click="closeEsqPreview">关闭预览</button>
+            <div><span class="pill">ESQ {{ esqCurrent.draft_data?.manifest?.schemaVersion || '1.0' }}</span><h2 style="margin-top:12px">{{ esqCurrent.preview.title }}</h2><p class="lead" style="font-size:0.75rem;margin-top:7px">Target bank: {{ esqDestinationName }} · Publisher: {{ esqCurrent.preview.publisher }} · {{ esqCurrent.preview.contentVersion }}</p></div>
+            <button class="button" :disabled="busy || esqCurrent.status === 'published'" @click="publishEsq"><FileCheck2 :size="17" />{{ esqCurrent.status === 'published' ? 'Published' : 'Publish package' }}</button><button class="button secondary" :disabled="busy" @click="closeEsqPreview">Close preview</button>
           </div>
           <div class="grid grid-5" style="margin-top:18px">
-            <div class="stat-card card"><span class="stat-label">年份</span><strong>{{ esqCurrent.preview.totals.papers }}</strong></div>
-            <div class="stat-card card"><span class="stat-label">篇目</span><strong>{{ esqCurrent.preview.totals.units }}</strong></div>
-            <div class="stat-card card"><span class="stat-label">题目</span><strong>{{ esqCurrent.preview.totals.questions }}</strong></div>
-            <div class="stat-card card"><span class="stat-label">资源</span><strong>{{ esqCurrent.preview.totals.assets }}</strong></div>
-        <div class="stat-card card"><span class="stat-label">主观题</span><strong>{{ esqCurrent.preview.totals.subjective ?? 0 }}</strong></div>
+            <div class="stat-card card"><span class="stat-label">Papers</span><strong>{{ esqCurrent.preview.totals.papers }}</strong></div>
+            <div class="stat-card card"><span class="stat-label">Units</span><strong>{{ esqCurrent.preview.totals.units }}</strong></div>
+            <div class="stat-card card"><span class="stat-label">Questions</span><strong>{{ esqCurrent.preview.totals.questions }}</strong></div>
+            <div class="stat-card card"><span class="stat-label">Assets</span><strong>{{ esqCurrent.preview.totals.assets }}</strong></div>
+        <div class="stat-card card"><span class="stat-label">Subjective</span><strong>{{ esqCurrent.preview.totals.subjective ?? 0 }}</strong></div>
           </div>
         </div>
         <div class="card">
-          <h3>冲突处理</h3>
-          <p class="lead" style="font-size:0.75rem;margin:8px 0 14px">本地已存在的年份必须明确选择，程序不会自动替换。</p>
+          <h3>Resolve conflicts</h3>
+          <p class="lead" style="font-size:0.75rem;margin:8px 0 14px">Existing years need an explicit choice. Nothing is replaced automatically.</p>
           <div v-for="item in esqCurrent.preview.conflicts" :key="item.paperKey" class="api-model-row">
-            <div><strong>{{ item.year }} 年</strong><div class="lead" style="font-size:0.75rem">{{ item.title }}</div></div>
+            <div><strong>{{ item.year }}</strong><div class="lead" style="font-size:0.75rem">{{ item.title }}</div></div>
             <div v-if="item.existing" style="display:flex;gap:6px">
-              <button class="button compact" :class="{secondary:esqResolutions[item.paperKey] !== 'replace_with_imported'}" @click="conflictAction(item.paperKey,'replace_with_imported')">替换</button>
-              <button class="button compact" :class="{secondary:esqResolutions[item.paperKey] !== 'keep_existing'}" @click="conflictAction(item.paperKey,'keep_existing')">保留本地</button>
+              <button class="button compact" :class="{secondary:esqResolutions[item.paperKey] !== 'replace_with_imported'}" @click="conflictAction(item.paperKey,'replace_with_imported')">Replace</button>
+              <button class="button compact" :class="{secondary:esqResolutions[item.paperKey] !== 'keep_existing'}" @click="conflictAction(item.paperKey,'keep_existing')">Keep local</button>
             </div>
-            <span v-else class="pill">新增</span>
+            <span v-else class="pill">New</span>
           </div>
         </div>
       </section>

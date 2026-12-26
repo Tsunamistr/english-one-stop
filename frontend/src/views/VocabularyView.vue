@@ -1142,23 +1142,23 @@ onBeforeUnmount(stopTranslationRefresh)
 
 const hasAnyVocabulary = computed(() => countsLoaded.value && Number(counts.value.total) > 0)
 const statChips = computed(() => [
-  { key: 'all', label: '全部', count: displayCount(counts.value.total) },
-  { key: 'frequent', label: '高频词', count: displayCount(counts.value.frequent) },
-  { key: 'review', label: '每日一背', count: displayCount(counts.value.review) },
-  { key: 'mastered', label: '已掌握', count: displayCount(counts.value.mastered) },
-  { key: 'pending', label: '等待翻译', count: displayCount(counts.value.pending) },
+  { key: 'all', label: 'All', count: displayCount(counts.value.total) },
+  { key: 'frequent', label: 'High-frequency', count: displayCount(counts.value.frequent) },
+  { key: 'review', label: 'Daily review', count: displayCount(counts.value.review) },
+  { key: 'mastered', label: 'Mastered', count: displayCount(counts.value.mastered) },
+  { key: 'pending', label: 'To translate', count: displayCount(counts.value.pending) },
 ])
 
 const listFilters = [
-  ['all', '全部单词'],
-  ['review', '每日一背'],
-  ['frequent', '高频词'],
-  ['learning', '学习中'],
-  ['mastered', '已掌握'],
-  ['pending', '等待翻译'],
+  ['all', 'All words'],
+  ['review', 'Daily review'],
+  ['frequent', 'High-frequency'],
+  ['learning', 'Learning'],
+  ['mastered', 'Mastered'],
+  ['pending', 'To translate'],
 ] as const
 
-const activeFilterLabel = computed(() => listFilters.find(item => item[0] === filter.value)?.[1] || '全部单词')
+const activeFilterLabel = computed(() => listFilters.find(item => item[0] === filter.value)?.[1] || 'All words')
 const filtersExpanded = ref(false)
 function filterCount(key: string) {
   if (!countsLoaded.value) return '—'
@@ -1184,10 +1184,10 @@ function revealStatChip(event: FocusEvent) {
       <button v-if="enrichment.error && !enrichment.failed" class="button ghost" @click="enrichmentAction('start')">重试补缺队列</button>
     </section>
     <div class="page-head">
-      <div><h1>我的单词本</h1><span v-if="currentBankScope" class="muted">当前题库</span></div>
+      <div><h1>Vocabulary</h1><span v-if="currentBankScope" class="muted">Current bank</span></div>
       <div class="vocab-head-actions">
-        <button class="button secondary" type="button" title="每日一学：学习当前题库中的新词" @click="startDailyStudy"><BookOpenCheck :size="17" />学新词</button>
-        <button class="button" :class="{ secondary: !(counts.review > 0) }" type="button" :title="counts.review > 0 ? '每日一背：复习到期的单词' : '暂无到期待背单词'" @click="startReview"><BookOpen :size="17" />复习到期词 · {{ displayCount(counts.review) }} 词</button>
+        <button class="button secondary" type="button" title="Learn new words from the current bank" @click="startDailyStudy"><BookOpenCheck :size="17" />Learn new words</button>
+        <button class="button" :class="{ secondary: !(counts.review > 0) }" type="button" :title="counts.review > 0 ? 'Review words that are due' : 'No words are due yet'" @click="startReview"><BookOpen :size="17" />Review due · {{ displayCount(counts.review) }} words</button>
       </div>
     </div>
     <div v-if="error" class="warning">{{ error }}</div>
@@ -1195,7 +1195,7 @@ function revealStatChip(event: FocusEvent) {
     <div v-if="translationProgress.queued || translationProgress.translating || translationProgress.failed" class="card vocab-notice" role="status">翻译进度：排队 {{ translationProgress.queued || 0 }} · 正在翻译 {{ translationProgress.translating || 0 }} · 失败 {{ translationProgress.failed || 0 }}</div>
 
     <VocabularyRequestNotice :progress="translationProgress" @changed="refreshTranslationStatuses" />
-    <div class="vocab-stats-summary" role="group" aria-label="单词本统计摘要">
+    <div class="vocab-stats-summary" role="group" aria-label="Vocabulary summary">
       <button
         v-for="chip in statChips"
         :key="chip.key"
@@ -1210,10 +1210,10 @@ function revealStatChip(event: FocusEvent) {
     </div>
 
     <section v-if="!reviewMode && hasAnyVocabulary" class="vocab-reinforcement card">
-      <div class="vocab-tool-row"><div class="search-field"><Search :size="16" /><input v-model="search" placeholder="搜索单词或释义"></div><div class="vocab-filter-control"><button class="vocab-filter-toggle" type="button" aria-controls="vocabulary-filter-options" :aria-expanded="filtersExpanded" @click="filtersExpanded = !filtersExpanded"><span>筛选：<strong>{{ activeFilterLabel }}</strong> · {{ filterCount(filter) }}</span><ChevronDown :size="16" :class="{ rotated: filtersExpanded }" /></button><div v-if="filtersExpanded" id="vocabulary-filter-options" class="vocab-filter-options" role="group" aria-label="单词本筛选项"><label v-for="item in listFilters" :key="item[0]" class="selection-option" :class="{ active: filter === item[0] }"><input v-model="filter" type="radio" name="vocabulary-filter" :value="item[0]" @change="filtersExpanded = false"><span>{{ item[1] }} · {{ filterCount(item[0]) }}</span></label></div></div></div>
-      <div class="vocab-reinforcement-copy"><strong>额外巩固</strong><span>不改变正式复习计划，可反复练习</span></div>
+      <div class="vocab-tool-row"><div class="search-field"><Search :size="16" /><input v-model="search" placeholder="Search words or meanings"></div><div class="vocab-filter-control"><button class="vocab-filter-toggle" type="button" aria-controls="vocabulary-filter-options" :aria-expanded="filtersExpanded" @click="filtersExpanded = !filtersExpanded"><span>Filter: <strong>{{ activeFilterLabel }}</strong> · {{ filterCount(filter) }}</span><ChevronDown :size="16" :class="{ rotated: filtersExpanded }" /></button><div v-if="filtersExpanded" id="vocabulary-filter-options" class="vocab-filter-options" role="group" aria-label="Vocabulary filters"><label v-for="item in listFilters" :key="item[0]" class="selection-option" :class="{ active: filter === item[0] }"><input v-model="filter" type="radio" name="vocabulary-filter" :value="item[0]" @change="filtersExpanded = false"><span>{{ item[1] }} · {{ filterCount(item[0]) }}</span></label></div></div></div>
+      <div class="vocab-reinforcement-copy"><strong>Extra practice</strong><span>Optional drills that do not change your review schedule</span></div>
       <div class="vocab-reinforcement-actions">
-        <button v-for="size in [5, 10, 20]" :key="size" class="button secondary compact" type="button" @click="startReinforcement(size)">{{ size }} 词</button>
+        <button v-for="size in [5, 10, 20]" :key="size" class="button secondary compact" type="button" @click="startReinforcement(size)">{{ size }} words</button>
       </div>
     </section>
 
@@ -1309,15 +1309,15 @@ function revealStatChip(event: FocusEvent) {
             </section>
           </template>
           <div v-if="!items.length && !listLoaded" class="empty vocab-list-state" role="status" aria-live="polite" :aria-busy="listLoading ? 'true' : 'false'">
-            <template v-if="listLoading">正在读取单词…</template>
-            <template v-else>单词列表读取失败。<button class="button ghost compact" type="button" @click="load()">重试</button></template>
+            <template v-if="listLoading">Loading words…</template>
+            <template v-else>Could not load the word list.<button class="button ghost compact" type="button" @click="load()">Retry</button></template>
           </div>
           <div v-else-if="!items.length" class="empty vocab-list-empty">
             <span class="empty-icon" aria-hidden="true"><BookMarked :size="24" /></span>
-            <strong>{{ hasAnyVocabulary ? '没有符合条件的单词' : '单词本还是空的' }}</strong>
-            <p>{{ hasAnyVocabulary ? '换一个筛选条件或清空搜索再看看。' : '在题库练习中收藏生词，复习过的单词会出现在这里。' }}</p>
-            <RouterLink v-if="!hasAnyVocabulary" class="button compact empty-action" to="/library">去题库练习</RouterLink>
-            <button v-else class="button secondary compact empty-action" type="button" @click="search = ''; filter = 'all'">查看全部单词</button>
+            <strong>{{ hasAnyVocabulary ? 'No words match this filter' : 'Your vocabulary is still empty' }}</strong>
+            <p>{{ hasAnyVocabulary ? 'Try a different filter or clear the search.' : 'Save words while practising, or start a new-word session. Reviewed words appear here.' }}</p>
+            <RouterLink v-if="!hasAnyVocabulary" class="button compact empty-action" to="/library">Open Library</RouterLink>
+            <button v-else class="button secondary compact empty-action" type="button" @click="search = ''; filter = 'all'">Show all words</button>
           </div>
           <div ref="listSentinel" aria-hidden="true"></div>
         </section>

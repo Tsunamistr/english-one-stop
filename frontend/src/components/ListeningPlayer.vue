@@ -229,7 +229,7 @@ defineExpose({ pause })
       <span class="listening-icon" aria-hidden="true"><Headphones :size="28" /></span>
       <div>
         <span class="eyebrow">Listening practice</span>
-        <h1>听力练习</h1>
+        <h1>Listening</h1>
         <p>不显示听力原文，请按照完整音频完成本段题目。</p>
       </div>
     </div>

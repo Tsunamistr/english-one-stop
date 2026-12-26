@@ -55,7 +55,7 @@ function clearDiagnostics() {
 <template>
   <div class="page help-page">
     <div class="page-head">
-      <div><span class="eyebrow">PUBLIC BETA SUPPORT</span><h1>帮助与问题反馈</h1><p class="lead">诊断只保存在本机，只有你主动复制或导出时才会离开本机。</p></div>
+      <div><span class="eyebrow">PUBLIC BETA SUPPORT</span><h1>Help & feedback</h1><p class="lead">Diagnostics stay on this device and only leave it when you choose to copy or export them.</p></div>
       <a class="button" :href="feedbackUrl" target="_blank" rel="noopener noreferrer"><ExternalLink :size="16" />打开问题反馈</a>
     </div>
     <div v-if="error" class="warning" role="alert">{{ error }}</div>

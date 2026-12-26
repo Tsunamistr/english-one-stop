@@ -56,7 +56,7 @@ onMounted(async () => {
 </script>
 <template>
   <div class="page analysis-page">
-    <div class="page-head"><h1>分析记录</h1><div class="analysis-header-actions"><button class="button" :disabled="busy || loading || locked || !unit?.current_count" @click="generate"><RefreshCw :size="16" />{{ busy ? '分析中…' : reports.length ? '重新分析' : '开始分析' }}</button><button class="button secondary" @click="router.push('/wrong')"><ArrowLeft :size="17" />返回错题本</button></div></div>
+    <div class="page-head"><h1>Analysis history</h1><div class="analysis-header-actions"><button class="button" :disabled="busy || loading || locked || !unit?.current_count" @click="generate"><RefreshCw :size="16" />{{ busy ? '分析中…' : reports.length ? '重新分析' : '开始分析' }}</button><button class="button secondary" @click="router.push('/wrong')"><ArrowLeft :size="17" />返回错题本</button></div></div>
     <p v-if="loading" role="status">正在读取本地分析记录…</p>
     <section v-else class="card analysis-record">
       <h2>{{ unit ? unit.year + ' 年 · ' + unit.unit_title : '错题分析' }}</h2>

@@ -26,6 +26,7 @@ import PracticeResultDialog from '../components/PracticeResultDialog.vue'
 import SubjectiveExamPanel from '../components/SubjectiveExamPanel.vue'
 import { useSubjectiveExam } from '../composables/useSubjectiveExam'
 import { formatScore, summarizePaper } from '../services/practiceFormat'
+import { displaySubjectiveTitle } from '../services/displayLabels'
 
 const route = useRoute()
 const router = useRouter()
@@ -162,7 +163,7 @@ const examTabs = computed(() => {
     source: 'subjective' as const,
     id: item.question.id,
     objectiveIndex: -1,
-    title: item.question.title,
+    title: displaySubjectiveTitle(item.question.title),
     submitted: session.value?.status === 'submitted'
       || ['submitted', 'grading', 'graded', 'failed'].includes(String(item.attempt?.status || '')),
   }))
@@ -724,9 +725,9 @@ async function submitCurrentUnit() {
     return
   }
   const confirmed = await confirmDialog({
-    title: '确认提交本篇',
+    title: 'Submit this answer?',
     message: `提交“${activeUnit.value.title}”后会显示本篇对错，且本篇不能继续修改。`,
-    confirmLabel: '确认提交',
+    confirmLabel: 'Submit',
   })
   if (!confirmed) return
   const submittedUnitId = activeUnit.value.id
@@ -763,13 +764,13 @@ async function submitSubjectiveCurrent() {
   const current = activeSubjective.value
   if (current.attempt && current.attempt.status !== 'draft' && current.attempt.status !== 'submitted') return
   if (!String(current.draft || current.attempt?.answer || '').trim()) {
-    focusSubjectiveQuestion(Number(current.question.id), `主观题「${current.question.title}」还未作答，请先写下你的${current.question.kind === 'translation' ? '译文' : '作文'}。`)
+    focusSubjectiveQuestion(Number(current.question.id), `“${current.question.title}” has no answer yet. Write your ${current.question.kind === 'translation' ? 'translation' : 'essay'} first.`)
     return
   }
   const confirmed = await confirmDialog({
-    title: '确认提交本篇',
-    message: `提交“${current.question.title}”后会锁定答案，不能继续修改；AI 参考评分会在整卷交卷后进行。`,
-    confirmLabel: '确认提交',
+    title: 'Submit this answer?',
+    message: `Submitting “${current.question.title}” locks this answer. AI grading runs after the whole paper is submitted.`,
+    confirmLabel: 'Submit',
   })
   if (!confirmed) return
   submissionBusy.value = true
@@ -797,13 +798,13 @@ async function submitCombinedPaper() {
     return !String(answer).trim()
   })
   if (missingSubjective) {
-    focusSubjectiveQuestion(Number(missingSubjective.question.id), `主观题「${missingSubjective.question.title}」还未作答，已为你定位。`)
+    focusSubjectiveQuestion(Number(missingSubjective.question.id), `“${missingSubjective.question.title}” is unanswered — moved you there.`)
     return
   }
   const confirmed = await confirmDialog({
-    title: '确认提交整卷',
-    message: '提交整卷后客观题立即判分，主观题交给 AI 参考评分，且所有题目不能继续修改。',
-    confirmLabel: '确认交卷',
+    title: 'Submit the whole paper?',
+    message: 'Objective questions are scored immediately, writing questions go to AI reference grading, and no answers can be changed afterwards.',
+    confirmLabel: 'Submit paper',
   })
   if (!confirmed) return
   const wasRunning = timerState.value?.mode === 'running'
@@ -817,7 +818,7 @@ async function submitCombinedPaper() {
   } catch (e: any) {
     const detail = e?.detail
     if (detail?.code === 'incomplete_submission' && detail.source === 'subjective') {
-      focusSubjectiveQuestion(Number(detail.question_id), `${detail.message || '有主观题未作答'}，已为你定位。`)
+      focusSubjectiveQuestion(Number(detail.question_id), `${detail.message || 'Some writing questions are unanswered'} — moved you there.`)
       return
     }
     if (await handleIncompleteSubmission(e)) return
@@ -837,11 +838,11 @@ async function submitSession() {
     await focusUnanswered(missing.unitIndex, missing.question)
     return
   }
-  const label = session.value.mode === 'paper' ? '整年试卷' : '本次练习'
+  const label = session.value.mode === 'paper' ? 'this paper' : 'this practice'
   const confirmed = await confirmDialog({
-    title: session.value.mode === 'paper' ? '确认提交整卷' : '确认提交练习',
-    message: `提交${label}后才会显示对错，且不能继续修改。`,
-    confirmLabel: '确认提交',
+    title: session.value.mode === 'paper' ? 'Submit the whole paper?' : 'Submit this practice?',
+    message: `Answers and scores appear after you submit ${label}. You cannot change answers afterwards.`,
+    confirmLabel: 'Submit',
   })
   if (!confirmed) return
   const wasRunning = timerState.value?.mode === 'running'
@@ -971,8 +972,8 @@ async function addSelectedVocabulary() {
       rememberVocabulary(result.entry_id, activeUnit.value.id)
     }
     vocabularyToast.value = result.is_frequent
-      ? `已记录第 ${result.encounter_count} 次，已标记为 🌟 高频词`
-      : '已加入单词本，退出答题界面后统一翻译'
+      ? `Encounter ${result.encounter_count} saved — marked as a high-frequency word`
+      : 'Added to vocabulary. Meanings are fetched after you leave practice.'
     window.setTimeout(() => { vocabularyToast.value = '' }, 2600)
     window.getSelection()?.removeAllRanges()
   } catch (e) {
@@ -991,7 +992,7 @@ async function copySelectedTerm() {
   <div v-else class="practice-page" @click="vocabMenu.visible=false">
     <header class="practice-top">
       <div style="display:flex;align-items:center;gap:18px">
-        <button class="button ghost" @click="router.push('/library')"><ArrowLeft :size="18" />退出</button>
+        <button class="button ghost" @click="router.push('/library')"><ArrowLeft :size="18" />Exit</button>
         <div class="unit-tabs" v-if="session">
           <button v-for="(tab, i) in examTabs" :key="tab.key" class="unit-tab" :class="{active:i===activeExamIndex,submitted:tab.submitted}" @click="selectExamTab(tab)">
             {{ tab.title }}<CheckCircle2 v-if="tab.submitted" :size="13" />
@@ -999,32 +1000,32 @@ async function copySelectedTerm() {
         </div>
       </div>
       <div v-if="session" class="practice-status">
-        <span v-if="saving || subjectiveSavingAny"><Save :size="15" />正在保存</span><span v-else-if="activeSubjective">主观题 · {{ activeSubjective.question.kind_label }}</span><span v-else>已完成 {{ progress.answered }}/{{ progress.total }}</span>
+        <span v-if="saving || subjectiveSavingAny"><Save :size="15" />Saving</span><span v-else-if="activeSubjective">Writing · {{ activeSubjective.question.kind_label }}</span><span v-else>Completed {{ progress.answered }}/{{ progress.total }}</span>
         <div v-if="timerEnabled" class="practice-timer" :class="{ paused: timerState?.mode === 'paused', finished: timerState?.mode === 'finished' }" aria-live="polite">
           <Clock3 :size="16" />
-          <span v-if="timerState?.mode === 'finished'" class="timer-label">本次用时</span>
+          <span v-if="timerState?.mode === 'finished'" class="timer-label">Time</span>
           <strong>{{ timerText }}</strong>
           <button v-if="timerState?.mode === 'running' && session.status === 'active'" type="button" @click="pauseTimer">
-            <Coffee :size="15" />休息一下
+            <Coffee :size="15" />Take a break
           </button>
           <button v-else-if="timerState?.mode === 'paused' && session.status === 'active'" type="button" @click="resumeTimer">
-            <Play :size="14" />继续练习
+            <Play :size="14" />Continue
           </button>
         </div>
         <button
           v-if="session.status==='submitted'"
           class="result-banner"
           type="button"
-          aria-label="查看整卷成绩"
+          aria-label="View paper score"
           @click="showSessionResult"
         >
-          <Award :size="16" />整卷 {{ formatScore(paperSummary.totalScore) }} / {{ formatScore(paperSummary.totalMax) }}<template v-if="paperSummary.subjective.pending"> · 主观题评分中</template><template v-else-if="paperSummary.subjective.failed"> · 部分主观题待重评</template>
+          <Award :size="16" />Paper {{ formatScore(paperSummary.totalScore) }} / {{ formatScore(paperSummary.totalMax) }}<template v-if="paperSummary.subjective.pending"> · grading writing</template><template v-else-if="paperSummary.subjective.failed"> · 部分主观题待重评</template>
         </button>
       </div>
     </header>
     <div v-if="error" class="warning" style="margin:15px">{{ error }}</div>
-    <div v-if="subjectiveLoadError" class="warning" style="margin:15px">主观题状态读取失败：{{ subjectiveLoadError }}</div>
-    <div v-if="subjectiveSaveError" class="warning" style="margin:15px" role="alert">主观题草稿暂未保存：{{ subjectiveSaveError }}</div>
+    <div v-if="subjectiveLoadError" class="warning" style="margin:15px">Could not load writing status: {{ subjectiveLoadError }}</div>
+    <div v-if="subjectiveSaveError" class="warning" style="margin:15px" role="alert">Writing draft not saved yet: {{ subjectiveSaveError }}</div>
     <div v-if="contentChoiceNotice" class="transfer-notice" role="status">{{ contentChoiceNotice }}</div>
     <div v-if="timerSaveError" class="warning" style="margin:0 15px 12px" role="alert">{{ timerSaveError }}</div>
     <div v-else-if="timerNotice" class="timer-notice" role="status">{{ timerNotice }}</div>
@@ -1049,7 +1050,7 @@ async function copySelectedTerm() {
         <template v-else>
         <h1 v-if="!isPartB">{{ activeUnit.unit_type === 'cloze' ? 'Use of English' : activeUnit.title }}</h1>
         <p v-if="activeUnit.shared_data?.directions" class="lead" style="margin-bottom:24px">{{ activeUnit.shared_data.directions }}</p>
-        <div v-if="isOrdering" class="ordering-reference-sheet" aria-label="候选段落 A 到 G">
+        <div v-if="isOrdering" class="ordering-reference-sheet" aria-label="Candidate paragraphs A to G">
           <article v-for="option in candidateOptions" :key="option.stable_key" class="ordering-paragraph" data-vocab-text @contextmenu="openVocabularyMenu">
             <strong class="ordering-paragraph-label">{{ option.label }}.</strong>
             <div class="ordering-paragraph-content">
@@ -1068,7 +1069,7 @@ async function copySelectedTerm() {
           />
           <template v-else v-for="(segment, index) in passageSegments" :key="`${segment.type}-${index}`">
             <button v-if="segment.type === 'blank' && isWordBank" type="button" class="passage-blank word-bank-passage-blank" :class="{ selected: wordBankAnswerForBlank(segment.number) }" :disabled="activeUnitSubmitted" :aria-label="`第 ${segment.number} 空，${wordBankAnswerForBlank(segment.number) || '尚未选择词语'}`" @click="focusWordBankQuestion(segment.number)">
-              <span class="word-bank-blank-number">{{ segment.number }}</span><span class="word-bank-blank-answer">{{ wordBankAnswerForBlank(segment.number) || '选择词语' }}</span>
+              <span class="word-bank-blank-number">{{ segment.number }}</span><span class="word-bank-blank-answer">{{ wordBankAnswerForBlank(segment.number) || 'Choose word' }}</span>
             </button>
             <PassageBlank v-else-if="segment.type === 'blank'" :number="segment.number" />
             <template v-else>{{ segment.text }}</template>
@@ -1078,13 +1079,13 @@ async function copySelectedTerm() {
       </section>
       <section class="question-pane">
         <div v-if="isOrdering" class="ordering-board">
-          <div class="ordering-section-heading"><span>选择答案</span><small>{{ activeUnit.questions.filter((question: any) => question.user_answer).length }} / {{ activeUnit.questions.length }} 已完成</small></div>
+          <div class="ordering-section-heading"><span>Choose answers</span><small>{{ activeUnit.questions.filter((question: any) => question.user_answer).length }} / {{ activeUnit.questions.length }} done</small></div>
           <div
             v-if="orderingFixedSlots.length"
             class="ordering-fixed-slots"
-            aria-label="原题固定段落位置"
+            aria-label="Fixed paragraph positions"
           >
-            <span class="ordering-fixed-caption">原题固定位置</span>
+            <span class="ordering-fixed-caption">Fixed positions</span>
             <div class="ordering-fixed-chain">
               <template v-for="(slot, index) in orderingFixedSlots" :key="`${slot.type}-${slot.number ?? slot.label}-${index}`">
                 <strong v-if="slot.type === 'question'" class="ordering-fixed-question">{{ slot.number }}</strong>
@@ -1096,7 +1097,7 @@ async function copySelectedTerm() {
           <div class="ordering-answer-list">
             <div v-for="question in activeUnit.questions" :key="question.id" class="ordering-answer-row" :class="{'unanswered-focus': highlightedQuestionId === question.id}" :data-question-id="question.id">
               <strong>{{ question.number }}.</strong>
-              <div class="ordering-choice-row" role="group" :aria-label="`${question.number}题段落选择`">
+              <div class="ordering-choice-row" role="group" :aria-label="`Paragraph choice for question ${question.number}`">
                 <button
                   v-for="option in candidateOptions"
                   :key="option.stable_key"
@@ -1107,7 +1108,7 @@ async function copySelectedTerm() {
                   @click="selectOrdering(question, option.stable_key)"
                 >{{ option.label }}</button>
               </div>
-              <span v-if="activeUnitSubmitted" class="order-result" :class="{correct: question.is_correct}">{{ question.is_correct ? '正确' : '回答错误' }}</span>
+              <span v-if="activeUnitSubmitted" class="order-result" :class="{correct: question.is_correct}">{{ question.is_correct ? 'Correct' : 'Incorrect' }}</span>
             </div>
           </div>
         </div>
@@ -1123,7 +1124,7 @@ async function copySelectedTerm() {
               <button v-for="option in question.options" :key="option.stable_key" class="match-chip" :class="resultClass(question, option)" :disabled="activeUnitSubmitted" @click="select(question, option.stable_key)">{{ option.label }}</button>
             </div>
             <div v-if="activeUnitSubmitted" class="match-result" :style="{color:question.is_correct?'var(--success)':'var(--danger)'}">
-              {{ question.is_correct ? '回答正确' : '回答错误' }}
+              {{ question.is_correct ? 'Correct' : 'Incorrect' }}
             </div>
           </div>
         </div>
@@ -1135,7 +1136,7 @@ async function copySelectedTerm() {
               class="word-bank-chip"
               :class="{ used: word.used }"
               :disabled="activeUnitSubmitted || word.used"
-              :aria-label="`将 ${word.content} 填入当前空位`"
+              :aria-label="`Place ${word.content} in the blank`"
               @click="selectWordForCurrentBlank(word.stableKey)"
             >{{ word.label }}. {{ word.content }}</button>
           </div>
@@ -1152,12 +1153,12 @@ async function copySelectedTerm() {
               >{{ option.label }}</button>
             </div>
             <div v-if="activeUnitSubmitted" class="match-result" :style="{color:question.is_correct?'var(--success)':'var(--danger)'}">
-              {{ question.is_correct ? '回答正确' : '回答错误' }}
+              {{ question.is_correct ? 'Correct' : 'Incorrect' }}
             </div>
           </div>
         </div>
         <div v-else-if="isParagraphMatching" class="matching-board">
-          <div class="paragraph-candidate-bank" aria-label="候选段落 A 到 J"><div class="candidate-bank-heading"><strong>候选段落</strong><span>先阅读段落，再为每道题选择对应字母</span></div><article v-for="option in candidateOptions" :key="option.stable_key" class="candidate-reference paragraph-candidate-reference" data-vocab-text @contextmenu="openVocabularyMenu"><span class="option-letter">{{ option.label }}</span><ContentBlocks v-if="option.content_blocks?.length" :blocks="option.content_blocks" :package-id="activeContentPackage.packageId" :content-version="activeContentPackage.contentVersion" /><p v-else>{{ option.content }}</p></article></div>
+          <div class="paragraph-candidate-bank" aria-label="Candidate paragraphs A to J"><div class="candidate-bank-heading"><strong>Candidate paragraphs</strong><span>Read each paragraph, then match its letter to a question</span></div><article v-for="option in candidateOptions" :key="option.stable_key" class="candidate-reference paragraph-candidate-reference" data-vocab-text @contextmenu="openVocabularyMenu"><span class="option-letter">{{ option.label }}</span><ContentBlocks v-if="option.content_blocks?.length" :blocks="option.content_blocks" :package-id="activeContentPackage.packageId" :content-version="activeContentPackage.contentVersion" /><p v-else>{{ option.content }}</p></article></div>
           <div v-for="question in activeUnit.questions" :key="question.id" class="question-card compact-match" :class="{'unanswered-focus':highlightedQuestionId===question.id}" data-vocab-text :data-question-id="question.id" @contextmenu="openVocabularyMenu">
             <div class="question-title"><strong>{{ question.number }}.</strong> <ContentBlocks v-if="question.stem_blocks?.length" :blocks="question.stem_blocks" :package-id="activeContentPackage.packageId" :content-version="activeContentPackage.contentVersion" /><template v-else>{{ question.stem }}</template></div>
             <div class="match-buttons">
@@ -1171,12 +1172,12 @@ async function copySelectedTerm() {
               >{{ option.label }}</button>
             </div>
             <div v-if="activeUnitSubmitted" class="match-result" :style="{color:question.is_correct?'var(--success)':'var(--danger)'}">
-              {{ question.is_correct ? '回答正确' : '回答错误' }}
+              {{ question.is_correct ? 'Correct' : 'Incorrect' }}
             </div>
           </div>
         </div>
         <div v-else v-for="question in activeUnit.questions" :key="question.id" class="question-card" :class="{'unanswered-focus':highlightedQuestionId===question.id,'listening-current':isListening && currentListeningQuestionId===question.id}" :aria-current="isListening && currentListeningQuestionId===question.id ? 'true' : undefined" data-vocab-text :data-question-id="question.id" @click="isListening && focusListeningQuestion(question.id, false)" @focusin="isListening && focusListeningQuestion(question.id, false)" @contextmenu="openVocabularyMenu">
-          <div v-if="isListening && currentListeningQuestionId===question.id" class="listening-current-label">当前听力题</div>
+          <div v-if="isListening && currentListeningQuestionId===question.id" class="listening-current-label">Current listening question</div>
           <div class="question-title"><strong>{{ question.number }}.</strong> <ContentBlocks v-if="question.stem_blocks?.length" :blocks="question.stem_blocks" :package-id="activeContentPackage.packageId" :content-version="activeContentPackage.contentVersion" /><template v-else>{{ question.stem }}</template></div>
           <button
             v-for="option in question.options"
@@ -1191,31 +1192,31 @@ async function copySelectedTerm() {
             <span class="option-content" data-vocab-text><ContentBlocks v-if="option.content_blocks?.length" :blocks="option.content_blocks" :package-id="activeContentPackage.packageId" :content-version="activeContentPackage.contentVersion" /><template v-else>{{ option.content }}</template></span>
           </button>
           <div v-if="activeUnitSubmitted" style="margin-top:10px;font-size:0.8125rem" :style="{color:question.is_correct?'var(--success)':'var(--danger)'}">
-            <CheckCircle2 :size="15" style="vertical-align:-2px" /> {{ question.is_correct ? '回答正确' : '回答错误' }}
+            <CheckCircle2 :size="15" style="vertical-align:-2px" /> {{ question.is_correct ? 'Correct' : 'Incorrect' }}
           </div>
         </div>
       </section>
       <footer class="practice-footer" :class="{'listening-footer':isListening}">
         <div class="practice-footer-summary">
-          <span>{{ activeUnitIndex + 1 }} / {{ session.units.length }} 篇</span>
+          <span>{{ activeUnitIndex + 1 }} / {{ session.units.length }} units</span>
           <button
             v-if="activeUnit.submission?.submitted"
             class="unit-result-link"
             type="button"
             @click="showUnitResult(activeUnit.id)"
           >
-            本篇 {{ formatScore(activeUnit.submission.score) }} / {{ formatScore(activeUnit.submission.max_score) }}
-            · 错 {{ activeUnit.submission.wrong_count ?? 0 }} 题
+            Section {{ formatScore(activeUnit.submission.score) }} / {{ formatScore(activeUnit.submission.max_score) }}
+            · {{ activeUnit.submission.wrong_count ?? 0 }} wrong
             <ChevronRight :size="15" />
           </button>
         </div>
         <div v-if="session.status==='active'" class="practice-submit-actions">
           <button v-if="session.mode==='paper' && !activeUnit.submission?.submitted" class="button secondary" @click="submitCurrentUnit">
-            <CheckCircle2 :size="16" />提交本篇
+            <CheckCircle2 :size="16" />Submit section
           </button>
-          <button class="button" @click="submitSession"><Send :size="16" />{{ session.mode === 'paper' ? '整卷交卷' : '提交练习' }}</button>
+          <button class="button" @click="submitSession"><Send :size="16" />{{ session.mode === 'paper' ? 'Submit paper' : 'Submit practice' }}</button>
         </div>
-        <button v-else class="button secondary" @click="router.push('/wrong')">查看错题</button>
+        <button v-else class="button secondary" @click="router.push('/wrong')">Review mistakes</button>
       </footer>
     </div>
     <div v-else-if="session && activeSubjective" class="practice-layout subjective-layout">
@@ -1227,27 +1228,27 @@ async function copySelectedTerm() {
       />
       <footer class="practice-footer subjective-footer">
         <div class="practice-footer-summary">
-          <span>{{ examPosition }} / {{ examTabs.length }} 部分</span>
-          <span v-if="activeSubjective.attempt?.status === 'graded'">AI 参考分 {{ formatScore(activeSubjective.attempt.score) }} / {{ formatScore(activeSubjective.attempt.max_score) }}</span>
-          <span v-else-if="activeSubjective.attempt?.status === 'submitted'">本题已提交</span>
-          <span v-else-if="activeSubjective.attempt?.status === 'grading'">AI 评分中…</span>
-          <span v-else-if="activeSubjective.attempt?.status === 'failed'">评分失败</span>
+          <span>{{ examPosition }} / {{ examTabs.length }} parts</span>
+          <span v-if="activeSubjective.attempt?.status === 'graded'">AI reference {{ formatScore(activeSubjective.attempt.score) }} / {{ formatScore(activeSubjective.attempt.max_score) }}</span>
+          <span v-else-if="activeSubjective.attempt?.status === 'submitted'">Answer submitted</span>
+          <span v-else-if="activeSubjective.attempt?.status === 'grading'">AI grading…</span>
+          <span v-else-if="activeSubjective.attempt?.status === 'failed'">Grading failed</span>
         </div>
         <div v-if="session.status==='active'" class="practice-submit-actions">
           <button v-if="session.mode==='paper' && activeSubjective.attempt?.status !== 'submitted'" class="button secondary" type="button" :disabled="submissionBusy" @click="submitSubjectiveCurrent">
-            <CheckCircle2 :size="16" />提交本篇
+            <CheckCircle2 :size="16" />Submit section
           </button>
           <button class="button" type="button" :disabled="submissionBusy" @click="submitSession">
-            <Send :size="16" />{{ session.mode === 'paper' ? '整卷交卷' : '提交练习' }}
+            <Send :size="16" />{{ session.mode === 'paper' ? 'Submit paper' : 'Submit practice' }}
           </button>
         </div>
-        <button v-else class="button secondary" type="button" @click="showSessionResult">查看整卷成绩</button>
+        <button v-else class="button secondary" type="button" @click="showSessionResult">View paper score</button>
       </footer>
     </div>
-    <div v-else class="loading">正在展开试卷…</div>
+    <div v-else class="loading">Loading paper…</div>
     <div v-if="vocabMenu.visible" class="vocab-context-menu" :style="{left:`${vocabMenu.x}px`,top:`${vocabMenu.y}px`}" @click.stop>
-      <button @click="addSelectedVocabulary">加入单词本</button>
-      <button @click="copySelectedTerm">复制所选内容</button>
+      <button @click="addSelectedVocabulary">Add to vocabulary</button>
+      <button @click="copySelectedTerm">Copy selection</button>
     </div>
     <div v-if="vocabularyToast" class="toast vocabulary-toast">{{ vocabularyToast }}</div>
     <PracticeResultDialog
@@ -1266,27 +1267,27 @@ async function copySelectedTerm() {
       <div class="timer-dialog card">
         <span class="timer-dialog-icon"><Clock3 :size="30" /></span>
         <span class="eyebrow">FOCUS TIMER</span>
-        <h2 id="timer-choice-title">这次练习要计时吗？</h2>
-        <p class="lead">计时能帮助你了解自己的答题节奏。中途可以点击“休息一下”，暂停期间不会计入用时。</p>
+        <h2 id="timer-choice-title">Time this practice?</h2>
+        <p class="lead">A timer helps you understand your pace. You can take a break at any point — break time is not counted.</p>
         <div class="timer-dialog-actions">
           <button class="button" type="button" @click="startTimedPractice">
-            <Clock3 :size="17" />开始计时
+            <Clock3 :size="17" />Start timer
           </button>
-          <button class="button secondary" type="button" @click="startWithoutTimer">暂不计时</button>
+          <button class="button secondary" type="button" @click="startWithoutTimer">No timer</button>
         </div>
-        <small>本次选择只对当前练习生效。</small>
+        <small>This choice only applies to the current practice.</small>
       </div>
     </section>
     <section v-if="timerState?.mode === 'paused' && timerState?.pauseReason === 'manual' && session?.status === 'active'" class="timer-overlay timer-pause-overlay" role="dialog" aria-modal="true" aria-labelledby="timer-pause-title">
       <div class="timer-dialog pause-dialog card">
         <span class="timer-dialog-icon rest"><Coffee :size="30" /></span>
         <span class="eyebrow">TAKE A BREATH</span>
-        <h2 id="timer-pause-title">计时已暂停</h2>
+        <h2 id="timer-pause-title">Timer paused</h2>
         <div class="paused-time">{{ timerText }}</div>
-        <p class="lead">活动一下肩颈、喝口水。准备好后再继续，休息时间不会计入练习用时。</p>
+        <p class="lead">Stretch, grab some water, and continue when you are ready. Break time is not counted.</p>
         <div class="timer-dialog-actions">
-          <button class="button" type="button" @click="resumeTimer"><Play :size="17" />继续练习</button>
-          <button class="button secondary" type="button" @click="router.push('/library')">退出练习</button>
+          <button class="button" type="button" @click="resumeTimer"><Play :size="17" />Continue</button>
+          <button class="button secondary" type="button" @click="router.push('/library')">Exit practice</button>
         </div>
       </div>
     </section>

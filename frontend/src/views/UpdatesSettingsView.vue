@@ -108,7 +108,7 @@ onMounted(loadStatus)
   <div class="page updates-page">
     <div class="page-head">
       <div>
-        <h1>更新与远程题库</h1>
+        <h1>Updates & remote banks</h1>
       </div>
       <div class="update-head-actions">
         <span v-if="status" class="pill">当前 {{ status.currentVersion }}（{{ status.currentVersionCode }}）</span>

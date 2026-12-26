@@ -5,6 +5,7 @@ import { del, get, post, put } from '../api'
 import { confirmDialog } from '../platform/dialogs'
 import OptionSheet from '../components/OptionSheet.vue'
 import { formatScore } from '../services/practiceFormat'
+import { displayKindLabel, displayPaperTitle, displaySubject, displaySubjectiveTitle } from '../services/displayLabels'
 
 type QuestionItem = Record<string, any>
 
@@ -16,34 +17,34 @@ const notice = ref('')
 const filter = ref<'all' | 'translation' | 'writing'>('all')
 
 const tabs = computed(() => [
-  { key: 'all' as const, label: '全部', count: questions.value.length },
-  { key: 'translation' as const, label: '翻译', count: questions.value.filter(q => q.kind === 'translation').length },
-  { key: 'writing' as const, label: '作文', count: questions.value.filter(q => q.kind === 'writing').length },
+  { key: 'all' as const, label: 'All', count: questions.value.length },
+  { key: 'translation' as const, label: 'Translation', count: questions.value.filter(q => q.kind === 'translation').length },
+  { key: 'writing' as const, label: 'Writing', count: questions.value.filter(q => q.kind === 'writing').length },
 ])
 const filteredQuestions = computed(() =>
   filter.value === 'all' ? questions.value : questions.value.filter(q => q.kind === filter.value),
 )
 
 const paperOptions = computed(() => [
-  { value: 0, label: '暂不绑定试卷' },
+  { value: 0, label: 'Leave unbound' },
   ...papers.value.map(paper => ({
     value: paper.id,
-    label: `${paper.title} · 含主观题 ${paper.subjective_count} 题`,
+    label: `${displayPaperTitle(paper.title)} · ${paper.subjective_count} writing`,
   })),
 ])
 
 function wordsLabel(item: QuestionItem) {
   if (item.min_words == null && item.max_words == null) return ''
-  if (item.min_words != null && item.max_words != null) return `${item.min_words}–${item.max_words} 词`
-  return item.min_words != null ? `不少于 ${item.min_words} 词` : `不超过 ${item.max_words} 词`
+  if (item.min_words != null && item.max_words != null) return `${item.min_words}–${item.max_words} words`
+  return item.min_words != null ? `At least ${item.min_words} words` : `At most ${item.max_words} words`
 }
 
 function statusText(status?: string) {
-  if (status === 'grading') return 'AI 评分中'
-  if (status === 'failed') return '评分失败'
-  if (status === 'submitted') return '已提交，待整卷交卷'
-  if (status === 'draft') return '作答中'
-  return '已评分'
+  if (status === 'grading') return 'AI grading'
+  if (status === 'failed') return 'Grading failed'
+  if (status === 'submitted') return 'Submitted, waiting for the paper'
+  if (status === 'draft') return 'In progress'
+  return 'Graded'
 }
 
 async function load() {
@@ -249,12 +250,12 @@ onMounted(load)
   <div class="page subjective-page">
     <header class="page-head">
       <div>
-        <h1>主观题</h1>
-        <p class="lead subjective-lead">维护作文与翻译题目的参考答案和评分标准，并绑定到对应试卷。整卷格式包（含客观题 + 主观题）请到「导入题库 → 整卷导入」一次导入。</p>
+        <h1>Writing</h1>
+        <p class="lead subjective-lead">Maintain reference answers and rubrics for writing and translation questions, and bind them to papers. Import whole-paper packages from Import → Whole paper.</p>
       </div>
       <div class="subjective-head-actions">
-        <RouterLink class="button secondary" to="/imports"><Upload :size="17" />整卷导入</RouterLink>
-        <button class="button" type="button" @click="startCreate"><Plus :size="17" />新增题目</button>
+        <RouterLink class="button secondary" to="/imports"><Upload :size="17" />Import paper</RouterLink>
+        <button class="button" type="button" @click="startCreate"><Plus :size="17" />New question</button>
       </div>
     </header>
 
@@ -262,7 +263,7 @@ onMounted(load)
     <div v-if="notice" class="card subjective-notice" role="status">{{ notice }}</div>
 
     <div class="subjective-filter-row">
-      <div class="subjective-tabs" role="group" aria-label="主观题题型筛选">
+      <div class="subjective-tabs" role="group" aria-label="Filter by question type">
         <button
           v-for="tab in tabs"
           :key="tab.key"
@@ -273,18 +274,18 @@ onMounted(load)
           @click="filter = tab.key"
         >{{ tab.label }} <strong>{{ tab.count }}</strong></button>
       </div>
-      <span class="subjective-filter-hint">未绑定试卷的主观题不会出现在整卷练习中</span>
+      <span class="subjective-filter-hint">Unbound questions do not appear in whole-paper practice</span>
     </div>
 
-    <div v-if="loading" class="card empty">正在读取主观题…</div>
+    <div v-if="loading" class="card empty">Loading writing questions…</div>
 
     <div v-else-if="!filteredQuestions.length" class="card empty subjective-empty">
       <span class="empty-icon" aria-hidden="true"><PenLine :size="24" /></span>
-      <strong>{{ questions.length ? '当前筛选下没有主观题' : '还没有主观题' }}</strong>
-      <p>可以手动新增一道作文或翻译题，或者到「导入题库 → 整卷导入」上传整卷格式包（客观题 + 主观题一次导入），也可以上传只含主观题的补全包。</p>
+      <strong>{{ questions.length ? 'No questions match this filter' : 'No writing questions yet' }}</strong>
+      <p>Add an essay or translation question manually, or import a whole-paper package (objective + writing in one go), or a writing-only supplement package.</p>
       <div class="subjective-empty-actions">
-        <button class="button compact" type="button" @click="startCreate"><Plus :size="16" />新增题目</button>
-        <RouterLink class="button secondary compact" to="/imports"><Upload :size="16" />整卷导入</RouterLink>
+        <button class="button compact" type="button" @click="startCreate"><Plus :size="16" />New question</button>
+        <RouterLink class="button secondary compact" to="/imports"><Upload :size="16" />Import paper</RouterLink>
       </div>
     </div>
 
@@ -296,27 +297,27 @@ onMounted(load)
         :class="{ 'is-unbound': !item.paper_id }"
       >
         <div class="subjective-card-top">
-          <span class="subjective-kind" :class="item.kind">{{ item.kind_label }}</span>
-          <span class="subjective-binding" :class="{ missing: !item.paper_id }">{{ item.paper_title || '未绑定试卷' }}</span>
-          <span v-if="item.year" class="muted">{{ item.year }}<template v-if="item.subject"> · {{ item.subject }}</template></span>
+          <span class="subjective-kind" :class="item.kind">{{ displayKindLabel(item.kind_label, item.kind) }}</span>
+          <span class="subjective-binding" :class="{ missing: !item.paper_id }">{{ item.paper_title ? displayPaperTitle(item.paper_title) : 'Unbound' }}</span>
+          <span v-if="item.year" class="muted">{{ item.year }}<template v-if="item.subject"> · {{ displaySubject(item.subject) }}</template></span>
         </div>
-        <h2>{{ item.title }}</h2>
-        <p class="subjective-card-prompt">{{ item.prompt ? item.prompt.slice(0, 150) + (item.prompt.length > 150 ? '…' : '') : '（未填写题干材料）' }}</p>
+        <h2>{{ displaySubjectiveTitle(item.title) }}</h2>
+        <p class="subjective-card-prompt">{{ item.prompt ? item.prompt.slice(0, 150) + (item.prompt.length > 150 ? '…' : '') : '(No prompt text)' }}</p>
         <div class="subjective-card-meta">
-          <span>满分 {{ formatScore(item.max_score) }}</span>
+          <span>{{ formatScore(item.max_score) }} pts</span>
           <span v-if="wordsLabel(item)">{{ wordsLabel(item) }}</span>
-          <span v-if="item.has_image">含配图</span>
-          <span :class="{ 'is-missing': !item.has_reference }">参考答案{{ item.has_reference ? '已填写' : '缺失' }}</span>
-          <span :class="{ 'is-missing': !item.has_rubric }">评分标准{{ item.has_rubric ? '已填写' : '缺失' }}</span>
+          <span v-if="item.has_image">Image</span>
+          <span :class="{ 'is-missing': !item.has_reference }">Reference {{ item.has_reference ? 'ready' : 'missing' }}</span>
+          <span :class="{ 'is-missing': !item.has_rubric }">Rubric {{ item.has_rubric ? 'ready' : 'missing' }}</span>
           <span v-if="item.attempt_count">
-            作答 {{ item.attempt_count }} 次
-            <template v-if="item.latest_attempt?.status === 'graded'"> · 最近 {{ formatScore(item.latest_attempt.score) }}/{{ formatScore(item.latest_attempt.max_score) }}</template>
+            {{ item.attempt_count }} attempts
+            <template v-if="item.latest_attempt?.status === 'graded'"> · latest {{ formatScore(item.latest_attempt.score) }}/{{ formatScore(item.latest_attempt.max_score) }}</template>
             <template v-else> · {{ statusText(item.latest_attempt?.status) }}</template>
           </span>
         </div>
         <div class="subjective-card-actions">
-          <button class="button secondary compact" type="button" @click="editQuestion(item)"><Pencil :size="15" />编辑 / 绑定试卷</button>
-          <button class="button ghost compact danger-text" type="button" @click="removeQuestion(item)"><Trash2 :size="15" />删除</button>
+          <button class="button secondary compact" type="button" @click="editQuestion(item)"><Pencil :size="15" />Edit / bind paper</button>
+          <button class="button ghost compact danger-text" type="button" @click="removeQuestion(item)"><Trash2 :size="15" />Delete</button>
         </div>
       </article>
     </div>
@@ -332,7 +333,7 @@ onMounted(load)
       <div class="app-dialog subjective-dialog">
         <header class="app-dialog-head subjective-dialog-head">
           <span class="app-dialog-icon"><PenLine :size="22" /></span>
-          <div><h2 id="subjective-form-title">{{ editingId ? '编辑主观题' : '新增主观题' }}</h2></div>
+          <div><h2 id="subjective-form-title">{{ editingId ? 'Edit question' : 'New question' }}</h2></div>
           <button class="subjective-dialog-close" type="button" aria-label="关闭" @click="closeForm"><X :size="19" /></button>
         </header>
         <div class="app-dialog-body subjective-form">

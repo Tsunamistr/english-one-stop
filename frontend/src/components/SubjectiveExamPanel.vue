@@ -3,6 +3,7 @@ import { Clock3, Image as ImageIcon, Lock, Send } from 'lucide-vue-next'
 import { computed } from 'vue'
 import type { SubjectiveExamItem } from '../composables/useSubjectiveExam'
 import { formatScore } from '../services/practiceFormat'
+import { displaySubjectiveTitle, displaySubject } from '../services/displayLabels'
 
 const props = defineProps<{
   item: SubjectiveExamItem
@@ -17,17 +18,17 @@ const emit = defineEmits<{
 const question = computed(() => props.item.question)
 const attempt = computed(() => props.item.attempt)
 const kind = computed(() => question.value.kind === 'translation' ? 'translation' : 'writing')
-const kindLabel = computed(() => kind.value === 'translation' ? '翻译' : '作文')
+const kindLabel = computed(() => kind.value === 'translation' ? 'Translation' : 'Writing')
 const locked = computed(() => props.sessionStatus !== 'active'
   || Boolean(attempt.value && attempt.value.status && attempt.value.status !== 'draft'))
 const wordCount = computed(() => countWords(kind.value, props.item.draft || ''))
-const unitName = computed(() => kind.value === 'writing' ? '词' : '字')
+const unitName = computed(() => kind.value === 'writing' ? 'words' : 'characters')
 const wordHint = computed(() => {
   const min = question.value.min_words
   const max = question.value.max_words
-  if (min != null && max != null) return `建议 ${min}–${max} 词`
-  if (min != null) return `不少于 ${min} 词`
-  if (max != null) return `不超过 ${max} 词`
+  if (min != null && max != null) return `Recommended ${min}–${max} words`
+  if (min != null) return `At least ${min} words`
+  if (max != null) return `At most ${max} words`
   return ''
 })
 const outOfRange = computed(() => {
@@ -40,16 +41,16 @@ const outOfRange = computed(() => {
   return false
 })
 const saveText = computed(() => {
-  if (props.item.saving) return '保存中…'
+  if (props.item.saving) return 'Saving…'
   if (props.sessionStatus !== 'active') {
-    if (attempt.value?.status === 'graded') return `AI 参考评分 ${formatScore(attempt.value.score)} / ${formatScore(attempt.value.max_score)}`
-    if (attempt.value?.status === 'grading') return 'AI 正在评分…'
-    if (attempt.value?.status === 'failed') return 'AI 评分未完成'
-    return '本题已提交'
+    if (attempt.value?.status === 'graded') return `AI reference ${formatScore(attempt.value.score)} / ${formatScore(attempt.value.max_score)}`
+    if (attempt.value?.status === 'grading') return 'AI is grading…'
+    if (attempt.value?.status === 'failed') return 'AI grading incomplete'
+    return 'Answer submitted'
   }
-  if (attempt.value?.status === 'submitted') return '本题已提交并锁定，整卷交卷后由 AI 评分'
-  if (attempt.value?.answer && !props.item.saving) return '草稿已自动保存'
-  return '作答会自动保存'
+  if (attempt.value?.status === 'submitted') return 'Submitted and locked. AI grades it after the paper is submitted.'
+  if (attempt.value?.answer && !props.item.saving) return 'Draft saved automatically'
+  return 'Answers save automatically'
 })
 
 function countWords(itemKind: string, text: string) {
@@ -65,34 +66,34 @@ function onInput(event: Event) {
 </script>
 
 <template>
-  <section class="passage-pane subjective-question-pane" aria-label="主观题题目">
-    <span class="eyebrow">主观题 · {{ kindLabel }}<template v-if="question.year"> · {{ question.year }}<template v-if="question.subject"> {{ question.subject }}</template></template></span>
-    <h1>{{ question.title }}</h1>
+  <section class="passage-pane subjective-question-pane" aria-label="Writing question">
+    <span class="eyebrow">Writing · {{ kindLabel }}<template v-if="question.year"> · {{ question.year }}<template v-if="question.subject"> {{ displaySubject(question.subject) }}</template></template></span>
+    <h1>{{ displaySubjectiveTitle(question.title) }}</h1>
     <figure v-if="question.image_url" class="subjective-question-figure">
-      <img :src="question.image_url" :alt="question.image_note || `${question.title} 配图`">
+      <img :src="question.image_url" :alt="question.image_note || `${question.title} image`">
       <figcaption v-if="question.image_note">{{ question.image_note }}</figcaption>
     </figure>
     <p v-else-if="question.image_note" class="subjective-image-note"><ImageIcon :size="15" />{{ question.image_note }}</p>
-    <p class="subjective-prompt">{{ question.prompt || '（无题干文本）' }}</p>
+    <p class="subjective-prompt">{{ question.prompt || '(No prompt text)' }}</p>
     <div v-if="question.requirements" class="subjective-requirement">
-      <strong>作答要求</strong>
+      <strong>Requirements</strong>
       <p>{{ question.requirements }}</p>
     </div>
     <div class="subjective-question-meta">
-      <span>满分 {{ formatScore(question.max_score) }}</span>
+      <span>{{ formatScore(question.max_score) }} pts</span>
       <span v-if="wordHint">{{ wordHint }}</span>
-      <span v-if="!question.has_reference && sessionStatus === 'active'" class="is-hint">未导入参考答案，AI 将按常规标准参考评分</span>
+      <span v-if="!question.has_reference && sessionStatus === 'active'" class="is-hint">No reference answer imported — AI grades with general exam criteria</span>
     </div>
   </section>
 
-  <section class="question-pane subjective-answer-pane" :class="{ 'is-locked': locked }" aria-label="主观题作答">
+  <section class="question-pane subjective-answer-pane" :class="{ 'is-locked': locked }" aria-label="Your writing answer">
     <div class="subjective-answer-head">
       <div>
         <span class="eyebrow">YOUR RESPONSE</span>
-        <h2>{{ kind === 'writing' ? '作文写作' : '翻译作答' }}</h2>
+        <h2>{{ kind === 'writing' ? 'Write your essay' : 'Write your translation' }}</h2>
       </div>
       <span class="subjective-word-count" :class="{ 'is-out': outOfRange }" aria-live="polite">
-        <strong>{{ wordCount }}</strong> {{ kind === 'writing' ? '词' : '中文字符' }}<template v-if="wordHint"> · {{ wordHint }}</template>
+        <strong>{{ wordCount }}</strong> {{ kind === 'writing' ? 'words' : 'characters' }}<template v-if="wordHint"> · {{ wordHint }}</template>
       </span>
     </div>
 
@@ -104,8 +105,8 @@ function onInput(event: Event) {
       :rows="kind === 'writing' ? 14 : 10"
       maxlength="40000"
       :spellcheck="kind === 'writing'"
-      :placeholder="locked ? '本题已锁定' : (kind === 'writing' ? '在这里写作文……\n建议先列提纲再展开，写完后点下方「提交本篇」锁定，整卷交卷后由 AI 评分。' : '在这里填写中文译文……\n写完后点下方「提交本篇」锁定，整卷交卷后由 AI 评分。')"
-      aria-label="主观题作答输入框"
+      :placeholder="locked ? 'This answer is locked' : (kind === 'writing' ? 'Write your essay here…\nOutline first, then write. Click “Submit section” to lock it; AI grades it when the paper is submitted.' : 'Write your Chinese translation here…\nClick “Submit section” to lock it; AI grades it when the paper is submitted.')"
+      aria-label="Writing answer"
       @input="onInput"
     ></textarea>
 
@@ -113,15 +114,15 @@ function onInput(event: Event) {
       <span v-if="locked" class="subjective-lock"><Lock :size="14" />{{ saveText }}</span>
       <span v-else-if="item.saving" class="subjective-saving"><Clock3 :size="14" />{{ saveText }}</span>
       <span v-else><Clock3 :size="14" />{{ saveText }}</span>
-      <span v-if="outOfRange && !locked" class="subjective-range-warning">当前字数不在建议范围内</span>
+      <span v-if="outOfRange && !locked" class="subjective-range-warning">Word count is outside the recommended range</span>
     </div>
     <p v-if="locked && attempt?.id && sessionStatus !== 'active'" class="subjective-review-hint">
       <button class="button secondary compact" type="button" @click="emit('review')">
-        <Send :size="15" />{{ attempt.status === 'graded' ? '查看评分报告与 AI 复盘' : attempt.status === 'grading' ? '查看评分进度与复盘' : '进入 AI 复盘' }}
+        <Send :size="15" />{{ attempt.status === 'graded' ? 'Open report & AI review' : attempt.status === 'grading' ? 'View grading status' : 'Open AI review' }}
       </button>
     </p>
     <p v-else-if="sessionStatus === 'active'" class="subjective-submit-hint">
-      <span>写完后先点下方「提交本篇」锁定答案；整卷交卷后，系统会把客观题立即判分、主观题交给 AI 参考评分。</span>
+      <span>Click “Submit section” to lock your answer. After the whole paper is submitted, objective questions are scored immediately and writing goes to AI reference grading.</span>
     </p>
   </section>
 </template>

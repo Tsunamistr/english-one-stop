@@ -299,19 +299,19 @@ async function archive(unitIds: number[]) {
 <template>
   <div class="page wrong-page">
     <div class="page-head wrong-head">
-      <div><h1>错题本</h1></div>
+      <div><h1>Mistakes</h1></div>
       <div class="wrong-head-actions">
         <template v-if="selecting">
-          <span>已选 {{ selected.size }} 篇</span>
-          <button class="button danger compact" type="button" :disabled="!selected.size" @click="archive([...selected])"><Trash2 :size="15" />删除</button>
-          <button class="icon-button" type="button" aria-label="退出批量删除" @click="leaveSelection"><X :size="18" /></button>
+          <span>{{ selected.size }} selected</span>
+          <button class="button danger compact" type="button" :disabled="!selected.size" @click="archive([...selected])"><Trash2 :size="15" />Delete</button>
+          <button class="icon-button" type="button" aria-label="Exit selection" @click="leaveSelection"><X :size="18" /></button>
         </template>
-        <button v-else-if="units.length" class="button secondary compact" type="button" @click="selecting = true"><CheckSquare :size="16" />批量删除</button>
+        <button v-else-if="units.length" class="button secondary compact" type="button" @click="selecting = true"><CheckSquare :size="16" />Select</button>
       </div>
     </div>
 
-    <div class="wrong-view-switch" role="group" aria-label="错题记录筛选">
-      <label v-for="item in [{ key: 'current', label: '当前错题' }, { key: 'frequent', label: '高频错题' }, { key: 'mastered', label: '已掌握' }, { key: 'all', label: '全部记录' }]" :key="item.key" class="selection-option" :class="{ active: view === item.key }"><input v-model="view" type="radio" name="wrong-filter" :value="item.key"><Check v-if="view === item.key" :size="14" aria-hidden="true" /><span>{{ item.label }}</span></label>
+    <div class="wrong-view-switch" role="group" aria-label="Filter mistakes">
+      <label v-for="item in [{ key: 'current', label: 'To redo' }, { key: 'frequent', label: 'Frequent' }, { key: 'mastered', label: 'Mastered' }, { key: 'all', label: 'All records' }]" :key="item.key" class="selection-option" :class="{ active: view === item.key }"><input v-model="view" type="radio" name="wrong-filter" :value="item.key"><Check v-if="view === item.key" :size="14" aria-hidden="true" /><span>{{ item.label }}</span></label>
     </div>
 
     <div v-if="error" class="warning">{{ error }}</div>
@@ -326,7 +326,7 @@ async function archive(unitIds: number[]) {
     </section>
 
     <section v-if="units.length" class="wrong-overview">
-      <div><strong>{{ units.length }} 篇 · 当前 {{ currentTotal }} 道错题</strong><span>已完成 {{ retryTotal }} 次正式重做</span></div>
+      <div><strong>{{ units.length }} units · {{ currentTotal }} mistakes</strong><span>{{ retryTotal }} redo attempts completed</span></div>
     </section>
 
     <div v-if="grouped.length" class="wrong-tree">
@@ -334,7 +334,7 @@ async function archive(unitIds: number[]) {
         <div class="wrong-level-row wrong-year-row">
           <label v-if="selecting" class="wrong-select" @click.stop><input type="checkbox" :checked="yearSelection(group).checked" :indeterminate="yearSelection(group).indeterminate" :aria-label="`选择 ${group.year} 年全部篇目`" @change="toggleYearSelection(group)"></label>
           <button class="wrong-expand-button" type="button" :aria-expanded="openYears.has(group.year)" @click="toggleYear(group.year)">
-            <span class="wrong-level-icon"><BookOpenText :size="20" /></span><span class="wrong-level-copy"><strong>{{ group.year }} 年</strong><span>{{ group.units.length }} 篇</span></span><ChevronDown :size="19" class="wrong-chevron" :class="{ open: openYears.has(group.year) }" />
+            <span class="wrong-level-icon"><BookOpenText :size="20" /></span><span class="wrong-level-copy"><strong>{{ group.year }}</strong><span>{{ group.units.length }} units</span></span><ChevronDown :size="19" class="wrong-chevron" :class="{ open: openYears.has(group.year) }" />
           </button>
         </div>
         <div v-show="openYears.has(group.year)" class="wrong-units">
@@ -347,12 +347,12 @@ async function archive(unitIds: number[]) {
                 :aria-expanded="selecting ? undefined : openUnits.has(unit.unit_id)"
                 @click="selecting ? toggleSelected(unit.unit_id) : toggleUnit(unit.unit_id)"
               >
-                <span class="wrong-level-icon unit"><FileText :size="17" /></span><span class="wrong-level-copy"><strong>{{ unit.unit_title }}</strong><small v-if="unit.content_revision">题面已修正，历史作答与统计保留</small><span>重做 {{ unit.retry_count }} 次 · 剩余 {{ unit.current_count }} 道</span></span><ChevronDown v-if="!selecting" :size="18" class="wrong-chevron" :class="{ open: openUnits.has(unit.unit_id) }" />
+                <span class="wrong-level-icon unit"><FileText :size="17" /></span><span class="wrong-level-copy"><strong>{{ unit.unit_title }}</strong><small v-if="unit.content_revision">Question text updated; old answers and stats kept</small><span>重做 {{ unit.retry_count }} 次 · 剩余 {{ unit.current_count }} 道</span></span><ChevronDown v-if="!selecting" :size="18" class="wrong-chevron" :class="{ open: openUnits.has(unit.unit_id) }" />
               </button>
               <div v-if="!selecting" class="wrong-scope-actions">
-                <button class="button compact wrong-retry-button" type="button" :disabled="!unit.current_count || Boolean(startingKey)" @click="retryUnit(unit)"><Play :size="14" />{{ startingKey === `unit-${unit.unit_id}` ? '启动中…' : '重做' }}</button>
+                <button class="button compact wrong-retry-button" type="button" :disabled="!unit.current_count || Boolean(startingKey)" @click="retryUnit(unit)"><Play :size="14" />{{ startingKey === `unit-${unit.unit_id}` ? 'Starting…' : 'Redo' }}</button>
                 <button v-if="landscape" class="button compact wrong-analysis-button" type="button" :disabled="!unit.current_count && !analysisStatuses[unit.unit_id]?.report_id" @click="analyzeUnit(unit)"><Sparkles :size="14" /><span>{{ analysisLabel(unit) }}</span></button>
-                <button class="button compact danger-text wrong-delete-button" type="button" @click="archive([unit.unit_id])"><Trash2 :size="14" />删除</button>
+                <button class="button compact danger-text wrong-delete-button" type="button" @click="archive([unit.unit_id])"><Trash2 :size="14" />Delete</button>
                 <div v-if="!landscape" class="wrong-more">
                   <button class="icon-button" type="button" :aria-label="`${unit.unit_title} 更多操作`" :aria-expanded="moreMenuFor === unit.unit_id" @click="moreMenuFor = moreMenuFor === unit.unit_id ? null : unit.unit_id">
                     <MoreHorizontal :size="17" />
@@ -365,9 +365,9 @@ async function archive(unitIds: number[]) {
             </div>
             <div v-show="openUnits.has(unit.unit_id)" class="wrong-round-list">
               <button v-for="retry in unit.rounds" :key="retry.id" class="wrong-round-row" type="button" :disabled="!retry.remaining_question_ids.length || Boolean(startingKey)" @click="retryRound(unit, retry)">
-                <Clock3 :size="15" /><span>{{ dateLabel(retry.submitted_at) }}</span><strong>正确率 {{ retry.accuracy }}%</strong><span>剩余 {{ retry.wrong_count }} 道</span><Play v-if="retry.remaining_question_ids.length" :size="14" />
+                <Clock3 :size="15" /><span>{{ dateLabel(retry.submitted_at) }}</span><strong>Accuracy {{ retry.accuracy }}%</strong><span>{{ retry.wrong_count }} left</span><Play v-if="retry.remaining_question_ids.length" :size="14" />
               </button>
-              <div v-if="!unit.rounds.length" class="wrong-round-empty">尚未进行正式重做</div>
+              <div v-if="!unit.rounds.length" class="wrong-round-empty">No redo attempts yet</div>
             </div>
           </article>
         </div>
@@ -375,14 +375,14 @@ async function archive(unitIds: number[]) {
     </div>
 
     <div v-else-if="loadFailed && !loading" class="card empty illustrated-empty">
-      <Brain :size="26" /><strong>错题本加载失败</strong><p class="wrong-error-text">{{ error }}</p>
-      <button class="button" type="button" @click="load">重新加载</button>
+      <Brain :size="26" /><strong>Could not load Mistakes</strong><p class="wrong-error-text">{{ error }}</p>
+      <button class="button" type="button" @click="load">Reload</button>
     </div>
     <div v-else-if="!loading && !loadFailed" class="card empty illustrated-empty wrong-empty">
       <span class="empty-icon" aria-hidden="true"><Brain :size="24" /></span>
-      <strong>{{ view === 'current' ? '当前没有待重做错题' : '这里还没有对应记录' }}</strong>
-      <p>做题与正式重做结果会自动整理到这里。</p>
-      <RouterLink class="button compact empty-action" to="/library">去题库练习</RouterLink>
+      <strong>{{ view === 'current' ? 'No mistakes to redo right now' : 'No records here yet' }}</strong>
+      <p>Practice and redo results are organised here automatically.</p>
+      <RouterLink class="button compact empty-action" to="/library">Open Library</RouterLink>
     </div>
   </div>
 </template>

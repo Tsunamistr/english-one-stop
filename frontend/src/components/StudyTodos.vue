@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowRight, BookOpen, Check, ListChecks, Play, RotateCcw } from 'lucide-vue-next'
 import { computed } from 'vue'
+import { displayPaperTitle } from '../services/displayLabels'
 
 type StudyTodos = { profile_id: number; resume_session: { id: number; mode: string; title: string } | null; review_count: number; frequent_count: number }
 // 首页已经用 /startup 的同一批聚合算出了这三张卡片，组件只负责渲染：自己再发
@@ -15,19 +16,19 @@ const hasAnyTask = computed(() => {
 
 <template>
   <section class="study-todos" aria-labelledby="study-todos-title">
-    <div class="todos-heading"><h2 id="study-todos-title">学习待办</h2></div>
-    <div v-if="failed" class="todos-status" role="status">学习待办暂时无法加载<button class="button ghost compact" type="button" @click="$emit('retry')"><RotateCcw :size="15" />重试</button></div>
-    <div v-else-if="!tasks" class="todos-grid todos-skeleton" role="status" aria-busy="true" aria-label="学习待办加载中">
+    <div class="todos-heading"><h2 id="study-todos-title">Today</h2></div>
+    <div v-if="failed" class="todos-status" role="status">Today’s plan could not be loaded<button class="button ghost compact" type="button" @click="$emit('retry')"><RotateCcw :size="15" />Retry</button></div>
+    <div v-else-if="!tasks" class="todos-grid todos-skeleton" role="status" aria-busy="true" aria-label="Loading today’s plan">
       <div v-for="index in 2" :key="index" class="todo-item skeleton-item" aria-hidden="true"><span class="skeleton-block"></span><span class="todo-copy"><span class="skeleton-line wide"></span><span class="skeleton-line"></span></span></div>
     </div>
     <div v-else-if="!hasAnyTask" class="todos-empty">
       <span class="todos-empty-icon" aria-hidden="true"><Check :size="17" /></span>
-      <p><strong>今天没有待办</strong><span>可以从下方选一个题型开始，或先去题库做一篇真题。</span></p>
+      <p><strong>You’re all caught up</strong><span>Pick a section below, or open a paper from the library.</span></p>
     </div>
     <div v-else class="todos-grid" :class="{ 'has-resume': tasks.resume_session }">
-      <RouterLink v-if="tasks.resume_session" :to="`/practice/${tasks.resume_session.id}`" class="todo-item resume-task"><Play :size="20" /><span class="todo-copy"><strong>继续练习</strong><span>{{ tasks.resume_session.title || '未完成练习' }}</span></span><ArrowRight :size="18" /></RouterLink>
-      <RouterLink to="/vocabulary?review=scheduled&scope=current" class="todo-item"><BookOpen :size="20" /><span class="todo-copy"><strong>待复习词汇 <b v-if="tasks.review_count > 0">{{ tasks.review_count }}</b></strong><span>{{ tasks.review_count ? '开始复习' : '暂无到期词汇' }}</span></span><ArrowRight :size="18" /></RouterLink>
-      <RouterLink to="/wrong?view=frequent" class="todo-item"><ListChecks :size="20" /><span class="todo-copy"><strong>高频错题 <b v-if="tasks.frequent_count > 0">{{ tasks.frequent_count }}</b></strong><span>{{ tasks.frequent_count ? '查看错题' : '暂无高频错题' }}</span></span><ArrowRight :size="18" /></RouterLink>
+      <RouterLink v-if="tasks.resume_session" :to="`/practice/${tasks.resume_session.id}`" class="todo-item resume-task"><Play :size="20" /><span class="todo-copy"><strong>Continue practice</strong><span>{{ displayPaperTitle(tasks.resume_session.title) || 'Unfinished session' }}</span></span><ArrowRight :size="18" /></RouterLink>
+      <RouterLink to="/vocabulary?review=scheduled&scope=current" class="todo-item"><BookOpen :size="20" /><span class="todo-copy"><strong>Words due for review <b v-if="tasks.review_count > 0">{{ tasks.review_count }}</b></strong><span>{{ tasks.review_count ? 'Start review' : 'No words due' }}</span></span><ArrowRight :size="18" /></RouterLink>
+      <RouterLink to="/wrong?view=frequent" class="todo-item"><ListChecks :size="20" /><span class="todo-copy"><strong>Frequent mistakes <b v-if="tasks.frequent_count > 0">{{ tasks.frequent_count }}</b></strong><span>{{ tasks.frequent_count ? 'Review mistakes' : 'No frequent mistakes' }}</span></span><ArrowRight :size="18" /></RouterLink>
     </div>
   </section>
 </template>

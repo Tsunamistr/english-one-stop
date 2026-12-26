@@ -20,7 +20,7 @@ import '../settings-hub.css'
 const dark = useThemeState()
 function vocabularySummary() {
   const config = loadVocabDisplayConfig()
-  return `已开启 ${VOCAB_DISPLAY_OPTIONS.filter(option => config[option.key]).length} 项`
+  return `${VOCAB_DISPLAY_OPTIONS.filter(option => config[option.key]).length} of ${VOCAB_DISPLAY_OPTIONS.length} helpers on`
 }
 
 function toggleTheme() {
@@ -33,24 +33,24 @@ function toggleTheme() {
 // 远程题库与程序更新共享入口，内部仍使用公测自己的服务。
 const groups = [
   {
-    title: '题库与数据',
+    title: 'Library & data',
     items: [
-      { label: '导入题库', to: '/imports', icon: Import },
-      { label: '回收站', to: '/trash', icon: Trash2 },
+      { label: 'Import', to: '/imports', icon: Import },
+      { label: 'Trash', to: '/trash', icon: Trash2 },
     ],
   },
   {
-    title: 'AI 与模型',
+    title: 'AI & models',
     items: [
-      { label: '模型与 API', to: '/settings/model', icon: Settings2 },
+      { label: 'Models & API', to: '/settings/model', icon: Settings2 },
     ],
   },
   {
-    title: '设备与维护',
+    title: 'Device & maintenance',
     items: [
-      { label: '设备同步', to: '/settings/sync', icon: MonitorSmartphone },
-      { label: '更新与远程题库', to: '/settings/updates', icon: Download },
-      { label: '诊断日志', to: '/settings/diagnostics', icon: FileWarning },
+      { label: 'Device sync', to: '/settings/sync', icon: MonitorSmartphone },
+      { label: 'Updates & remote banks', to: '/settings/updates', icon: Download },
+      { label: 'Diagnostics', to: '/settings/diagnostics', icon: FileWarning },
     ],
   },
 ] as const
@@ -59,17 +59,17 @@ const groups = [
 <template>
   <div class="page settings-hub">
     <div class="page-head compact-page-head">
-      <div><h1>设置</h1></div>
+      <div><h1>Settings</h1></div>
     </div>
 
     <div class="settings-hub-groups">
       <section class="settings-hub-group" aria-labelledby="hub-appearance-title">
-      <h2 id="hub-appearance-title" class="settings-hub-group-title">外观与显示</h2>
+      <h2 id="hub-appearance-title" class="settings-hub-group-title">Appearance</h2>
       <div class="settings-hub-rows">
-        <div class="settings-hub-row"><span class="settings-hub-row-icon"><Moon :size="19" /></span><strong>深色模式</strong><button class="settings-theme-switch" type="button" role="switch" :aria-checked="dark" aria-label="深色模式" @click="toggleTheme"><span /></button></div>
+        <div class="settings-hub-row"><span class="settings-hub-row-icon"><Moon :size="19" /></span><strong>Dark mode</strong><button class="settings-theme-switch" type="button" role="switch" :aria-checked="dark" aria-label="Dark mode" @click="toggleTheme"><span /></button></div>
         <RouterLink class="settings-hub-row link" to="/settings/vocabulary">
           <span class="settings-hub-row-icon"><Eye :size="19" /></span>
-          <span class="settings-hub-row-copy"><strong>单词本设置</strong><small>{{ vocabularySummary() }}</small></span>
+          <span class="settings-hub-row-copy"><strong>Vocabulary display</strong><small>{{ vocabularySummary() }}</small></span>
           <b class="settings-hub-chevron" aria-hidden="true">›</b>
         </RouterLink>
       </div>
@@ -87,22 +87,22 @@ const groups = [
       </section>
 
       <section class="settings-hub-group" aria-labelledby="hub-help">
-        <h2 id="hub-help" class="settings-hub-group-title">帮助</h2>
+        <h2 id="hub-help" class="settings-hub-group-title">Help</h2>
         <div class="settings-hub-rows">
           <RouterLink class="settings-hub-row link" to="/help">
             <span class="settings-hub-row-icon"><BookOpen :size="19" /></span>
-            <span><strong>使用帮助</strong></span>
+            <span><strong>How to use Quiet Desk</strong></span>
             <b class="settings-hub-chevron" aria-hidden="true">›</b>
           </RouterLink>
           <a class="settings-hub-row link" href="https://api.xiaoheihe.cn/v3/bbs/app/api/web/share?h_camp=link&amp;h_src=YXBwX3NoYXJl&amp;link_id=0ad4723fda0b" target="_blank" rel="noopener noreferrer">
             <span class="settings-hub-row-icon"><NotebookText :size="19" /></span>
-            <span><strong>问题反馈</strong></span>
+            <span><strong>Send feedback</strong></span>
             <ExternalLink class="settings-hub-chevron" :size="17" />
           </a>
         </div>
       </section>
     </div>
 
-    <div class="settings-hub-brand" aria-hidden="true"><Database :size="15" />学习数据保存在本机，可随时在设备同步中备份</div>
+    <div class="settings-hub-brand" aria-hidden="true"><Database :size="15" />Study data stays on this device. Back it up any time in Device sync.</div>
   </div>
 </template>

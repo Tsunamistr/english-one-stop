@@ -54,7 +54,7 @@ onMounted(refreshLanSync)
 
 <template>
   <div class="page sync-settings-page">
-    <header class="sync-page-head"><h1>设备同步</h1><div class="sync-page-actions"><span class="host-status">{{hostState}}</span><button class="icon-button" type="button" :disabled="loading" title="刷新同步状态" aria-label="刷新同步状态" @click="refreshLanSync"><RefreshCw :size="20" /></button><button class="button" type="button" :disabled="loading" @click="openDialog('pair')"><Plus :size="19" />添加设备</button></div></header>
+    <header class="sync-page-head"><h1>Device sync</h1><div class="sync-page-actions"><span class="host-status">{{hostState}}</span><button class="icon-button" type="button" :disabled="loading" title="刷新同步状态" aria-label="刷新同步状态" @click="refreshLanSync"><RefreshCw :size="20" /></button><button class="button" type="button" :disabled="loading" @click="openDialog('pair')"><Plus :size="19" />添加设备</button></div></header>
     <p v-if="error" class="warning" role="alert">{{error}}</p><p v-if="notice && !dialogOpen" class="settings-success" role="status">{{notice}}</p>
     <section class="card sync-host-bar" aria-labelledby="sync-host-title"><div class="host-identity"><span class="host-symbol"><Server :size="23" /></span><div><h2 id="sync-host-title">局域网同步主机</h2><p>上次同步 · {{lanSync.last_sync_at?formatTime(lanSync.last_sync_at):'暂无记录'}}</p></div></div><div class="host-actions"><button class="button secondary" type="button" @click="openDialog('connect')">连接地址与口令</button><button class="button" type="button" @click="openDialog('pair')"><ScanLine :size="19" />扫码配对</button></div></section>
     <LanPairedDevices ref="deviceList" :revoking="busy==='revoke'" @changed="deviceChanged" @replace="id=>openDialog('pair',id)" @revoke-all="revokeAll" />

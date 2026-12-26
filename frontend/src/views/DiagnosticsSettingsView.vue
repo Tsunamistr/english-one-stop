@@ -43,7 +43,7 @@ async function clearDiagnostics() {
   <div class="page updates-page">
     <div class="page-head">
       <div>
-        <h1>诊断日志</h1>
+        <h1>Diagnostics</h1>
       </div>
     </div>
 

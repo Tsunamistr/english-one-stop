@@ -6,6 +6,7 @@ import { get, post } from '../api'
 import OptionSheet from '../components/OptionSheet.vue'
 import SubjectiveReviewChat from '../components/SubjectiveReviewChat.vue'
 import { formatScore } from '../services/practiceFormat'
+import { displaySubjectiveTitle } from '../services/displayLabels'
 
 const route = useRoute()
 const router = useRouter()
@@ -166,7 +167,7 @@ onBeforeUnmount(stopPolling)
       <button class="button ghost" type="button" @click="goBack"><ArrowLeft :size="18" />返回整卷</button>
       <div class="review-top-title">
         <span v-if="question" class="subjective-kind" :class="question.kind">{{ kindLabel }}</span>
-        <h1>{{ question?.title || '主观题复盘' }}</h1>
+        <h1>{{ question ? displaySubjectiveTitle(question.title) : 'Writing review' }}</h1>
       </div>
     </header>
 

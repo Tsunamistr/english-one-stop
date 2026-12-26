@@ -10,8 +10,8 @@ import '../dashboard-glass.css'
 const router = useRouter()
 const data = ref<any>(null)
 const error = ref('')
-const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月']
-const weekdayNames = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const weekdayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const now = ref(new Date())
 const today = computed(() => {
   const value = now.value
@@ -68,14 +68,14 @@ const hasAnyPractice = computed(() =>
 const suggestedType = computed(() =>
   ['reading', 'cloze', 'part_b', 'listening'].find(hasPracticeType) || null,
 )
-const suggestedPracticeLabel = computed(() => suggestedType.value === 'listening' ? '开始一组真题' : '开始一篇真题')
+const suggestedPracticeLabel = computed(() => suggestedType.value === 'listening' ? 'Start a set' : 'Start a paper')
 function startSuggestedPractice() {
   if (suggestedType.value) void randomPractice(suggestedType.value)
 }
-const practiceCountUnit = (type: string) => type === 'listening' ? '套可练' : '题可练'
+const practiceCountUnit = (type: string) => type === 'listening' ? 'sets ready' : 'questions'
 
 function wordMeaning(word: any) {
-  return word.common_meaning || word.contextual_meaning || '释义整理中'
+  return word.common_meaning || word.contextual_meaning || 'Meaning coming soon'
 }
 
 function advanceVocabulary() {
@@ -138,7 +138,7 @@ async function refreshHome() {
     if (attempt === 0) await wait(500)
   }
   if (dashboardResult?.status === 'fulfilled') data.value = dashboardResult.value
-  else error.value = '首页数据暂时没有加载成功，请刷新页面重试。'
+  else error.value = 'Home data could not be loaded. Refresh the page to try again.'
   if (wordsResult?.status === 'fulfilled') vocabulary.value = wordsResult.value.items || []
   vocabularyPage.value = 0
 }
@@ -156,7 +156,7 @@ onBeforeUnmount(() => {
 
 async function randomPractice(type: string) {
   if (!hasPracticeType(type)) {
-    error.value = '当前题库配置中没有可练习的该题型，请先切换题库配置或导入题目。'
+    error.value = 'This question bank has no published questions for that section yet. Switch banks or import papers first.'
     return
   }
   try {
@@ -176,14 +176,14 @@ async function randomPractice(type: string) {
   <div class="page glass-dashboard">
     <header class="dashboard-masthead">
       <div class="masthead-copy">
-        <h1>慢一点读，<br />答案常藏在句子之间。</h1>
+        <h1>Read closely.<br />The answer is often between the lines.</h1>
         <div class="masthead-lede">
-          <p>今天从一篇真题开始，或者先复习到期的生词。</p>
+          <p>Start with one real exam paper today — or review the words that are due.</p>
           <button
             v-if="data && suggestedType"
             class="button masthead-cta"
             type="button"
-            :title="`随机开始：${suggestedType === 'listening' ? '听力练习' : '考研英语真题'}`"
+            title="Start a random practice set"
             @click="startSuggestedPractice"
           >
             {{ suggestedPracticeLabel }}<ArrowRight :size="17" aria-hidden="true" />
@@ -193,7 +193,7 @@ async function randomPractice(type: string) {
       <time
         class="masthead-date"
         :datetime="today.iso"
-        :aria-label="`今天 ${today.month}${today.day}日 ${today.weekday}`"
+        :aria-label="`Today is ${today.weekday}, ${today.month} ${today.day}`"
       >
         <strong>{{ today.day }}</strong>
         <span>{{ today.month }}<br />{{ today.weekday }}</span>
@@ -206,48 +206,48 @@ async function randomPractice(type: string) {
     <div v-if="data" class="dashboard-workbench">
       <section class="practice-board">
         <div class="board-heading">
-          <h2>题型练习</h2>
-          <p>随机抽取一篇，保留完整语境。</p>
+          <h2>Practice by section</h2>
+          <p>One passage at a time, with the full context intact.</p>
         </div>
         <div v-if="hasAnyPractice" class="practice-list">
           <button v-if="hasPracticeType('cloze')" class="practice-row" type="button" @click="randomPractice('cloze')">
             <span class="practice-icon"><TextCursorInput :size="23" aria-hidden="true" /></span>
-            <span class="practice-copy"><strong>完形填空</strong><small><b>{{ practiceCount('cloze') }}</b> {{ practiceCountUnit('cloze') }}</small></span>
+            <span class="practice-copy"><strong>Cloze</strong><small><b>{{ practiceCount('cloze') }}</b> {{ practiceCountUnit('cloze') }}</small></span>
             <ArrowRight class="practice-row-arrow" :size="19" aria-hidden="true" />
           </button>
           <button v-if="hasPracticeType('reading')" class="practice-row" type="button" @click="randomPractice('reading')">
             <span class="practice-icon"><BookOpen :size="23" aria-hidden="true" /></span>
-            <span class="practice-copy"><strong>阅读理解</strong><small><b>{{ practiceCount('reading') }}</b> {{ practiceCountUnit('reading') }}</small></span>
+            <span class="practice-copy"><strong>Reading</strong><small><b>{{ practiceCount('reading') }}</b> {{ practiceCountUnit('reading') }}</small></span>
             <ArrowRight class="practice-row-arrow" :size="19" aria-hidden="true" />
           </button>
           <button v-if="hasPracticeType('part_b')" class="practice-row" type="button" @click="randomPractice('part_b')">
             <span class="practice-icon"><ListOrdered :size="23" aria-hidden="true" /></span>
-            <span class="practice-copy"><strong>阅读 Part B</strong><small><b>{{ practiceCount('part_b') }}</b> {{ practiceCountUnit('part_b') }}</small></span>
+            <span class="practice-copy"><strong>Part B</strong><small><b>{{ practiceCount('part_b') }}</b> {{ practiceCountUnit('part_b') }}</small></span>
             <ArrowRight class="practice-row-arrow" :size="19" aria-hidden="true" />
           </button>
           <button v-if="hasListening" class="practice-row" type="button" @click="randomPractice('listening')">
             <span class="practice-icon"><Headphones :size="23" aria-hidden="true" /></span>
-            <span class="practice-copy"><strong>听力练习</strong><small><b>{{ practiceCount('listening') }}</b> {{ practiceCountUnit('listening') }}</small></span>
+            <span class="practice-copy"><strong>Listening</strong><small><b>{{ practiceCount('listening') }}</b> {{ practiceCountUnit('listening') }}</small></span>
             <ArrowRight class="practice-row-arrow" :size="19" aria-hidden="true" />
           </button>
         </div>
         <div v-else class="practice-empty">
-          <p>当前题库配置中还没有可练习的已发布题目，请先切换题库配置或导入题库。</p>
-          <RouterLink class="button ghost compact" to="/library">前往题库</RouterLink>
+          <p>No published questions in this question bank yet. Switch banks or import a paper to get started.</p>
+          <RouterLink class="button ghost compact" to="/library">Open library</RouterLink>
         </div>
       </section>
-      <aside class="bank-ledger" aria-label="题库概览">
+      <aside class="bank-ledger" aria-label="Question bank overview">
         <div class="ledger-head">
-          <h2>题库概览</h2>
+          <h2>Question bank</h2>
           <BookOpen :size="18" aria-hidden="true" />
         </div>
         <dl class="ledger-list">
-          <div><dt>试卷</dt><dd>{{ data.paper_count }}<small>套</small></dd></div>
-          <div><dt>篇目</dt><dd>{{ data.unit_count }}<small>篇</small></dd></div>
-          <div><dt>客观题</dt><dd>{{ data.question_count }}<small>道</small></dd></div>
+          <div><dt>Papers</dt><dd>{{ data.paper_count }}<small>papers</small></dd></div>
+          <div><dt>Units</dt><dd>{{ data.unit_count }}<small>units</small></dd></div>
+          <div><dt>Questions</dt><dd>{{ data.question_count }}<small>objective</small></dd></div>
         </dl>
         <RouterLink class="ledger-link" to="/library">
-          <span>查看全部题库</span><ArrowRight :size="16" aria-hidden="true" />
+          <span>Browse all papers</span><ArrowRight :size="16" aria-hidden="true" />
         </RouterLink>
       </aside>
     </div>
@@ -279,28 +279,28 @@ async function randomPractice(type: string) {
       @focusout="tickerPaused = false"
     >
       <div class="ticker-heading">
-        <h3>词汇回顾</h3>
+        <h3>Vocabulary review</h3>
         <div class="ticker-head-tools">
-          <div v-if="vocabularyPages.length > 1" class="ticker-dots" role="group" aria-label="词汇回顾翻页">
+          <div v-if="vocabularyPages.length > 1" class="ticker-dots" role="group" aria-label="Vocabulary review pages">
             <button
               v-for="(page, index) in vocabularyPages"
               :key="index"
               type="button"
               class="ticker-dot"
               :class="{ active: vocabularyPage === index }"
-              :aria-label="`第 ${index + 1} 页，共 ${vocabularyPages.length} 页`"
+              :aria-label="`Page ${index + 1} of ${vocabularyPages.length}`"
               :aria-current="vocabularyPage === index ? 'true' : undefined"
               @click="showVocabularyPage(index)"
             ></button>
           </div>
-          <RouterLink to="/vocabulary">查看单词本 →</RouterLink>
+          <RouterLink to="/vocabulary">Open vocabulary →</RouterLink>
         </div>
       </div>
       <div class="ticker-window">
         <Transition name="vocabulary-flip" mode="out-in">
           <div :key="vocabularyPage" class="ticker-group">
             <RouterLink v-for="word in visibleWords" :key="word.id" :to="`/vocabulary?word=${word.id}`" class="ticker-word">
-              <Star v-if="word.is_frequent" class="vocab-star" :size="15" fill="currentColor" aria-label="高频词" />
+              <Star v-if="word.is_frequent" class="vocab-star" :size="15" fill="currentColor" aria-label="High-frequency word" />
               <span class="ticker-word-copy">
                 <strong>{{ word.lemma || word.term }}</strong>
                 <small :title="wordMeaning(word)">{{ wordMeaning(word) }}</small>

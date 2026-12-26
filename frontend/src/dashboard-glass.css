@@ -20,10 +20,10 @@ html:root body #app .glass-dashboard .masthead-copy h1 {
   margin: 0;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 3.25vw, 2.85rem);
-  font-weight: 500;
-  line-height: 1.36;
-  letter-spacing: -.035em;
+  font-size: clamp(2.35rem, 3.9vw, 3.3rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -.045em;
   text-wrap: balance;
 }
 
@@ -64,20 +64,22 @@ html:root body #app .glass-dashboard .masthead-date {
 }
 
 html:root body #app .glass-dashboard .masthead-date strong {
-  color: var(--gold);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(3.4rem, 5.2vw, 4.8rem);
-  font-weight: 400;
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-size: clamp(3.3rem, 5vw, 4.7rem);
+  font-weight: 700;
   line-height: .88;
-  letter-spacing: -.055em;
+  letter-spacing: -.06em;
   font-variant-numeric: tabular-nums;
 }
 
 html:root body #app .glass-dashboard .masthead-date span {
-  font-family: var(--font-display);
-  font-size: .86rem;
-  line-height: 1.75;
-  letter-spacing: .06em;
+  font-family: var(--font-ui);
+  font-size: .82rem;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: .02em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -168,7 +170,7 @@ html:root body #app .glass-dashboard .todo-copy b {
   display: inline-block;
   margin-left: 8px;
   color: var(--primary);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-display);
   font-size: 1.58rem;
   font-weight: 400;
   line-height: 1;
@@ -393,7 +395,7 @@ html:root body #app .glass-dashboard .practice-copy small {
 html:root body #app .glass-dashboard .practice-copy small b {
   margin-right: 2px;
   color: var(--primary);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-display);
   font-size: 1.04rem;
   font-weight: 500;
   line-height: 1;
@@ -488,7 +490,7 @@ html:root body #app .glass-dashboard .ledger-list dt {
 html:root body #app .glass-dashboard .ledger-list dd {
   margin: 0;
   color: var(--ledger-ink);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-display);
   font-size: 2.35rem;
   font-weight: 400;
   line-height: 1;

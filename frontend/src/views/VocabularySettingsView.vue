@@ -46,7 +46,7 @@ function setGroup(group: DisplayGroup, value: boolean) {
       <div class="page-title-row">
         <RouterLink class="icon-button" to="/settings" aria-label="返回设置"><ArrowLeft :size="20" /></RouterLink>
         <span class="page-title-icon-lucide"><Eye :size="22" /></span>
-        <h1>单词本设置</h1>
+        <h1>Vocabulary display</h1>
       </div>
     </div>
 

@@ -112,7 +112,7 @@ onMounted(loadSettings)
   <div :class="embedded ? 'remote-banks-panel' : 'page remote-banks-page'">
     <div v-if="!embedded" class="page-head">
       <div>
-        <h1>远程题库</h1>
+        <h1>Remote banks</h1>
         <p class="lead">从你信任的 HTTPS 目录选择 ESQ 包。下载会重新核对目录身份、大小和 SHA-256，只建立导入草稿。</p>
       </div>
       <span class="pill"><CloudDownload :size="16" />ESQ 1.0</span>

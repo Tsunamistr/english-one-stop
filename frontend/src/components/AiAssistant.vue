@@ -475,7 +475,7 @@ onBeforeUnmount(() => {
   <div class="ai-assistant-page">
     <header class="ai-page-head">
       <div>
-        <h1>AI 学习助手</h1>
+        <h1>AI Tutor</h1>
       </div>
       <button class="button secondary" type="button" @click="openSettings">
         <Settings :size="17" />模型与 API

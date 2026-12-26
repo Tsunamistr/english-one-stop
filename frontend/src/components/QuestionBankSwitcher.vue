@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Plus, Settings2, Trash2 } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
 import { confirmDialog, promptDialog } from '../platform/dialogs'
 import OptionSheet from './OptionSheet.vue'
+import { displayBankName } from '../services/displayLabels'
 import {
   activateQuestionBankProfile,
   createQuestionBankProfile,
@@ -42,10 +43,10 @@ async function createProfile() {
 
 async function renameProfile(profile: any) {
   const name = (await promptDialog({
-    title: `重命名“${profile.name}”`,
-    message: ['输入新的题库配置名称；练习记录和学习数据保持不变。'],
-    confirmLabel: '保存名称',
-    input: { label: '新名称', value: profile.name, required: true },
+    title: `Rename “${profile.name}”`,
+    message: ['Enter a new question bank name. Practice history and study data stay unchanged.'],
+    confirmLabel: 'Save name',
+    input: { label: 'New name', value: profile.name, required: true },
   }))?.trim()
   if (!name || name === profile.name) return
   try {
@@ -56,12 +57,12 @@ async function renameProfile(profile: any) {
 
 async function removeProfile(profile: any) {
   const confirmed = await confirmDialog({
-    title: `将“${profile.name}”移入回收站？`,
+    title: `Move “${profile.name}” to Trash?`,
     message: [
-      `该配置中现有 ${profile.paper_count || 0} 套试卷将一并移入回收站。`,
-      '内容将在回收站保留七天，期间可以恢复。',
+      `${profile.paper_count || 0} papers in this bank will move to Trash too.`,
+      'Items stay in Trash for seven days and can be restored during that time.',
     ],
-    confirmLabel: '移入回收站',
+    confirmLabel: 'Move to Trash',
     danger: true,
   })
   if (!confirmed) return
@@ -75,29 +76,29 @@ async function removeProfile(profile: any) {
 <template>
   <div class="bank-switcher">
     <div class="bank-switcher-main">
-      <span v-if="props.showLabel" class="bank-switcher-label">当前题库</span>
+      <span v-if="props.showLabel" class="bank-switcher-label">Question bank</span>
       <OptionSheet
         :model-value="questionBankProfilesState.activeId"
-        :items="questionBankProfilesState.items.map(profile => ({ value: profile.id, label: profile.name }))"
-        title="切换当前题库配置"
+        :items="questionBankProfilesState.items.map(profile => ({ value: profile.id, label: displayBankName(profile.name) }))"
+        title="Switch question bank"
         :disabled="questionBankProfilesState.loading"
         @update:model-value="activate"
       />
-      <button v-if="props.showManagement" class="button ghost compact" type="button" @click="managing = !managing"><Settings2 :size="15" />管理</button>
-      <RouterLink v-if="props.showManagement" class="button ghost compact" to="/trash"><Trash2 :size="15" />回收站</RouterLink>
-      <RouterLink v-if="props.showLibraryLink" class="button ghost compact bank-library-link" to="/library"><BookOpen :size="17" />查看全部题库<ArrowRight :size="16" /></RouterLink>
+      <button v-if="props.showManagement" class="button ghost compact" type="button" @click="managing = !managing"><Settings2 :size="15" />Manage</button>
+      <RouterLink v-if="props.showManagement" class="button ghost compact" to="/trash"><Trash2 :size="15" />Trash</RouterLink>
+      <RouterLink v-if="props.showLibraryLink" class="button ghost compact bank-library-link" to="/library"><BookOpen :size="17" />Browse all papers<ArrowRight :size="16" /></RouterLink>
       <slot name="actions" />
     </div>
     <div v-if="managing && props.showManagement" class="bank-manager card">
       <div class="bank-manager-create">
-        <input v-model="newName" maxlength="80" placeholder="新题库配置名称" @keyup.enter="createProfile">
-        <button class="button compact" type="button" :disabled="!newName.trim()" @click="createProfile"><Plus :size="15" />新建</button>
+        <input v-model="newName" maxlength="80" placeholder="New question bank name" @keyup.enter="createProfile">
+        <button class="button compact" type="button" :disabled="!newName.trim()" @click="createProfile"><Plus :size="15" />Create</button>
       </div>
       <div v-for="profile in questionBankProfilesState.items" :key="profile.id" class="bank-manager-row">
-        <span><strong>{{ profile.name }}</strong><small>{{ profile.paper_count || 0 }} 套试卷 · {{ profile.question_count || 0 }} 题</small></span>
+        <span><strong>{{ displayBankName(profile.name) }}</strong><small>{{ profile.paper_count || 0 }} papers · {{ profile.question_count || 0 }} questions</small></span>
         <span class="bank-manager-actions">
-          <button class="button ghost compact" type="button" @click="renameProfile(profile)">重命名</button>
-          <button class="button ghost danger compact" type="button" @click="removeProfile(profile)">删除</button>
+          <button class="button ghost compact" type="button" @click="renameProfile(profile)">Rename</button>
+          <button class="button ghost danger compact" type="button" @click="removeProfile(profile)">Delete</button>
         </span>
       </div>
       <p v-if="error" class="warning">{{ error }}</p>

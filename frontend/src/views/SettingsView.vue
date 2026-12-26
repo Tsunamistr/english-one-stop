@@ -383,7 +383,7 @@ onMounted(() => {
   <div class="page ai-settings-page">
     <div class="page-head">
       <div>
-        <h1>模型与 API</h1>
+        <h1>Models & API</h1>
       </div>
       <button class="button" type="button" @click="creating=!creating">
         <CirclePlus :size="17" />添加 API 配置

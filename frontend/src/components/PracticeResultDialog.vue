@@ -2,6 +2,7 @@
 import { Award, CheckCircle2, ChevronRight, X } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { formatScore, summarizePaper } from '../services/practiceFormat'
+import { displayKindLabel, displaySubjectiveTitle } from '../services/displayLabels'
 
 const props = withDefaults(defineProps<{
   session: any
@@ -30,10 +31,10 @@ const overallResult = computed(() =>
 )
 
 function subjectiveStatusText(attempt: any) {
-  if (!attempt || !attempt.status || attempt.status === 'draft' || attempt.status === 'submitted') return '未提交'
-  if (attempt.status === 'grading') return 'AI 评分中…'
-  if (attempt.status === 'failed') return '评分失败'
-  return attempt.band || 'AI 参考分'
+  if (!attempt || !attempt.status || attempt.status === 'draft' || attempt.status === 'submitted') return 'Not submitted'
+  if (attempt.status === 'grading') return 'AI grading…'
+  if (attempt.status === 'failed') return 'Grading failed'
+  return attempt.band || 'AI reference'
 }
 
 const hasPendingUnits = computed(() =>
@@ -53,7 +54,7 @@ const hasPendingUnits = computed(() =>
       <button
         class="result-dialog-close"
         type="button"
-        aria-label="关闭成绩面板"
+        aria-label="Close score panel"
         @click="emit('close')"
       >
         <X :size="19" />
@@ -64,12 +65,12 @@ const hasPendingUnits = computed(() =>
           <span class="result-icon"><CheckCircle2 :size="27" /></span>
           <div>
             <span class="eyebrow">UNIT COMPLETE</span>
-            <h2 id="practice-result-title">{{ resultUnit.title }}已提交</h2>
-            <p>本篇成绩已保存，其他篇目仍可继续作答。</p>
+            <h2 id="practice-result-title">{{ resultUnit.title }} submitted</h2>
+            <p>This score is saved. You can keep working on the remaining sections.</p>
           </div>
         </div>
         <div class="result-score-hero">
-          <span>本篇得分</span>
+          <span>Section score</span>
           <strong>
             {{ formatScore(resultUnit.submission.score) }}
             <small>/ {{ formatScore(resultUnit.submission.max_score) }}</small>
@@ -77,19 +78,19 @@ const hasPendingUnits = computed(() =>
         </div>
         <div class="result-stat-grid">
           <div class="result-stat correct">
-            <span>答对</span>
+            <span>Correct</span>
             <strong>{{ resultUnit.submission.correct_count ?? 0 }}</strong>
-            <small>共 {{ resultUnit.submission.question_count ?? resultUnit.questions.length }} 题</small>
+            <small>of {{ resultUnit.submission.question_count ?? resultUnit.questions.length }} questions</small>
           </div>
           <div class="result-stat wrong">
-            <span>答错</span>
+            <span>Incorrect</span>
             <strong>{{ resultUnit.submission.wrong_count ?? 0 }}</strong>
-            <small>{{ resultUnit.submission.wrong_count ? '已自动加入错题本' : '本篇全部答对' }}</small>
+            <small>{{ resultUnit.submission.wrong_count ? 'Added to Mistakes automatically' : 'All correct in this section' }}</small>
           </div>
         </div>
         <div class="result-dialog-actions">
           <button class="button secondary" type="button" @click="emit('close')">
-            查看本篇对错
+            Review this section
           </button>
           <button
             v-if="hasPendingUnits"
@@ -97,7 +98,7 @@ const hasPendingUnits = computed(() =>
             type="button"
             @click="emit('continuePending', resultUnit.id)"
           >
-            继续下一篇<ChevronRight :size="16" />
+            Next section<ChevronRight :size="16" />
           </button>
           <button v-else class="button" type="button" @click="emit('close')">
             完成
@@ -110,37 +111,37 @@ const hasPendingUnits = computed(() =>
           <span class="result-icon paper"><Award :size="29" /></span>
           <div>
             <span class="eyebrow">PAPER COMPLETE</span>
-            <h2 id="practice-result-title">{{ session.units[0]?.year || '' }} 年整卷成绩</h2>
-            <p v-if="paperSummary.subjective.pending">客观题已判分，主观题 AI 参考评分中，结果会自动更新。</p>
-            <p v-else-if="paperSummary.subjective.failed">部分主观题评分未完成，可点进复盘查看并重新评分。</p>
-            <p v-else-if="paperSummary.hasSubjective">客观题与主观题均已评分，主观题分数仅供参考。</p>
-            <p v-else>所有客观题已判分，各篇成绩如下。</p>
+            <h2 id="practice-result-title">{{ session.units[0]?.year || '' }} paper result</h2>
+            <p v-if="paperSummary.subjective.pending">Objective questions are scored. AI is grading the writing questions and this page updates automatically.</p>
+            <p v-else-if="paperSummary.subjective.failed">Some writing questions did not finish grading. Open a review to try again.</p>
+            <p v-else-if="paperSummary.hasSubjective">Objective and writing questions are both scored. Writing scores are for reference only.</p>
+            <p v-else>All objective questions are scored. Section results are below.</p>
           </div>
         </div>
         <div class="paper-result-overview">
           <div class="result-score-hero paper">
-            <span>{{ paperSummary.subjective.pending ? '整卷当前总分（主观题评分中）' : '整卷总分' }}</span>
+            <span>{{ paperSummary.subjective.pending ? 'Current total (writing in progress)' : 'Total score' }}</span>
             <strong>
               {{ formatScore(paperSummary.totalScore) }}
               <small>/ {{ formatScore(paperSummary.totalMax) }}</small>
             </strong>
           </div>
           <div class="paper-result-counts">
-            <span v-if="!paperSummary.hasSubjective"><b>{{ overallResult.correct_count }}</b> 题答对</span>
-            <span v-if="!paperSummary.hasSubjective"><b>{{ overallResult.wrong_count }}</b> 题答错</span>
-            <span>共 {{ overallResult.question_count }} 道客观题</span>
+            <span v-if="!paperSummary.hasSubjective"><b>{{ overallResult.correct_count }}</b> correct</span>
+            <span v-if="!paperSummary.hasSubjective"><b>{{ overallResult.wrong_count }}</b> incorrect</span>
+            <span>{{ overallResult.question_count }} objective questions</span>
             <template v-if="paperSummary.hasSubjective">
-              <span>客观题 <b>{{ formatScore(paperSummary.objective.score) }}</b> / {{ formatScore(paperSummary.objective.max_score) }}</span>
-              <span>主观题 <b>{{ formatScore(paperSummary.subjective.score) }}</b> / {{ formatScore(paperSummary.subjective.max_score) }}</span>
+              <span>Objective <b>{{ formatScore(paperSummary.objective.score) }}</b> / {{ formatScore(paperSummary.objective.max_score) }}</span>
+              <span>Writing <b>{{ formatScore(paperSummary.subjective.score) }}</b> / {{ formatScore(paperSummary.subjective.max_score) }}</span>
             </template>
           </div>
         </div>
         <p v-if="paperSummary.hasSubjective" class="paper-result-subjective-note">
-          主观题为 AI 参考分，不等于官方阅卷。已出分 {{ paperSummary.subjective.graded }} 题<template v-if="paperSummary.subjective.pending"> · 评分中 {{ paperSummary.subjective.pending }} 题</template><template v-if="paperSummary.subjective.failed"> · 失败 {{ paperSummary.subjective.failed }} 题</template>。
+          Writing scores are AI references, not official marks. Graded: {{ paperSummary.subjective.graded }}<template v-if="paperSummary.subjective.pending"> · grading: {{ paperSummary.subjective.pending }}</template><template v-if="paperSummary.subjective.failed"> · failed: {{ paperSummary.subjective.failed }}</template>.
         </p>
         <template v-if="subjectiveItems.length">
-          <h3 class="result-list-title">主观题 · AI 参考评分 <small>点击查看评分报告与 AI 复盘</small></h3>
-          <div class="unit-result-list" aria-label="主观题成绩">
+          <h3 class="result-list-title">Writing · AI reference scores <small>Open a report and review chat</small></h3>
+          <div class="unit-result-list" aria-label="Writing question results">
             <button
               v-for="item in subjectiveItems"
               :key="'subjective-' + item.question.id"
@@ -149,8 +150,8 @@ const hasPendingUnits = computed(() =>
               @click="emit('openSubjectiveReview', item.question.id)"
             >
               <span class="unit-result-title">
-                <small>主观题 · {{ item.question.kind_label }}</small>
-                <strong>{{ item.question.title }}</strong>
+                <small>Writing · {{ displayKindLabel(item.question.kind_label, item.question.kind) }}</small>
+                <strong>{{ displaySubjectiveTitle(item.question.title) }}</strong>
               </span>
               <span class="unit-result-numbers">
                 <template v-if="item.attempt?.status === 'graded'">
@@ -159,15 +160,15 @@ const hasPendingUnits = computed(() =>
                 </template>
                 <template v-else-if="item.attempt?.status === 'grading'">
                   <strong class="is-pending">AI 评分中…</strong>
-                  <small>完成后自动更新</small>
+                  <small>Updates automatically</small>
                 </template>
                 <template v-else-if="item.attempt?.status === 'failed'">
                   <strong class="is-failed">评分失败</strong>
-                  <small>点进复盘重新评分</small>
+                  <small>Open review to try again</small>
                 </template>
                 <template v-else>
                   <strong class="is-pending">{{ subjectiveStatusText(item.attempt) }}</strong>
-                  <small>{{ formatScore(item.question.max_score) }} 分</small>
+                  <small>{{ formatScore(item.question.max_score) }} pts</small>
                 </template>
               </span>
               <ChevronRight :size="17" />
@@ -175,8 +176,8 @@ const hasPendingUnits = computed(() =>
           </div>
         </template>
         <template v-if="session.units?.length">
-          <h3 v-if="paperSummary.hasSubjective" class="result-list-title">客观题各篇成绩</h3>
-          <div class="unit-result-list" aria-label="各篇成绩">
+          <h3 v-if="paperSummary.hasSubjective" class="result-list-title">Objective section results</h3>
+          <div class="unit-result-list" aria-label="Section results">
             <button
               v-for="unit in session.units"
               :key="unit.id"
@@ -185,12 +186,12 @@ const hasPendingUnits = computed(() =>
               @click="emit('openUnit', unit.id)"
             >
               <span class="unit-result-title">
-                <small>第 {{ unit.sequence }} 篇</small>
+                <small>Section {{ unit.sequence }}</small>
                 <strong>{{ unit.title }}</strong>
               </span>
               <span class="unit-result-numbers">
                 <strong>{{ formatScore(unit.submission.score) }} / {{ formatScore(unit.submission.max_score) }}</strong>
-                <small>错 {{ unit.submission.wrong_count ?? 0 }} 题</small>
+                <small>{{ unit.submission.wrong_count ?? 0 }} wrong</small>
               </span>
               <ChevronRight :size="17" />
             </button>
@@ -198,10 +199,10 @@ const hasPendingUnits = computed(() =>
         </template>
         <div class="result-dialog-actions">
           <button v-if="session.units?.length" class="button secondary" type="button" @click="emit('wrongBook')">
-            查看错题本
+            Open Mistakes
           </button>
           <button class="button" type="button" @click="emit('close')">
-            返回试卷
+            Back to paper
           </button>
         </div>
       </template>
