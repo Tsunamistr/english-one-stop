@@ -11,7 +11,6 @@ import {
   Play,
   Save,
   Send,
-  X,
 } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
@@ -23,11 +22,16 @@ import ContentBlocks from '../components/ContentBlocks.vue'
 import PassageBlank from '../components/PassageBlank.vue'
 import { splitPassageBlanks } from '../passage-blanks'
 import ListeningPlayer from '../components/ListeningPlayer.vue'
+import PracticeResultDialog from '../components/PracticeResultDialog.vue'
+import SubjectiveExamPanel from '../components/SubjectiveExamPanel.vue'
+import { useSubjectiveExam } from '../composables/useSubjectiveExam'
+import { formatScore, summarizePaper } from '../services/practiceFormat'
 
 const route = useRoute()
 const router = useRouter()
 const session = ref<any>(null)
 const activeUnitIndex = ref(0)
+const activeSubjectiveId = ref<number | null>(null)
 const error = ref('')
 const saving = ref<number | null>(null)
 const vocabularyToast = ref('')
@@ -125,36 +129,53 @@ const timerReady = computed(() =>
 const activeUnitSubmitted = computed(() =>
   Boolean(activeUnit.value?.submission?.submitted || session.value?.status === 'submitted'),
 )
-const resultUnit = computed(() =>
-  session.value?.units?.find((unit: any) => unit.id === resultPanelUnitId.value)
-  || activeUnit.value,
-)
-const overallResult = computed(() => {
-  if (!session.value || session.value.status !== 'submitted') return null
-  if (session.value.result_summary) return session.value.result_summary
-  const submissions = session.value.units
-    .map((unit: any) => unit.submission)
-    .filter((submission: any) => submission?.submitted)
-  return {
-    score: session.value.score,
-    max_score: session.value.max_score,
-    wrong_count: submissions.reduce(
-      (sum: number, submission: any) => sum + (submission.wrong_count || 0),
-      0,
-    ),
-    correct_count: submissions.reduce(
-      (sum: number, submission: any) => sum + (submission.correct_count || 0),
-      0,
-    ),
-    question_count: submissions.reduce(
-      (sum: number, submission: any) => sum + (submission.question_count || 0),
-      0,
-    ),
-  }
+
+// Subjective items are merged with objective units only for paper-mode sessions.
+// The composable owns their drafts, save queue and AI grading poller.
+const subjectiveExam = useSubjectiveExam((exam) => applyExamUpdate(exam))
+const {
+  items: subjectiveItems,
+  hasItems: hasSubjectiveItems,
+  savingAny: subjectiveSavingAny,
+  loadError: subjectiveLoadError,
+  saveError: subjectiveSaveError,
+  hasAnyAnswer: subjectiveHasAnyAnswer,
+  updateAnswer: updateSubjectiveAnswer,
+  flushAll: flushSubjectiveAll,
+  submitItem: submitSubjectiveItem,
+  submitPaper: submitSubjectivePaper,
+} = subjectiveExam
+const activeSubjective = computed(() => activeSubjectiveId.value === null
+  ? null
+  : subjectiveItems.value.find(item => Number(item.question.id) === Number(activeSubjectiveId.value)) || null)
+const examTabs = computed(() => {
+  const objectiveTabs = (session.value?.units || []).map((unit: any, index: number) => ({
+    key: `unit-${unit.id}`,
+    source: 'objective' as const,
+    id: unit.id,
+    objectiveIndex: index,
+    title: unit.title,
+    submitted: Boolean(unit.submission?.submitted || session.value?.status === 'submitted'),
+  }))
+  const subjectiveTabs = (subjectiveItems.value || []).map(item => ({
+    key: `subjective-${item.question.id}`,
+    source: 'subjective' as const,
+    id: item.question.id,
+    objectiveIndex: -1,
+    title: item.question.title,
+    submitted: session.value?.status === 'submitted'
+      || ['submitted', 'grading', 'graded', 'failed'].includes(String(item.attempt?.status || '')),
+  }))
+  return [...objectiveTabs, ...subjectiveTabs]
 })
-const hasPendingUnits = computed(() =>
-  Boolean(session.value?.units?.some((unit: any) => !unit.submission?.submitted)),
-)
+const activeExamIndex = computed(() => {
+  if (activeSubjective.value) {
+    return examTabs.value.findIndex(tab => tab.source === 'subjective' && Number(tab.id) === Number(activeSubjective.value?.question.id))
+  }
+  return examTabs.value.findIndex(tab => tab.source === 'objective' && tab.objectiveIndex === activeUnitIndex.value)
+})
+const examPosition = computed(() => (activeExamIndex.value >= 0 ? activeExamIndex.value + 1 : 1))
+const paperSummary = computed(() => summarizePaper(session.value, subjectiveItems.value))
 type PassageSegment = {
   type: 'text' | 'blank'
   text: string
@@ -228,11 +249,6 @@ function formatDuration(milliseconds: number) {
     .join(':')
 }
 
-function formatScore(value: unknown) {
-  const score = Number(value)
-  if (!Number.isFinite(score)) return '0'
-  return score.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
-}
 
 function persistTimer() {
   if (loadedSessionId === null || session.value?.id !== loadedSessionId || !timerState.value) return
@@ -461,6 +477,13 @@ async function chooseContent(choice: 'continue' | 'restart') {
   finally { contentChoiceBusy.value = false }
 }
 
+function applyExamUpdate(exam: any) {
+  if (!pageAlive) return
+  if (exam?.session && session.value && Number(exam.session.id) === Number(session.value.id)) {
+    session.value = exam.session
+  }
+}
+
 async function load() {
   const generation = ++loadGeneration
   const sid = Number(route.params.id)
@@ -477,9 +500,11 @@ async function load() {
     contentChoiceSessionId.value = null
     session.value = loaded
     loadedSessionId = sid
+    activeSubjectiveId.value = null
     loadPendingVocabulary(session.value.id)
     initializeTimer()
     syncCurrentQuestionTargets()
+    void subjectiveExam.load(session.value.id, session.value.mode === 'paper')
   }
   catch (e) { if (current()) error.value = String(e) }
   finally { if (current()) { timerLoading.value = false; resumeAutomaticTimer() } }
@@ -492,6 +517,8 @@ watch(() => route.params.id, () => {
   timerState.value = null
   timerPromptVisible.value = false
   activeUnitIndex.value = 0
+  activeSubjectiveId.value = null
+  subjectiveExam.reset()
   submissionBusy.value = false
   practiceExitTranslation = null
   void load()
@@ -525,6 +552,7 @@ onBeforeUnmount(() => {
   pausePracticeAutomatically()
   pageAlive = false
   loadGeneration++
+  subjectiveExam.reset()
   removeAfterNavigation()
   window.removeEventListener('pageshow', handlePageShow)
   if (timerTicker !== null) window.clearInterval(timerTicker)
@@ -540,8 +568,9 @@ async function preparePracticeLeave() {
   pageLeaving.value = true
   pausePracticeAutomatically()
   await flushVocabularyOnPracticeExit()
+  await flushSubjectiveAll()
   const current = session.value
-  if (current && current.mode === 'paper' && current.status === 'active') {
+  if (current && current.mode === 'paper' && current.status === 'active' && !subjectiveHasAnyAnswer.value) {
     const sid = Number(current.id)
     try {
       const result: any = await post(`/practice/sessions/${sid}/abandon-if-empty`, {})
@@ -662,6 +691,7 @@ function firstUnanswered(unitIndexes: number[]) {
 }
 
 async function focusUnanswered(unitIndex: number, question: any) {
+  activeSubjectiveId.value = null
   activeUnitIndex.value = unitIndex
   highlightedQuestionId.value = question.id
   unansweredNotice.value = `${session.value.units[unitIndex].title}的第 ${question.number} 题还未作答，已为你定位。`
@@ -718,7 +748,90 @@ async function submitCurrentUnit() {
   }
 }
 
+function focusSubjectiveQuestion(questionId: number, message: string) {
+  activeSubjectiveId.value = questionId
+  unansweredNotice.value = message
+  void new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))).then(() => {
+    const target = document.querySelector<HTMLTextAreaElement>('.subjective-textarea')
+    target?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    target?.focus({ preventScroll: true })
+  })
+}
+
+async function submitSubjectiveCurrent() {
+  if (!activeSubjective.value || session.value?.status !== 'active') return
+  const current = activeSubjective.value
+  if (current.attempt && current.attempt.status !== 'draft' && current.attempt.status !== 'submitted') return
+  if (!String(current.draft || current.attempt?.answer || '').trim()) {
+    focusSubjectiveQuestion(Number(current.question.id), `主观题「${current.question.title}」还未作答，请先写下你的${current.question.kind === 'translation' ? '译文' : '作文'}。`)
+    return
+  }
+  const confirmed = await confirmDialog({
+    title: '确认提交本篇',
+    message: `提交“${current.question.title}”后会锁定答案，不能继续修改；AI 参考评分会在整卷交卷后进行。`,
+    confirmLabel: '确认提交',
+  })
+  if (!confirmed) return
+  submissionBusy.value = true
+  try {
+    await submitSubjectiveItem(Number(current.question.id))
+    unansweredNotice.value = ''
+  } catch (cause) {
+    error.value = String(cause)
+  } finally {
+    submissionBusy.value = false
+  }
+}
+
+async function submitCombinedPaper() {
+  if (!session.value) return
+  const missingObjective = firstUnanswered(session.value.units.map((_: any, index: number) => index))
+  if (missingObjective) {
+    await focusUnanswered(missingObjective.unitIndex, missingObjective.question)
+    return
+  }
+  const missingSubjective = subjectiveItems.value.find(item => {
+    const status = String(item.attempt?.status || 'draft')
+    if (['grading', 'graded', 'failed'].includes(status)) return false
+    const answer = status === 'submitted' ? (item.attempt?.answer || '') : (item.draft || item.attempt?.answer || '')
+    return !String(answer).trim()
+  })
+  if (missingSubjective) {
+    focusSubjectiveQuestion(Number(missingSubjective.question.id), `主观题「${missingSubjective.question.title}」还未作答，已为你定位。`)
+    return
+  }
+  const confirmed = await confirmDialog({
+    title: '确认提交整卷',
+    message: '提交整卷后客观题立即判分，主观题交给 AI 参考评分，且所有题目不能继续修改。',
+    confirmLabel: '确认交卷',
+  })
+  if (!confirmed) return
+  const wasRunning = timerState.value?.mode === 'running'
+  submissionBusy.value = true
+  pausePracticeTimer('submitting')
+  try {
+    const response = await submitSubjectivePaper()
+    if (response.session) session.value = response.session
+    finishTimer()
+    showSessionResult()
+  } catch (e: any) {
+    const detail = e?.detail
+    if (detail?.code === 'incomplete_submission' && detail.source === 'subjective') {
+      focusSubjectiveQuestion(Number(detail.question_id), `${detail.message || '有主观题未作答'}，已为你定位。`)
+      return
+    }
+    if (await handleIncompleteSubmission(e)) return
+    error.value = String(e)
+  } finally {
+    releaseSubmissionTimer(wasRunning)
+  }
+}
+
 async function submitSession() {
+  if (hasSubjectiveItems.value && session.value?.mode === 'paper') {
+    await submitCombinedPaper()
+    return
+  }
   const missing = firstUnanswered(session.value.units.map((_: any, index: number) => index))
   if (missing) {
     await focusUnanswered(missing.unitIndex, missing.question)
@@ -751,9 +864,28 @@ async function submitSession() {
 function switchUnit(index: number) {
   if (!session.value?.units?.[index] || saving.value !== null) return
   activeUnitIndex.value = index
+  activeSubjectiveId.value = null
   unansweredNotice.value = ''
   highlightedQuestionId.value = null
   syncCurrentQuestionTargets()
+}
+
+function selectExamTab(tab: { source: 'objective' | 'subjective'; id: number; objectiveIndex: number }) {
+  if (!session.value || saving.value !== null) return
+  if (tab.source === 'objective') {
+    switchUnit(Number(tab.objectiveIndex))
+    return
+  }
+  if (!subjectiveItems.value.some(item => Number(item.question.id) === Number(tab.id))) return
+  activeSubjectiveId.value = Number(tab.id)
+  unansweredNotice.value = ''
+  highlightedQuestionId.value = null
+}
+
+function openSubjectiveReview(questionId: number) {
+  if (!session.value) return
+  resultPanelVisible.value = false
+  void router.push(`/practice/${session.value.id}/subjective-review/${questionId}`)
 }
 
 function showUnitResult(unitId = activeUnit.value?.id) {
@@ -861,13 +993,13 @@ async function copySelectedTerm() {
       <div style="display:flex;align-items:center;gap:18px">
         <button class="button ghost" @click="router.push('/library')"><ArrowLeft :size="18" />退出</button>
         <div class="unit-tabs" v-if="session">
-          <button v-for="(unit, i) in session.units" :key="unit.id" class="unit-tab" :class="{active:i===activeUnitIndex,submitted:unit.submission?.submitted}" @click="switchUnit(i)">
-            {{ unit.title }}<CheckCircle2 v-if="unit.submission?.submitted" :size="13" />
+          <button v-for="(tab, i) in examTabs" :key="tab.key" class="unit-tab" :class="{active:i===activeExamIndex,submitted:tab.submitted}" @click="selectExamTab(tab)">
+            {{ tab.title }}<CheckCircle2 v-if="tab.submitted" :size="13" />
           </button>
         </div>
       </div>
       <div v-if="session" class="practice-status">
-        <span v-if="saving"><Save :size="15" />正在保存</span><span v-else>已完成 {{ progress.answered }}/{{ progress.total }}</span>
+        <span v-if="saving || subjectiveSavingAny"><Save :size="15" />正在保存</span><span v-else-if="activeSubjective">主观题 · {{ activeSubjective.question.kind_label }}</span><span v-else>已完成 {{ progress.answered }}/{{ progress.total }}</span>
         <div v-if="timerEnabled" class="practice-timer" :class="{ paused: timerState?.mode === 'paused', finished: timerState?.mode === 'finished' }" aria-live="polite">
           <Clock3 :size="16" />
           <span v-if="timerState?.mode === 'finished'" class="timer-label">本次用时</span>
@@ -886,18 +1018,20 @@ async function copySelectedTerm() {
           aria-label="查看整卷成绩"
           @click="showSessionResult"
         >
-          <Award :size="16" />整卷 {{ formatScore(session.score) }} / {{ formatScore(session.max_score) }}
+          <Award :size="16" />整卷 {{ formatScore(paperSummary.totalScore) }} / {{ formatScore(paperSummary.totalMax) }}<template v-if="paperSummary.subjective.pending"> · 主观题评分中</template><template v-else-if="paperSummary.subjective.failed"> · 部分主观题待重评</template>
         </button>
       </div>
     </header>
     <div v-if="error" class="warning" style="margin:15px">{{ error }}</div>
+    <div v-if="subjectiveLoadError" class="warning" style="margin:15px">主观题状态读取失败：{{ subjectiveLoadError }}</div>
+    <div v-if="subjectiveSaveError" class="warning" style="margin:15px" role="alert">主观题草稿暂未保存：{{ subjectiveSaveError }}</div>
     <div v-if="contentChoiceNotice" class="transfer-notice" role="status">{{ contentChoiceNotice }}</div>
     <div v-if="timerSaveError" class="warning" style="margin:0 15px 12px" role="alert">{{ timerSaveError }}</div>
     <div v-else-if="timerNotice" class="timer-notice" role="status">{{ timerNotice }}</div>
     <div v-if="unansweredNotice" class="unanswered-banner" role="alert">
       <AlertCircle :size="18" />{{ unansweredNotice }}
     </div>
-    <div v-if="session && activeUnit" class="practice-layout" :class="{'listening-layout':isListening}">
+    <div v-if="session && activeUnit && !activeSubjective" class="practice-layout" :class="{'listening-layout':isListening}">
       <section class="passage-pane" :class="{'listening-console-pane':isListening}">
         <span class="eyebrow">{{ activeUnit.year }} · {{ activeUnit.title }}</span>
         <ListeningPlayer
@@ -1084,129 +1218,50 @@ async function copySelectedTerm() {
         <button v-else class="button secondary" @click="router.push('/wrong')">查看错题</button>
       </footer>
     </div>
+    <div v-else-if="session && activeSubjective" class="practice-layout subjective-layout">
+      <SubjectiveExamPanel
+        :item="activeSubjective"
+        :session-status="session.status"
+        @answer="updateSubjectiveAnswer(activeSubjective.question.id, $event)"
+        @review="openSubjectiveReview(activeSubjective.question.id)"
+      />
+      <footer class="practice-footer subjective-footer">
+        <div class="practice-footer-summary">
+          <span>{{ examPosition }} / {{ examTabs.length }} 部分</span>
+          <span v-if="activeSubjective.attempt?.status === 'graded'">AI 参考分 {{ formatScore(activeSubjective.attempt.score) }} / {{ formatScore(activeSubjective.attempt.max_score) }}</span>
+          <span v-else-if="activeSubjective.attempt?.status === 'submitted'">本题已提交</span>
+          <span v-else-if="activeSubjective.attempt?.status === 'grading'">AI 评分中…</span>
+          <span v-else-if="activeSubjective.attempt?.status === 'failed'">评分失败</span>
+        </div>
+        <div v-if="session.status==='active'" class="practice-submit-actions">
+          <button v-if="session.mode==='paper' && activeSubjective.attempt?.status !== 'submitted'" class="button secondary" type="button" :disabled="submissionBusy" @click="submitSubjectiveCurrent">
+            <CheckCircle2 :size="16" />提交本篇
+          </button>
+          <button class="button" type="button" :disabled="submissionBusy" @click="submitSession">
+            <Send :size="16" />{{ session.mode === 'paper' ? '整卷交卷' : '提交练习' }}
+          </button>
+        </div>
+        <button v-else class="button secondary" type="button" @click="showSessionResult">查看整卷成绩</button>
+      </footer>
+    </div>
     <div v-else class="loading">正在展开试卷…</div>
     <div v-if="vocabMenu.visible" class="vocab-context-menu" :style="{left:`${vocabMenu.x}px`,top:`${vocabMenu.y}px`}" @click.stop>
       <button @click="addSelectedVocabulary">加入单词本</button>
       <button @click="copySelectedTerm">复制所选内容</button>
     </div>
     <div v-if="vocabularyToast" class="toast vocabulary-toast">{{ vocabularyToast }}</div>
-    <section
+    <PracticeResultDialog
       v-if="resultPanelVisible && session"
-      class="result-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="practice-result-title"
-      @click.self="resultPanelVisible=false"
-    >
-      <div class="result-dialog card">
-        <button
-          class="result-dialog-close"
-          type="button"
-          aria-label="关闭成绩面板"
-          @click="resultPanelVisible=false"
-        >
-          <X :size="19" />
-        </button>
-
-        <template v-if="resultPanelMode === 'unit' && resultUnit?.submission?.submitted">
-          <div class="result-dialog-heading">
-            <span class="result-icon"><CheckCircle2 :size="27" /></span>
-            <div>
-              <span class="eyebrow">UNIT COMPLETE</span>
-              <h2 id="practice-result-title">{{ resultUnit.title }}已提交</h2>
-              <p>本篇成绩已保存，其他篇目仍可继续作答。</p>
-            </div>
-          </div>
-          <div class="result-score-hero">
-            <span>本篇得分</span>
-            <strong>
-              {{ formatScore(resultUnit.submission.score) }}
-              <small>/ {{ formatScore(resultUnit.submission.max_score) }}</small>
-            </strong>
-          </div>
-          <div class="result-stat-grid">
-            <div class="result-stat correct">
-              <span>答对</span>
-              <strong>{{ resultUnit.submission.correct_count ?? 0 }}</strong>
-              <small>共 {{ resultUnit.submission.question_count ?? resultUnit.questions.length }} 题</small>
-            </div>
-            <div class="result-stat wrong">
-              <span>答错</span>
-              <strong>{{ resultUnit.submission.wrong_count ?? 0 }}</strong>
-              <small>{{ resultUnit.submission.wrong_count ? '已自动加入错题本' : '本篇全部答对' }}</small>
-            </div>
-          </div>
-          <div class="result-dialog-actions">
-            <button class="button secondary" type="button" @click="resultPanelVisible=false">
-              查看本篇对错
-            </button>
-            <button
-              v-if="hasPendingUnits"
-              class="button"
-              type="button"
-              @click="continueToPendingUnit(resultUnit.id)"
-            >
-              继续下一篇<ChevronRight :size="16" />
-            </button>
-            <button v-else class="button" type="button" @click="resultPanelVisible=false">
-              完成
-            </button>
-          </div>
-        </template>
-
-        <template v-else-if="overallResult">
-          <div class="result-dialog-heading">
-            <span class="result-icon paper"><Award :size="29" /></span>
-            <div>
-              <span class="eyebrow">PAPER COMPLETE</span>
-              <h2 id="practice-result-title">{{ session.units[0]?.year || '' }} 年整卷成绩</h2>
-              <p>所有客观题已判分，各篇成绩如下。</p>
-            </div>
-          </div>
-          <div class="paper-result-overview">
-            <div class="result-score-hero paper">
-              <span>整卷总分</span>
-              <strong>
-                {{ formatScore(overallResult.score) }}
-                <small>/ {{ formatScore(overallResult.max_score) }}</small>
-              </strong>
-            </div>
-            <div class="paper-result-counts">
-              <span><b>{{ overallResult.correct_count }}</b> 题答对</span>
-              <span><b>{{ overallResult.wrong_count }}</b> 题答错</span>
-              <span>共 {{ overallResult.question_count }} 题</span>
-            </div>
-          </div>
-          <div class="unit-result-list" aria-label="各篇成绩">
-            <button
-              v-for="unit in session.units"
-              :key="unit.id"
-              type="button"
-              class="unit-result-row"
-              @click="openUnitFromResult(unit.id)"
-            >
-              <span class="unit-result-title">
-                <small>第 {{ unit.sequence }} 篇</small>
-                <strong>{{ unit.title }}</strong>
-              </span>
-              <span class="unit-result-numbers">
-                <strong>{{ formatScore(unit.submission.score) }} / {{ formatScore(unit.submission.max_score) }}</strong>
-                <small>错 {{ unit.submission.wrong_count ?? 0 }} 题</small>
-              </span>
-              <ChevronRight :size="17" />
-            </button>
-          </div>
-          <div class="result-dialog-actions">
-            <button class="button secondary" type="button" @click="router.push('/wrong')">
-              查看错题本
-            </button>
-            <button class="button" type="button" @click="resultPanelVisible=false">
-              返回试卷
-            </button>
-          </div>
-        </template>
-      </div>
-    </section>
+      :session="session"
+      :mode="resultPanelMode"
+      :unit-id="resultPanelUnitId"
+      :subjective-items="subjectiveItems"
+      @close="resultPanelVisible=false"
+      @continue-pending="continueToPendingUnit"
+      @open-unit="openUnitFromResult"
+      @wrong-book="router.push('/wrong')"
+      @open-subjective-review="openSubjectiveReview"
+    />
     <section v-if="timerPromptVisible" class="timer-overlay" role="dialog" aria-modal="true" aria-labelledby="timer-choice-title">
       <div class="timer-dialog card">
         <span class="timer-dialog-icon"><Clock3 :size="30" /></span>
@@ -1237,3 +1292,43 @@ async function copySelectedTerm() {
     </section>
   </div>
 </template>
+
+<style scoped>
+@media (max-width: 980px) {
+  .practice-top > div:first-child {
+    display: flex;
+    flex: 1 1 100%;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .practice-top > div:first-child > .button {
+    flex: none;
+    min-height: 40px;
+    padding: 8px;
+    white-space: nowrap;
+  }
+  .practice-top .unit-tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .practice-top .unit-tabs::-webkit-scrollbar { display: none; }
+  .practice-top .practice-status {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    margin-left: 0;
+    min-width: 0;
+  }
+}
+@media (max-width: 720px) {
+  .practice-top { padding: 8px 10px 6px; gap: 6px 8px; }
+  .subjective-layout .subjective-question-pane { padding-top: 24px; padding-bottom: 24px; }
+  .subjective-layout .subjective-answer-pane { padding-bottom: 100px; }
+}
+</style>

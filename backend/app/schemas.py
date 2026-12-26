@@ -307,3 +307,90 @@ class VocabularyRequestRun(BaseModel):
         if type(value) is not bool:
             raise ValueError('Confirmation must be boolean')
         return value
+
+
+class SubjectiveQuestionCreate(BaseModel):
+    external_id: str = Field(default="", max_length=80)
+    paper_id: int | None = None
+    paper_year: int | None = Field(default=None, ge=1990, le=2100)
+    paper_subject: str | None = Field(default=None, max_length=60)
+    paper_title: str | None = Field(default=None, max_length=200)
+    sequence: int = Field(default=0, ge=0, le=1000)
+    kind: Literal["writing", "translation"]
+    title: str = Field(min_length=1, max_length=200)
+    year: int | None = Field(default=None, ge=1990, le=2100)
+    subject: str = Field(default="", max_length=60)
+    prompt: str = Field(default="", max_length=12000)
+    requirements: str = Field(default="", max_length=4000)
+    reference_answer: str = Field(default="", max_length=20000)
+    rubric: str = Field(default="", max_length=20000)
+    max_score: float | None = Field(default=None, gt=0, le=100)
+    min_words: int | None = Field(default=None, ge=0, le=10000)
+    max_words: int | None = Field(default=None, ge=0, le=10000)
+    image_data_url: str | None = Field(default=None, max_length=10_000_000)
+    image_note: str = Field(default="", max_length=2000)
+
+
+class SubjectiveQuestionUpdate(BaseModel):
+    external_id: str | None = Field(default=None, max_length=80)
+    paper_id: int | None = None
+    sequence: int | None = Field(default=None, ge=0, le=1000)
+    kind: Literal["writing", "translation"] | None = None
+    title: str | None = Field(default=None, max_length=200)
+    year: int | None = Field(default=None, ge=1990, le=2100)
+    subject: str | None = Field(default=None, max_length=60)
+    prompt: str | None = Field(default=None, max_length=12000)
+    requirements: str | None = Field(default=None, max_length=4000)
+    reference_answer: str | None = Field(default=None, max_length=20000)
+    rubric: str | None = Field(default=None, max_length=20000)
+    max_score: float | None = Field(default=None, gt=0, le=100)
+    min_words: int | None = Field(default=None, ge=0, le=10000)
+    max_words: int | None = Field(default=None, ge=0, le=10000)
+    image_data_url: str | None = Field(default=None, max_length=10_000_000)
+    image_note: str | None = Field(default=None, max_length=2000)
+    remove_image: bool = False
+
+
+class SubjectiveImportRequest(BaseModel):
+    mode: Literal["questions", "answers", "full"] = "questions"
+    items: list[dict[str, Any]] = Field(default_factory=list, max_length=2000)
+
+
+class PaperPackageSection(BaseModel):
+    kind: Literal["subjective"] = "subjective"
+    type: Literal["writing", "translation"] | None = None
+    subtype: str = Field(default="", max_length=40)
+    title: str = Field(default="", max_length=200)
+    prompt: str = Field(default="", max_length=12000)
+    requirements: str = Field(default="", max_length=4000)
+    reference_answer: str = Field(default="", max_length=20000)
+    rubric: str = Field(default="", max_length=20000)
+    max_score: float | None = Field(default=None, gt=0, le=100)
+    min_words: int | None = Field(default=None, ge=0, le=10000)
+    max_words: int | None = Field(default=None, ge=0, le=10000)
+    sequence: int | None = Field(default=None, ge=0, le=1000)
+    external_id: str = Field(default="", max_length=80)
+    image_data_url: str | None = Field(default=None, max_length=10_000_000)
+    image_note: str = Field(default="", max_length=2000)
+
+
+class PaperPackagePayload(BaseModel):
+    paper_id: int | None = None
+    paper: dict[str, Any] | None = None
+    sections: list[PaperPackageSection] = Field(default_factory=list, max_length=100)
+    overwrite: bool = False
+
+
+class SubjectiveAnswerSave(BaseModel):
+    answer: str = Field(default="", max_length=40000)
+
+
+class SubjectiveChatRequest(BaseModel):
+    message: str = Field(default="", max_length=8000)
+    profile_id: int | None = None
+    model_id: str | None = Field(default=None, max_length=200)
+    attachments: list[AiChatAttachment] | None = None
+
+class SubjectiveRegradeRequest(BaseModel):
+    profile_id: int | None = None
+    model_id: str | None = Field(default=None, max_length=200)

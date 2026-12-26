@@ -1,21 +1,26 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import AiAssistant from './components/AiAssistant.vue'
-import DashboardView from './views/DashboardView.vue'
-import ImportView from './views/ImportView.vue'
-import LibraryView from './views/LibraryView.vue'
-import PracticeView from './views/PracticeView.vue'
-import SettingsHubView from './views/SettingsHubView.vue'
-import SettingsView from './views/SettingsView.vue'
-import VocabularySettingsView from './views/VocabularySettingsView.vue'
-import WrongAnalysisView from './views/WrongAnalysisView.vue'
-import WrongView from './views/WrongView.vue'
-import VocabularyView from './views/VocabularyView.vue'
-import DailyStudyView from './views/DailyStudyView.vue'
-import TrashView from './views/TrashView.vue'
-import HelpView from './views/HelpView.vue'
-import SyncSettingsView from './views/SyncSettingsView.vue'
-import UpdatesSettingsView from './views/UpdatesSettingsView.vue'
-import DiagnosticsSettingsView from './views/DiagnosticsSettingsView.vue'
+
+// Route views are loaded on demand. This keeps the initial bundle small while
+// preserving the same URLs and navigation behaviour.
+const DashboardView = () => import('./views/DashboardView.vue')
+const LibraryView = () => import('./views/LibraryView.vue')
+const PracticeView = () => import('./views/PracticeView.vue')
+const SubjectiveView = () => import('./views/SubjectiveView.vue')
+const SubjectiveReviewView = () => import('./views/SubjectiveReviewView.vue')
+const WrongView = () => import('./views/WrongView.vue')
+const WrongAnalysisView = () => import('./views/WrongAnalysisView.vue')
+const VocabularyView = () => import('./views/VocabularyView.vue')
+const DailyStudyView = () => import('./views/DailyStudyView.vue')
+const ImportView = () => import('./views/ImportView.vue')
+const AiAssistant = () => import('./components/AiAssistant.vue')
+const SettingsHubView = () => import('./views/SettingsHubView.vue')
+const SettingsView = () => import('./views/SettingsView.vue')
+const VocabularySettingsView = () => import('./views/VocabularySettingsView.vue')
+const SyncSettingsView = () => import('./views/SyncSettingsView.vue')
+const UpdatesSettingsView = () => import('./views/UpdatesSettingsView.vue')
+const DiagnosticsSettingsView = () => import('./views/DiagnosticsSettingsView.vue')
+const TrashView = () => import('./views/TrashView.vue')
+const HelpView = () => import('./views/HelpView.vue')
 
 export default createRouter({
   history: createWebHistory(),
@@ -25,6 +30,8 @@ export default createRouter({
   routes: [
     { path: '/', component: DashboardView },
     { path: '/library', component: LibraryView },
+    { path: '/subjective', component: SubjectiveView },
+    { path: '/practice/:id(\\d+)/subjective-review/:questionId(\\d+)', component: SubjectiveReviewView },
     { path: '/practice/:id', component: PracticeView },
     { path: '/wrong', component: WrongView },
     { path: '/wrong/:unitId/analysis', component: WrongAnalysisView },

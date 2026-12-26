@@ -15,18 +15,21 @@ from .routers import (
     ai,
     dashboard,
     imports,
+    paper_exams,
     papers,
     practice,
     question_bank_profiles,
     question_banks,
     remote_question_banks,
     speech,
+    subjective,
     sync,
     updates,
     vocabulary,
     wrong,
 )
 from .services.ai_client import ensure_ai_model_catalog
+from .services.subjective import recover_stale_grading
 from .services.bundled_banks import install_bundled_question_banks
 from .services.listening import repair_published_listening_assets
 from .services.vocabulary import clean_machine_meanings, translate_queued_vocabulary
@@ -48,6 +51,7 @@ async def lifespan(_: FastAPI):
         connection.commit()
         from .services.vocabulary_requests import recover
         recover(connection)
+        recover_stale_grading(connection)
         purge_expired(connection)
         repair_published_listening_assets(connection)
     threading.Thread(
@@ -75,6 +79,8 @@ app.add_middleware(
 app.include_router(dashboard.router, prefix="/api")
 app.include_router(papers.router, prefix="/api")
 app.include_router(practice.router, prefix="/api")
+app.include_router(paper_exams.router, prefix="/api")
+app.include_router(subjective.router, prefix="/api")
 app.include_router(wrong.router, prefix="/api")
 app.include_router(imports.router, prefix="/api")
 app.include_router(question_banks.router, prefix="/api")

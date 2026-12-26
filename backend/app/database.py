@@ -498,6 +498,76 @@ WHERE default_model <> '';
 
 CREATE INDEX IF NOT EXISTS idx_units_paper ON units(paper_id);
 CREATE INDEX IF NOT EXISTS idx_questions_unit ON questions(unit_id);
+/* Subjective questions live outside the objective paper/unit tables. They are
+   linked to an objective paper and practice session by reference id only. */
+CREATE TABLE IF NOT EXISTS subjective_questions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    external_id TEXT NOT NULL DEFAULT '',
+    paper_id INTEGER,
+    sequence INTEGER NOT NULL DEFAULT 0,
+    kind TEXT NOT NULL DEFAULT 'writing',
+    title TEXT NOT NULL,
+    year INTEGER,
+    subject TEXT NOT NULL DEFAULT '',
+    prompt TEXT NOT NULL DEFAULT '',
+    requirements TEXT NOT NULL DEFAULT '',
+    reference_answer TEXT NOT NULL DEFAULT '',
+    rubric TEXT NOT NULL DEFAULT '',
+    max_score REAL NOT NULL DEFAULT 20,
+    min_words INTEGER,
+    max_words INTEGER,
+    image_filename TEXT NOT NULL DEFAULT '',
+    image_mime TEXT NOT NULL DEFAULT '',
+    image_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (paper_id) REFERENCES papers(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS subjective_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    question_id INTEGER NOT NULL,
+    practice_session_id INTEGER,
+    answer TEXT NOT NULL DEFAULT '',
+    word_count INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'draft',
+    score REAL,
+    max_score REAL NOT NULL DEFAULT 20,
+    band TEXT NOT NULL DEFAULT '',
+    feedback_json TEXT NOT NULL DEFAULT '{}',
+    reference_answer TEXT NOT NULL DEFAULT '',
+    rubric TEXT NOT NULL DEFAULT '',
+    model_profile_id INTEGER,
+    model_profile_name TEXT NOT NULL DEFAULT '',
+    model_id TEXT NOT NULL DEFAULT '',
+    model_name TEXT NOT NULL DEFAULT '',
+    error TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    submitted_at TEXT,
+    graded_at TEXT,
+    FOREIGN KEY (question_id) REFERENCES subjective_questions(id) ON DELETE CASCADE,
+    FOREIGN KEY (practice_session_id) REFERENCES practice_sessions(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS subjective_review_conversations (
+    attempt_id INTEGER PRIMARY KEY,
+    conversation_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (attempt_id) REFERENCES subjective_attempts(id) ON DELETE CASCADE,
+    FOREIGN KEY (conversation_id) REFERENCES ai_conversations(id) ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_subjective_questions_external
+    ON subjective_questions(external_id) WHERE external_id <> '';
+CREATE INDEX IF NOT EXISTS idx_subjective_questions_paper
+    ON subjective_questions(paper_id, sequence, id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_subjective_attempts_session_question
+    ON subjective_attempts(practice_session_id, question_id)
+    WHERE practice_session_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_subjective_attempts_question
+    ON subjective_attempts(question_id, id DESC);
+
 CREATE INDEX IF NOT EXISTS idx_answers_session ON practice_answers(session_id);
 CREATE INDEX IF NOT EXISTS idx_answer_events_question
     ON practice_answer_events(question_id, changed_at DESC);

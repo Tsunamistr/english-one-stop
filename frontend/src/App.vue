@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppDialogHost from './components/AppDialogHost.vue'
-import { BookMarked, BookOpenText, FileUp, House, LibraryBig, Moon, MoreHorizontal, NotebookPen, Settings2, Sparkles, Sun } from 'lucide-vue-next'
+import { BookMarked, BookOpenText, FileUp, House, LibraryBig, Moon, MoreHorizontal, NotebookPen, PenLine, Settings2, Sparkles, Sun } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useThemeState } from './composables/useThemeState'
@@ -10,7 +10,8 @@ const dark = useThemeState()
 const moreOpen = ref(false)
 const morePanel = ref<HTMLElement | null>(null)
 const moreActive = computed(() =>
-  route.path.startsWith('/imports') || route.path.startsWith('/assistant') || route.path.startsWith('/settings'),
+  route.path.startsWith('/imports') || route.path.startsWith('/assistant')
+  || route.path.startsWith('/settings') || route.path.startsWith('/subjective'),
 )
 async function toggleMore() {
   moreOpen.value = !moreOpen.value
@@ -51,6 +52,7 @@ onMounted(() => {
       <nav class="desktop-nav" aria-label="主要导航">
         <RouterLink to="/"><House :size="21" :stroke-width="1.7" /><span>首页</span></RouterLink>
         <RouterLink to="/library"><LibraryBig :size="21" :stroke-width="1.7" /><span>题库与练习</span></RouterLink>
+        <RouterLink to="/subjective" class="nav-more-item"><PenLine :size="21" :stroke-width="1.7" /><span>主观题</span></RouterLink>
         <RouterLink to="/wrong"><NotebookPen :size="21" :stroke-width="1.7" /><span>错题本</span></RouterLink>
         <RouterLink to="/vocabulary"><BookMarked :size="21" :stroke-width="1.7" /><span>单词本</span></RouterLink>
         <RouterLink to="/imports" class="nav-more-item"><FileUp :size="21" :stroke-width="1.7" /><span>导入题库</span></RouterLink>
@@ -87,6 +89,7 @@ onMounted(() => {
         @keydown.esc="moreOpen = false"
       >
         <span class="mobile-more-title">更多</span>
+        <RouterLink to="/subjective" class="mobile-more-link" @click="moreOpen = false"><PenLine :size="19" /><span>主观题</span></RouterLink>
         <RouterLink to="/imports" class="mobile-more-link" @click="moreOpen = false"><FileUp :size="19" /><span>导入题库</span></RouterLink>
         <RouterLink to="/assistant" class="mobile-more-link" @click="moreOpen = false"><Sparkles :size="19" /><span>AI 学习助手</span></RouterLink>
         <RouterLink to="/settings" class="mobile-more-link" @click="moreOpen = false"><Settings2 :size="19" /><span>设置</span></RouterLink>
