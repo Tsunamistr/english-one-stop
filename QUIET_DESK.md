@@ -55,6 +55,13 @@
 - **实际数据库的导入结果**：活动题库里已有本地 2026 真题（paper 18，45 道客观题），所以完整包校验按规则报“已存在试卷”并拒绝覆盖。改用只含 3 道主观题的补全包，从「导入题库 → 整卷导入」上传校验（补全到已有试卷、新建 3 更新 0、无告警错误）并发布成功；paper 18 现在绑定「2026 英语一 翻译 / 小作文 / 大作文」，大作文配图 334,869 字节 PNG 可正常访问；真实练习会话返回 6 个客观题单元 + 3 个主观题项，标签栏 9 项，无参考答案/评分标准泄露，Part B 固定链与候选段落可见，大作文图表与输入框正常，无 console/page error。测试创建的练习会话及答案已删除，未留下测试试卷；导入前数据库备份在 `../english-practice-machine-design/exam-2026/work/question_bank.before-2026-supplement.db`。
 - **与本地题库的差异**：均在 `exam-2026/verification.json` 列明。要点：45 题答案、题号、分值全部一致；manifest 保留了 PDF 中完整的选项词尾与标点（本地库多处尾字母被截断，如 38 题 A），Q5 A 按 PDF 为 `prospects`（本地库 `prospect`），Q31 题干按 PDF 带 `Sir John`；少数阅读正文措辞与本地库不同时以 PDF 为准（如 Text 2 本地库多出的 `while so many of our members remain unemployed...` 不在此 PDF 中）。整卷新试卷导入路径在隔离的临时数据库副本中验证（6 单元/45 题/168 选项/3 主观题、固定链 8 项）；当前环境仍无可用模型，因此真实试卷的 AI 判分与复盘对话链路未调用；翻译/作文参考答案与评分标准是辅助生成的参考文本，不是官方答案，可用补全包继续更新。
 
+### 第七轮：迁移 Command Code 密钥并接通真实 AI 判分（2026-12-26，代码提交 `f293dc4`）
+
+- **密钥迁移**：从本机 OpenCode 凭据库（`opencode.db` 的 `credential` 表，`integration_id=commandcode`，`active=1`）读取当前会话使用的 Command Code 凭据，在应用内通过现有 AI 配置接口创建名为「Command Code（DeepSeek V4.1 Flash）」的 profile（id=2）：协议 `openai-chat`、Base URL `https://api.commandcode.ai/provider/v1`、模型 `deepseek/deepseek-v4.1-flash`、启用并设为默认；密钥存入应用自己的 DPAPI 保护 sidecar（`backend/data/question_bank.model-keys.dpapi`），不写入文档、日志或 Git。本地模型 profile 保留但非默认、无模型；模型选择器只暴露这一个可用模型。
+- **协议适配修复**（`backend/app/services/ai_client.py`）：Command Code 的 OpenAI 兼容端点强制要求 `CommandCode-Session-Id` 请求头（缺了返回 HTTP 400 `session_id_required`）。当解析后的聊天地址主机为 `api.commandcode.ai` 时，在每次 `chat_completion` 请求前生成一个 UUID 作为该对话的 session ID；重试和 `response_format` 回退复用同一值。新增 `tests/test_ai_client.py` 用例，`tests.test_ai_client` + `tests.test_ai_adapters` 共 14 项通过。
+- **真实链路验证**：`POST /api/ai/profiles/2/test` 返回「连接成功」。在隔离的数据库副本（`exam-2026/work/grading-temp`，含 DB、DPAPI sidecar 和作文配图）上对真实 2026 试卷的 3 道主观题作答并调用真实评分：翻译 9/10（22.5s）、小作文 9/10（15.6s）、带图大作文 16.5/20（23.9s，反馈引用了两幅图表数据，确认图片进入视觉模型）；对子题调用复盘对话成功（28.6s）。实际数据库未写入测试作答/会话（仍 0 sessions / 0 attempts / 0 conversations），只保留新 AI profile 与密钥 sidecar。
+- **验收材料**：`../english-practice-machine-design/exam-2026/ai-grading.json` 及 `ui/2026-ai-settings-commandcode*.png`；测试分数基于辅助生成的样答与参考标准，不是官方成绩。
+
 ## 构建
 
 在 `frontend` 目录执行：
