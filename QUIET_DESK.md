@@ -313,6 +313,19 @@
   - `pnpm run build` 通过。隔离临时副本后端预置 13 个历史登录日后，Playwright 打开主页自动记录今天：显示最长连续 8 天、当前连续 8 天、累计点亮 14 天；网格 112 格（16 周 × 7 天）、14 格点亮、今天 1 格带描边、6 个未来格；`POST /api/activity/check-in` 每次页面加载只发出 1 次（App 与首页并发去重）并返回 200；中英文/明暗主题截图与 1620、1280、980、760 宽度检查均无横向溢出、0 console/page error；接口对非法日期返回 400 及对应中英文 `activity_day_invalid` 消息。截图 `home-checkin-light-en.png`、`home-checkin-dark-zh.png`、`home-checkin-light-en-1280.png`、`home-checkin-light-en-980.png`、`home-checkin-dark-en-760.png`。
   - 真实数据后端已切回新代码并创建空的 `activity_days` 表（首次打开主页即记录当天），没有写入测试登录日期；真实阅读缓存与单词本未改动。
 
+### 第三十轮：登录统计移到右上角日期叶上方，精简为近 4 周小日历（2026-12-28，代码提交 `e6a1161`）
+
+- **调整原因**：上一轮把登录统计做成了「学习待办」下方的整行卡片，信息完整但把「题型练习」推出首屏，也浪费了日期卡旁右上角的留白。本轮按用户建议把登录统计移到日期叶上方，并大幅精简排版。
+- **后端**：`services/activity.py` 的 `WINDOW_WEEKS` 从 16 改为 4；接口字段不变，`window_start / window_end / window_days / days` 现在描述近 4 周（周一起始并包含本周），`current_streak / longest_streak / total_days` 仍统计全部历史。`tests/test_activity.py` 窗口测试同步改为 4 周（窗口 `2026-12-07` 至 `2027-01-03`，窗口外的 `2026-01-01`、`2026-09-14`、`2026-12-06` 仍计入累计）。
+- **前端（`DashboardView.vue`）**：
+  - 移除「Today」与「题型练习」之间的整行卡片；头部右侧新增 `.masthead-aside` 纵列，上方是宽 250px 的登录统计卡，下方是原日期叶，右边缘对齐。1620 宽度下页面主内容区（题型练习）起始位置从 772px 提前到 596px，整页练习列表与题库概览在 1000px 高度内完整可见；1620/1440/1280/1180 下主标题仍保持 2 行，未被挤压换行。
+  - 卡片只保留：`Login streak / 登录统计` 标题 + `Last 4 weeks / 近 4 周` 小标；大号最长连续天数 + `days / 天` 与 `Longest streak / 最长连续登录`；以及 7 列（周一至周日）× 4 行（近 4 周）点亮网格。去掉当前连续天数、累计天数、图例、月份标签等次要信息；已点亮为 16px 荧光黄方块（圆角 4px），今天带墨色描边，未来日期淡框，悬停显示日期与状态；`aria-label` 仍完整说明最长连续、近 4 周点亮数与累计天数。
+  - ≤760px 隐藏统计卡（保留日期叶），避免窄屏挤压标题；桌面端明暗主题与中英文工作日（M T W T F S S / 一 二 三 四 五 六 日）均适配。
+- **验证**：
+  - `tests.test_activity` 4 项（窗口断言改为 4 周）与 reading/backup/dictionary 合计 30 项通过；`pnpm run build` 通过。
+  - Playwright 通过路由拦截返回 4 周模拟摘要（不写入真实库）：卡片 28 格（7×4）、11 格点亮、今天 1 格描边、6 个未来格；工作日表头与点阵列对齐；每次页面加载仅发出 1 次打卡请求；截图与尺寸检查覆盖 1620、1440、1280、1180 宽度、中英文、明暗主题，主标题均 2 行、无横向溢出、0 console/page error。截图 `home-checkin-aside-light-en.png`、`home-checkin-aside-dark-zh.png`、`home-checkin-aside-light-en-1440.png`、`home-checkin-aside-light-en-1280.png`、`home-checkin-aside-dark-zh-1180.png`。
+  - 真实后端已以 4 周窗口代码重启，`activity_days` 仍为空，没有写入测试打卡日期。
+
 ## 构建
 
 在 `frontend` 目录执行：
