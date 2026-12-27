@@ -176,6 +176,16 @@
   - 前端 `pnpm run build`（`vue-tsc` + Vite）通过。Playwright `round18-checks.cjs`：备份页明暗主题无横向溢出、下载不含密钥备份成功（实际响应 zip 含 2 个数据文件且无 sidecar）、mock 恢复确认/完成面板与文件上传恢复无 console/page error；mock AI 任务重连显示进度→完成→冲突提示→Review update 差异→确认更新→结果面板（含 safety snapshot 提示）全流程通过，弹窗无中文 UI 文本泄漏；截图 `round18-backup-light.png`、`round18-backup-dark.png`、`round18-backup-restored.png`、`round18-ai-reconnect-active.png`、`round18-package-update-diff.png`、`round18-package-update-confirm.png`、`round18-package-update-result.png`，结果 `round18-verification.json`。
   - 深层英文 UI 渲染检查：`/`、`/wrong`、`/assistant`、`/subjective`（含新建题目弹窗）、`/imports?section=labeling`、`/settings`、`/settings/backup` 无中文 UI 文案残留（仅设置页保留「中文」语言按钮）；中文模式下备份页、主观题弹窗、整卷导入弹窗显示中文标签；无溢出/无 console error。实际数据库未执行恢复或更新导入（备份下载/读取与只读校验除外），仅新增自动备份文件于本地 `backend/data/backups/`。
 
+### 第十九轮：视觉重心与信息层级清理（2026-12-27）
+
+只改前端模板、文案与样式（`PaperPackageImportDialog.vue`、`BackupView.vue`、`HelpView.vue`、`ImportView.vue`、`settings-pages.css`），未改接口、数据与持久化行为。
+
+- **整卷导入弹窗**：把两段说明文字改为「1 添加页面 / 2 AI 识别 / 3 预览发布」三步条；上传区改成「虚线文件拖放卡（图标 + 标题 + 说明 + 按钮）+ 可选答案卡」双栏布局；长说明收进底部可展开的「使用说明与格式说明」；原有提示压成一行小胶囊；格式包模式复用同一拖放卡（选包 / 示例）与胶囊行。
+- **备份与恢复页**：页头副标题和卡片导语缩短；导出统计下方两张卡统一为「标题 + Private / Shareable 标签 + 一行说明 + 按钮」；恢复卡把三点列表整理成「先保存安全快照 / 替换当前数据 / 密钥与局域网配对」要点清单，按钮下只留「仅支持备份 zip」。
+- **帮助与反馈页**：副标题缩短；快速排查改为「小标题 + 一行说明」的要点列表；问题报告说明后加「复现步骤 / 预期与实际 / 不含隐私内容」胶囊，按钮贴底对齐；诊断隐私说明改为高亮框，拆成标题 + 「仅本机 · 无遥测」徽标 + 三列「不会记录」要点。
+- **从文档导入**：Word/PDF 导入改成文件选择卡（图标 + 已选文件名或提示 + 选择文件）、模型辅助分成「模型辅助」分组下两张带标题与一行说明的复选卡（关闭时次项置灰），长提示并入说明行，移除散落的三段小字。
+- **验证**：`pnpm run build` 通过；Playwright 1620×1000 复测英文明亮 `/help`、`/settings/backup`、整卷导入弹窗（AI 页、格式包页、展开说明）与 `/imports?section=document`，中文模式复测 `/imports?section=document`，均无横向溢出、无 console/page error、英文界面无中文残留；暗色模式复测 `/help` 与弹窗展开说明无异常。截图 `clutter2-*.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
