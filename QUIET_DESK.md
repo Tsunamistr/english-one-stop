@@ -236,6 +236,9 @@
   - 首页：箴言保持 Newsreader 300 并放大至 4rem；日期卡改为撕页日历（墨线直角框 + 黄色 4px 偏移阴影 + 顶部虚线装订）；“Today”“Practice by section”标题加基线法则；练习列表由四张独立圆角卡改为**单张索引纸**（38px 图标 + 衬线科目名 + 细线分隔 + 箭头），悬停为荧光笔淡底；“Question bank”改为墨蓝账本卡（黄色 5px 偏移阴影 + 顶部黄色标条 + 衬线斜体标签 + 大号衬线数字 + 黄色链接）；学习待办改为纸签卡片。
   - 全站组件：Library 试卷卡改为衬线标题 + 墨线描边、悬停黄色偏移阴影；AI Tutor 工作区/历史栏/输入区从淡黄大色块改回中性纸面（仅保留图标瓦片与主按钮），工作区加墨线外框；词汇、设置、备份、写作、导入、错题、背单词、整卷导入弹窗等通过 tokens 自动获得统一的纸面/墨线/衬线标题/黄色图标瓦片。
 - **调整（`8020016`）**：题库账本卡顶部的黄色短条不承载任何信息、与右/下黄色偏移阴影重复，属于多余装饰，已移除 `::before` 黄条；仅保留右侧与底部的黄色偏移阴影作为纸质卡片“错版套色”的层次提示（类似印刷品偏移投影，而非纯 3D 浮起）。
+
+- **再次调整（`38d3590`）**：按用户构想将题库卡做成**顺时针旋转 90° 的墨蓝文件夹，内夹黄色文件**——`DashboardView.vue` 在 `.bank-ledger` 内加入 `aria-hidden` 的 `.ledger-folder-art` 装饰层（paper / body / tab / slope 四片）；`journal-theme.css` 中卡片本体改为透明并让出右侧 18px 与底部 8px：墨蓝外壳由圆角主体 + 右上 18px 宽、占高 56% 的凸出标签页 + 13% 高的斜边过渡组成，标签页带一枚 3×16px 黄色标签槽；黄色文件作为整张圆角纸层垫在外壳后面，从标签页斜边下方、右侧 8px 与底部 8px 露出。去掉了原黄色偏移阴影。Playwright 截图 `skill7-light-ledger.png`、`skill7-dark-ledger.png`、`skill7-light-home.png`、`skill7-1280-home.png`，1280/1024/1620 无横向溢出、无 console error。
+
 - **验证**：`pnpm run build` 通过；Playwright 1620×1000 明暗 × 英中与 1280/1100 宽度扫描 `/`、`/library`、`/vocabulary`、`/wrong`、`/imports`、`/assistant`、`/subjective`、`/settings`、`/settings/backup`、`/settings/model`、`/settings/vocabulary`、`/vocabulary/study`、`/help` 均无横向溢出、无 console/page error。另在临时数据副本后端验证了练习页（浅/深）、计时弹窗、整卷导入弹窗无溢出或异常，真实数据库未写入。截图：`before-skill-*.png`（改造前）、`skill1-*`、`skill2-*`、`skill3-*`（改造后）。回退方法：`git switch quiet-desk`（实验提交只在 `ui-refresh-skill-experiment` 分支）。
 
 ## 构建
