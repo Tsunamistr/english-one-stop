@@ -107,3 +107,11 @@ export function displaySubjectiveTitle(title?: string | null): string {
     },
   )
 }
+
+export function displayProfileName(name?: string | null): string {
+  const input = String(name || '').trim()
+  if (!input) return ''
+  if (uiLanguage.value === 'zh') return input
+  if (input === '本地模型') return 'Local model'
+  return input.replace(/（/g, ' · ').replace(/）/g, '').replace(/\s+·\s+/g, ' · ')
+}

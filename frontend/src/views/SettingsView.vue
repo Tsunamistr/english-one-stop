@@ -2,6 +2,8 @@
 import FeedbackButton from '../components/FeedbackButton.vue'
 import { focusSheet } from '../services/sheetFocus'
 import NamedModelKeys from '../components/NamedModelKeys.vue'
+import { displayProfileName } from '../services/displayLabels'
+import { useUiLanguage } from '../services/uiLanguage'
 import { saveModelVisibility, retryModelVisibility, visibilitySaveStates, intendedModelVisibility } from '../services/profileDrafts'
 import '../desktop-settings.css'
 import { preferDefaultProfile, profileDrafts, profileSaveStates, saveProfileDraft, flushProfileDraft, forgetProfileDraft, profileHasDraft, serializeProfileOperation } from '../services/profileDrafts'
@@ -61,6 +63,7 @@ type AiProfile = {
   models: AiModel[]
 }
 
+const { t } = useUiLanguage()
 const profiles = ref<AiProfile[]>([])
 const landscape = ref(true)
 const adapters = SELECTABLE_ADAPTERS
@@ -133,7 +136,7 @@ onBeforeUnmount(() => {
 function blankProfile(): AiProfile {
   return {
     id: 0,
-    name: '新 API 配置',
+    name: t('New API profile', '新 API 配置'),
     adapter: 'openai-chat',
     base_url: 'http://127.0.0.1:11434/v1',
     api_key: '',
@@ -184,7 +187,7 @@ function endpointPreview(profile: AiProfile) {
 /** 列表中的地址摘要：只显示主机和端口，避免长 URL 撑爆列表行。 */
 function addressSummary(baseUrl: string) {
   const text = baseUrl.trim()
-  if (!text) return '未填写地址'
+  if (!text) return t('Address not set', '未填写地址')
   try {
     const url = new URL(text)
     return `${url.host}${url.pathname === '/' ? '' : url.pathname}`
@@ -199,12 +202,12 @@ function adapterItems(): OptionSheetItem[] {
 
 function reasoningItems(profile: AiProfile): OptionSheetItem[] {
   return [
-    { value: '', label: '未设置（由接口决定）' },
-    { value: 'low', label: '低' },
-    { value: 'medium', label: '中' },
-    { value: 'high', label: '高' },
+    { value: '', label: t('Provider default', '未设置（由接口决定）') },
+    { value: 'low', label: t('Low', '低') },
+    { value: 'medium', label: t('Medium', '中') },
+    { value: 'high', label: t('High', '高') },
     // 协议不支持时保留已选值，但不允许继续更改。
-    ...(adapterDefinition(profile).supportsReasoningEffort ? [] : [{ value: '__disabled__', label: '该协议不发送推理强度', disabled: true, unavailableNote: '已选值会保留' }]),
+    ...(adapterDefinition(profile).supportsReasoningEffort ? [] : [{ value: '__disabled__', label: t('This protocol does not send reasoning effort', '该协议不发送推理强度'), disabled: true, unavailableNote: t('The saved value is kept', '已选值会保留') }]),
   ]
 }
 
@@ -212,9 +215,9 @@ function modelItems(profile: AiProfile): OptionSheetItem[] {
   return profile.models.map(model => ({
     value: model.model_id,
     label: model.display_name || model.model_id,
-    hint: model.owned_by || model.provider || '接口模型',
+    hint: model.owned_by || model.provider || t('API model', '接口模型'),
     disabled: !model.is_available,
-    unavailableNote: model.is_available ? undefined : '本次同步未发现，暂不可选',
+    unavailableNote: model.is_available ? undefined : t('Not found in the last sync — unavailable', '本次同步未发现，暂不可选'),
   }))
 }
 
@@ -261,7 +264,7 @@ async function createProfile() {
     const created = await post<AiProfile>('/ai/profiles', payload(newProfile))
     Object.assign(newProfile, blankProfile())
     creating.value = false
-    message.value = `已添加“${created.name}”`
+    message.value = t(`Added “${displayProfileName(created.name)}”`, `已添加“${created.name}”`)
     error.value = ''
     await load()
     signalChanged()
@@ -300,12 +303,12 @@ async function syncModels(profile: AiProfile) {
   notices[profile.id] = ''
   try {
     const result = await post<{ models: unknown[] }>(`/ai/profiles/${profile.id}/models/sync`)
-    notices[profile.id] = `已同步 ${result.models.length} 个模型`
+    notices[profile.id] = t(`Synced ${result.models.length} models`, `已同步 ${result.models.length} 个模型`)
     error.value = ''
     await load()
     signalChanged()
   } catch (cause) {
-    notices[profile.id] = `同步失败：${String(cause)}`
+    notices[profile.id] = t(`Sync failed: ${String(cause)}`, `同步失败：${String(cause)}`)
   } finally {
     busy[key] = false
   }
@@ -321,7 +324,7 @@ async function testProfile(profile: AiProfile) {
     const result = await post<{ message: string }>(`/ai/profiles/${profile.id}/test`, {
       model: profile.default_model || null,
     })
-    notices[profile.id] = result.message || '连接成功'
+    notices[profile.id] = result.message || t('Connection succeeded', '连接成功')
     error.value = ''
   } catch (cause) {
     notices[profile.id] = String(cause)
@@ -350,14 +353,14 @@ function toggleModelList(profile: AiProfile) {
 async function removeProfile(profile: AiProfile) {
   moreMenuFor.value = null
   const confirmed = await confirmDialog({
-    title: `删除 API 配置“${profile.name}”？`,
+    title: t(`Delete API profile “${displayProfileName(profile.name)}”?`, `删除 API 配置“${profile.name}”？`),
     message: [
-      `该配置的地址：${addressSummary(profile.base_url)}。`,
-      '删除后该配置不再参与判分、翻译和标注。',
-      '已保存的对话不会被删除；API Key 随配置一并移除。',
+      t(`Profile address: ${addressSummary(profile.base_url)}.`, `该配置的地址：${addressSummary(profile.base_url)}。`),
+      t('It will no longer be used for grading, translation or labeling.', '删除后该配置不再参与判分、翻译和标注。'),
+      t('Saved conversations stay; the API key is removed with the profile.', '已保存的对话不会被删除；API Key 随配置一并移除。'),
     ],
-    confirmLabel: '删除配置',
-    cancelLabel: '取消',
+    confirmLabel: t('Delete profile', '删除配置'),
+    cancelLabel: t('Cancel', '取消'),
     danger: true,
   })
   if (!confirmed) return
@@ -365,7 +368,7 @@ async function removeProfile(profile: AiProfile) {
     await flushProfileDraft(profile.id)
     await serializeProfileOperation(() => del(`/ai/profiles/${profile.id}`))
     forgetProfileDraft(profile.id)
-    message.value = `已删除“${profile.name}”`
+    message.value = t(`Deleted “${displayProfileName(profile.name)}”`, `已删除“${profile.name}”`)
     error.value = ''
     await load()
     signalChanged()
@@ -383,10 +386,11 @@ onMounted(() => {
   <div class="page ai-settings-page">
     <div class="page-head">
       <div>
-        <h1>Models & API</h1>
+        <h1>{{ t('Models & API', '模型与 API') }}</h1>
+        <p class="lead api-page-lede">{{ t('Connect providers and choose which models appear across English One-Stop.', '连接模型服务商，管理在英语一站式各功能中可选用的模型。') }}</p>
       </div>
       <button class="button" type="button" @click="creating=!creating">
-        <CirclePlus :size="17" />添加 API 配置
+        <CirclePlus :size="17" />{{ t('Add API profile', '添加 API 配置') }}
       </button>
     </div>
 
@@ -396,32 +400,32 @@ onMounted(() => {
     <section v-if="creating" class="api-profile-card new-profile">
       <div class="api-profile-heading">
         <span class="api-profile-icon"><CirclePlus :size="20" /></span>
-        <div><h2>添加新的 API</h2></div>
+        <div><h2>{{ t('Add a new API profile', '添加新的 API') }}</h2></div>
       </div>
       <div class="api-profile-body">
         <div class="grid grid-2">
-          <div class="field"><label for="new-profile-name">配置名称</label><input id="new-profile-name" v-model.trim="newProfile.name" placeholder="例如：本地 Ollama"></div>
+          <div class="field"><label for="new-profile-name">{{ t('Profile name', '配置名称') }}</label><input id="new-profile-name" v-model.trim="newProfile.name" :placeholder="t('e.g. Local Ollama', '例如：本地 Ollama')"></div>
           <div class="field">
-            <label id="new-profile-adapter-label">接口协议</label>
-            <OptionSheet v-model="newProfile.adapter" :items="adapterItems()" title="选择接口协议" searchable placeholder="选择接口协议" aria-labelledby="new-profile-adapter-label" />
+            <label id="new-profile-adapter-label">{{ t('API protocol', '接口协议') }}</label>
+            <OptionSheet v-model="newProfile.adapter" :items="adapterItems()" :title="t('Choose API protocol', '选择接口协议')" searchable :placeholder="t('Choose API protocol', '选择接口协议')" aria-labelledby="new-profile-adapter-label" />
           </div>
         </div>
         <div class="grid grid-2">
-          <div class="field"><label for="new-profile-model">默认模型（可稍后同步选择）</label><input id="new-profile-model" v-model.trim="newProfile.default_model" placeholder="例如：qwen3:8b"></div>
-          <div class="field"><label for="new-profile-url">{{ landscape ? 'base url' : 'API Base URL' }}</label><input id="new-profile-url" v-model.trim="newProfile.base_url" :placeholder="adapterDefinition(newProfile).baseUrlPlaceholder"><small>请求端点：{{ endpointPreview(newProfile) }}</small></div>
+          <div class="field"><label for="new-profile-model">{{ t('Default model (you can sync later)', '默认模型（可稍后同步选择）') }}</label><input id="new-profile-model" v-model.trim="newProfile.default_model" placeholder="e.g. qwen3:8b"></div>
+          <div class="field"><label for="new-profile-url">{{ landscape ? 'base url' : 'API Base URL' }}</label><input id="new-profile-url" v-model.trim="newProfile.base_url" :placeholder="adapterDefinition(newProfile).baseUrlPlaceholder"><small>{{ t('Request endpoint', '请求端点') }}: {{ endpointPreview(newProfile) }}</small></div>
         </div>
         <div class="grid grid-2">
-          <div class="field"><label for="new-profile-key">API Key</label><input id="new-profile-key" v-model="newProfile.api_key" type="password" placeholder="本地接口通常可留空"></div>
+          <div class="field"><label for="new-profile-key">API Key</label><input id="new-profile-key" v-model="newProfile.api_key" type="password" :placeholder="t('Optional for local endpoints', '本地接口通常可留空')"></div>
           <div class="field">
-            <label>默认推理强度</label>
-            <OptionSheet v-model="newProfile.reasoning_effort" :disabled="!adapterDefinition(newProfile).supportsReasoningEffort" :items="reasoningItems(newProfile)" title="选择推理强度" />
+            <label>{{ t('Default reasoning effort', '默认推理强度') }}</label>
+            <OptionSheet v-model="newProfile.reasoning_effort" :disabled="!adapterDefinition(newProfile).supportsReasoningEffort" :items="reasoningItems(newProfile)" :title="t('Choose reasoning effort', '选择推理强度')" />
           </div>
         </div>
         <div class="api-create-actions">
-          <button class="button secondary" type="button" @click="creating=false">取消</button>
+          <button class="button secondary" type="button" @click="creating=false">{{ t('Cancel', '取消') }}</button>
           <button class="button" type="button" :disabled="busy[busyKey('create',0)]" @click="createProfile">
             <LoaderCircle v-if="busy[busyKey('create',0)]" :size="16" class="spinning" />
-            <Save v-else :size="16" />保存 API
+            <Save v-else :size="16" />{{ t('Save API profile', '保存 API') }}
           </button>
         </div>
       </div>
@@ -438,12 +442,12 @@ onMounted(() => {
           <button class="api-profile-expand" type="button" :aria-expanded="expandedProfileId === profile.id" @click="toggleExpanded(profile.id)">
             <span class="api-profile-icon"><Server :size="20" /></span>
             <span class="api-profile-copy">
-              <span><strong>{{ profile.name }}</strong><small v-if="profile.is_default">默认</small></span>
+              <span><strong>{{ displayProfileName(profile.name) }}</strong><small v-if="profile.is_default">{{ t('Default', '默认') }}</small></span>
               <small>{{ addressSummary(profile.base_url) }}</small>
             </span>
             <span class="api-profile-stats">
-              <small>{{ visibleModelCount(profile) }} 个模型显示<template v-if="profile.enabled && visibleModelCount(profile) === 0"> · 未检测到可用模型，请展开检查</template></small>
-              <span v-if="!profile.enabled">已停用</span>
+              <small>{{ t(`${visibleModelCount(profile)} ${visibleModelCount(profile) === 1 ? 'model' : 'models'} shown`, `${visibleModelCount(profile)} 个模型显示`) }}<template v-if="profile.enabled && visibleModelCount(profile) === 0"> · {{ t('No models available — expand to check', '未检测到可用模型，请展开检查') }}</template></small>
+              <span v-if="!profile.enabled">{{ t('Disabled', '已停用') }}</span>
             </span>
             <ChevronDown v-if="expandedProfileId !== profile.id" :size="19" />
             <ChevronUp v-else :size="19" />
@@ -453,21 +457,21 @@ onMounted(() => {
             type="button"
             role="switch"
             :aria-checked="profile.enabled"
-            :aria-label="profile.enabled ? `停用 ${profile.name}` : `启用 ${profile.name}`"
+            :aria-label="profile.enabled ? t(`Disable ${profile.name}`, `停用 ${profile.name}`) : t(`Enable ${profile.name}`, `启用 ${profile.name}`)"
             :class="{ active: profile.enabled }"
             @click="toggleProfile(profile)"
           ><span /></button>
           <div v-if="!landscape" class="api-more">
-            <button class="icon-button" type="button" :aria-label="`${profile.name} 更多操作`" :aria-expanded="moreMenuFor === profile.id" @click="toggleMoreMenu(profile.id)">
+            <button class="icon-button" type="button" :aria-label="t(`${profile.name} more actions`, `${profile.name} 更多操作`)" :aria-expanded="moreMenuFor === profile.id" @click="toggleMoreMenu(profile.id)">
               <MoreHorizontal :size="18" />
             </button>
             <div v-if="moreMenuFor === profile.id" class="api-more-menu" role="menu">
               <button class="api-more-item danger-text" type="button" role="menuitem" @click="removeProfile(profile)">
-                <Trash2 :size="15" />删除配置
+                <Trash2 :size="15" />{{ t('Delete profile', '删除配置') }}
               </button>
             </div>
           </div>
-          <button v-else class="icon-button api-delete-button" type="button" :aria-label="`删除配置 ${profile.name}`" @click="removeProfile(profile)"><Trash2 :size="18" /></button>
+          <button v-else class="icon-button api-delete-button" type="button" :aria-label="t(`Delete profile ${profile.name}`, `删除配置 ${profile.name}`)" @click="removeProfile(profile)"><Trash2 :size="18" /></button>
         </header>
 
         <div v-if="expandedProfileId === profile.id" class="api-profile-body">
@@ -476,46 +480,46 @@ onMounted(() => {
           <p v-if="notices[profile.id]" class="api-profile-notice" role="status">{{ notices[profile.id] }}</p>
 
           <section class="api-detail-section" aria-labelledby="api-conn-title">
-            <h3 v-if="!landscape" id="api-conn-title">连接与密钥</h3><div class="api-connection-layout"><div class="api-connection-fields">
+            <h3 v-if="!landscape" id="api-conn-title">{{ t('Connection & key', '连接与密钥') }}</h3><div class="api-connection-layout"><div class="api-connection-fields">
             <div class="grid grid-2">
-              <div class="field"><label for="profile-name">配置名称</label><input id="profile-name" v-model="profile.name" @input="editProfile(profile)" @blur="editProfile(profile,true)"></div>
+              <div class="field"><label for="profile-name">{{ t('Profile name', '配置名称') }}</label><input id="profile-name" v-model="profile.name" @input="editProfile(profile)" @blur="editProfile(profile,true)"></div>
               <div class="field">
-                <label>接口协议</label>
-                <OptionSheet v-model="profile.adapter" @update:model-value="editProfile(profile,true)" :items="adapterItems()" title="选择接口协议" searchable />
+                <label>{{ t('API protocol', '接口协议') }}</label>
+                <OptionSheet v-model="profile.adapter" @update:model-value="editProfile(profile,true)" :items="adapterItems()" :title="t('Choose API protocol', '选择接口协议')" searchable />
               </div>
             </div>
             <div class="grid grid-2 api-connection-grid">
-              <div class="field"><label for="profile-url">{{ landscape ? 'base url' : 'API Base URL' }}</label><input id="profile-url" v-model="profile.base_url" @input="editProfile(profile)" @blur="editProfile(profile,true)" :placeholder="adapterDefinition(profile).baseUrlPlaceholder"><small v-if="!landscape">请求端点：{{ endpointPreview(profile) }}</small></div>
+              <div class="field"><label for="profile-url">{{ landscape ? 'base url' : 'API Base URL' }}</label><input id="profile-url" v-model="profile.base_url" @input="editProfile(profile)" @blur="editProfile(profile,true)" :placeholder="adapterDefinition(profile).baseUrlPlaceholder"><small v-if="!landscape">{{ t('Request endpoint', '请求端点') }}: {{ endpointPreview(profile) }}</small></div>
               </div></div><NamedModelKeys :profile="profile" @changed="signalChanged" />
               <button class="default-config-switch-row" type="button" role="switch" :aria-checked="profile.is_default" :class="{ active: profile.is_default }" @click="!profile.is_default && chooseDefault(profile)">
-                <span>设置为默认配置</span><i aria-hidden="true"><b /></i>
+                <span>{{ t('Set as default profile', '设置为默认配置') }}</span><i aria-hidden="true"><b /></i>
               </button>
             </div>
           </section>
 
           <div class="api-model-setup-grid">
             <section class="api-detail-section api-model-default-section" aria-labelledby="api-model-title">
-              <h3 v-if="!landscape" id="api-model-title">默认模型</h3>
+              <h3 v-if="!landscape" id="api-model-title">{{ t('Default model', '默认模型') }}</h3>
               <div class="field">
-                <label>默认模型</label>
+                <label>{{ t('Default model', '默认模型') }}</label>
                 <OptionSheet
                   v-model="profile.default_model" @update:model-value="editProfile(profile,true)"
                   :items="modelItems(profile)"
-                  title="选择默认模型"
+                  :title="t('Choose default model', '选择默认模型')"
                   searchable
-                  :placeholder="profile.models.length ? '请选择默认模型' : '还没有模型，请先同步模型'"
+                  :placeholder="profile.models.length ? t('Choose a default model', '请选择默认模型') : t('No models yet — sync models first', '还没有模型，请先同步模型')"
                 />
-                <small v-if="!profile.models.length">点击下方“同步模型”获取模型列表。</small>
+                <small v-if="!profile.models.length">{{ t('Click “Sync models” below to load the list.', '点击下方“同步模型”获取模型列表。') }}</small>
               </div>
             </section>
 
             <section class="api-detail-section api-advanced-section">
-              <h3 v-if="!landscape">推理设置</h3>
+              <h3 v-if="!landscape">{{ t('Reasoning', '推理设置') }}</h3>
               <div class="grid grid-2">
                 <div class="field">
-                  <label>默认推理强度</label>
-                  <OptionSheet v-model="profile.reasoning_effort" @update:model-value="editProfile(profile,true)" :disabled="!adapterDefinition(profile).supportsReasoningEffort" :items="reasoningItems(profile)" title="选择推理强度" />
-                  <small v-if="!adapterDefinition(profile).supportsReasoningEffort">该协议不发送推理强度，已选值会保留。</small>
+                  <label>{{ t('Default reasoning effort', '默认推理强度') }}</label>
+                  <OptionSheet v-model="profile.reasoning_effort" @update:model-value="editProfile(profile,true)" :disabled="!adapterDefinition(profile).supportsReasoningEffort" :items="reasoningItems(profile)" :title="t('Choose reasoning effort', '选择推理强度')" />
+                  <small v-if="!adapterDefinition(profile).supportsReasoningEffort">{{ t('This protocol does not send reasoning effort; the saved value is kept.', '该协议不发送推理强度，已选值会保留。') }}</small>
                 </div>
               </div>
             </section>
@@ -525,23 +529,23 @@ onMounted(() => {
   <div class="api-model-toolbar">
     <div class="api-model-list-control">
       <button class="api-model-list-toggle" type="button" :aria-expanded="modelListOpen(profile)" @click="toggleModelList(profile)">
-        <span>模型显示列表 · {{ profile.models.length }} 个</span><ChevronDown v-if="!modelListOpen(profile)" :size="18" /><ChevronUp v-else :size="18" />
+        <span>{{ t('Visible models', '模型显示列表') }} · {{ profile.models.length }}</span><ChevronDown v-if="!modelListOpen(profile)" :size="18" /><ChevronUp v-else :size="18" />
       </button>
-      <div v-if="!landscape && modelListExpanded[profile.id]" class="api-model-list" role="listbox" aria-label="模型显示列表">
+      <div v-if="!landscape && modelListExpanded[profile.id]" class="api-model-list" role="listbox" :aria-label="t('Visible models', '模型显示列表')">
         <div v-for="model in filteredModels(profile)" :key="model.model_id" class="api-model-row" :class="{ unavailable: !model.is_available }">
-          <div><strong>{{ model.display_name || model.model_id }}</strong><small>{{ model.owned_by || model.provider || '接口模型' }}<template v-if="!model.is_available"> · 本次同步未发现</template></small></div>
+          <div><strong>{{ model.display_name || model.model_id }}</strong><small>{{ model.owned_by || model.provider || t('API model', '接口模型') }}<template v-if="!model.is_available"> · {{ t('Not found in last sync', '本次同步未发现') }}</template></small></div>
           <button type="button" role="switch" :aria-checked="model.is_visible" :disabled="!model.is_available" :class="{ active:model.is_visible }" @click="setModelVisible(profile,model)">
-            <Eye v-if="model.is_visible" :size="15" /><EyeOff v-else :size="15" />{{ model.is_visible ? '显示' : '隐藏' }}
+            <Eye v-if="model.is_visible" :size="15" /><EyeOff v-else :size="15" />{{ model.is_visible ? t('Shown', '显示') : t('Hidden', '隐藏') }}
           </button>
         </div>
-        <div v-if="!filteredModels(profile).length" class="api-model-empty">没有模型。</div>
+        <div v-if="!filteredModels(profile).length" class="api-model-empty">{{ t('No models.', '没有模型。') }}</div>
       </div>
     </div>
     <div class="api-model-toolbar-actions">
-      <button class="button secondary compact" type="button" :disabled="busy[busyKey('sync',profile.id)]" @click="syncModels(profile)"><RefreshCw :size="15" :class="{spinning:busy[busyKey('sync',profile.id)]}" />同步模型</button>
-      <button class="button secondary compact" type="button" @click="setAllVisible(profile,true)"><Eye :size="15" />全部显示</button>
-      <button class="button secondary compact" type="button" @click="setAllVisible(profile,false)"><EyeOff :size="15" />全部隐藏</button>
-      <button v-if="landscape" class="button secondary compact api-test-connection" type="button" :disabled="busy[busyKey('test',profile.id)] || !profile.default_model" @click="testProfile(profile)"><PlugZap :size="15" />测试连接</button>
+      <button class="button secondary compact" type="button" :disabled="busy[busyKey('sync',profile.id)]" @click="syncModels(profile)"><RefreshCw :size="15" :class="{spinning:busy[busyKey('sync',profile.id)]}" />{{ t('Sync models', '同步模型') }}</button>
+      <button class="button secondary compact" type="button" @click="setAllVisible(profile,true)"><Eye :size="15" />{{ t('Show all', '全部显示') }}</button>
+      <button class="button secondary compact" type="button" @click="setAllVisible(profile,false)"><EyeOff :size="15" />{{ t('Hide all', '全部隐藏') }}</button>
+      <button v-if="landscape" class="button secondary compact api-test-connection" type="button" :disabled="busy[busyKey('test',profile.id)] || !profile.default_model" @click="testProfile(profile)"><PlugZap :size="15" />{{ t('Test connection', '测试连接') }}</button>
     </div>
   </div>
 </section>
@@ -549,10 +553,10 @@ onMounted(() => {
           <div v-if="!landscape" class="api-actions">
             <button class="button" type="button" :disabled="busy[busyKey('save',profile.id)]" @click="saveProfile(profile)">
               <LoaderCircle v-if="busy[busyKey('save',profile.id)]" :size="16" class="spinning" />
-              <Save v-else :size="16" />保存配置
+              <Save v-else :size="16" />{{ t('Save profile', '保存配置') }}
             </button>
             <button class="button secondary" type="button" :disabled="busy[busyKey('test',profile.id)] || !profile.default_model" @click="testProfile(profile)">
-              <PlugZap :size="16" />测试连接
+              <PlugZap :size="16" />{{ t('Test connection', '测试连接') }}
             </button>
           </div>
         </div>
@@ -562,10 +566,10 @@ onMounted(() => {
     <section class="settings-about card" aria-labelledby="settings-about-title">
       <div class="settings-about-heading">
         <span class="api-profile-icon"><BookOpen :size="20" /></span>
-        <div><h2 id="settings-about-title">帮助与关于</h2></div>
+        <div><h2 id="settings-about-title">{{ t('Help & about', '帮助与关于') }}</h2></div>
       </div>
       <div class="settings-about-actions">
-        <RouterLink class="button secondary" to="/help"><BookOpen :size="16" />使用帮助</RouterLink>
+        <RouterLink class="button secondary" to="/help"><BookOpen :size="16" />{{ t('Help guide', '使用帮助') }}</RouterLink>
         <FeedbackButton />
       </div>
     </section>
@@ -576,24 +580,24 @@ onMounted(() => {
       <section class="app-sheet-overlay" role="presentation" @click.self="closeModelSheet">
         <section ref="modelSheetElement" class="app-sheet model-sheet" role="dialog" aria-modal="true" aria-labelledby="model-sheet-title">
           <header class="app-sheet-head">
-            <h3 id="model-sheet-title">模型显示列表</h3>
-            <button class="app-sheet-close" type="button" aria-label="关闭" @click="closeModelSheet"><X :size="20" /></button>
+            <h3 id="model-sheet-title">{{ t('Visible models', '模型显示列表') }}</h3>
+            <button class="app-sheet-close" type="button" :aria-label="t('Close', '关闭')" @click="closeModelSheet"><X :size="20" /></button>
           </header>
-          <p class="model-sheet-meta">共 {{ modelSheetProfile.models.length }} 个模型 · 已显示 {{ modelSheetVisibleCount(modelSheetProfile) }} 个 · 逐个开关控制是否出现在选择列表里</p>
-          <label class="app-sheet-search"><input v-model="modelQuery" type="search" placeholder="搜索模型" aria-label="搜索模型"></label>
-          <div class="app-sheet-list" role="listbox" aria-label="模型显示列表">
+          <p class="model-sheet-meta">{{ t(`${modelSheetProfile.models.length} models total · ${modelSheetVisibleCount(modelSheetProfile)} shown · toggle each model to decide whether it appears in pickers`, `共 ${modelSheetProfile.models.length} 个模型 · 已显示 ${modelSheetVisibleCount(modelSheetProfile)} 个 · 逐个开关控制是否出现在选择列表里`) }}</p>
+          <label class="app-sheet-search"><input v-model="modelQuery" type="search" :placeholder="t('Search models', '搜索模型')" :aria-label="t('Search models', '搜索模型')"></label>
+          <div class="app-sheet-list" role="listbox" :aria-label="t('Visible models', '模型显示列表')">
             <div v-for="model in modelSheetRows(modelSheetProfile)" :key="model.model_id" class="app-sheet-option api-model-row" :class="{ unavailable: !model.is_available }">
-              <div><strong>{{ model.display_name || model.model_id }}</strong><small>{{ model.owned_by || model.provider || '接口模型' }}<template v-if="!model.is_available"> · 本次同步未发现</template></small></div>
+              <div><strong>{{ model.display_name || model.model_id }}</strong><small>{{ model.owned_by || model.provider || t('API model', '接口模型') }}<template v-if="!model.is_available"> · {{ t('Not found in last sync', '本次同步未发现') }}</template></small></div>
               <button type="button" role="switch" :aria-checked="model.is_visible" :disabled="!model.is_available" :class="{ active:model.is_visible }" @click="setModelVisible(modelSheetProfile,model)">
-                <Eye v-if="model.is_visible" :size="15" /><EyeOff v-else :size="15" />{{ model.is_visible ? '显示' : '隐藏' }}
+                <Eye v-if="model.is_visible" :size="15" /><EyeOff v-else :size="15" />{{ model.is_visible ? t('Shown', '显示') : t('Hidden', '隐藏') }}
               </button>
             </div>
-            <div v-if="!modelSheetRows(modelSheetProfile).length" class="app-sheet-empty">没有匹配的模型。</div>
+            <div v-if="!modelSheetRows(modelSheetProfile).length" class="app-sheet-empty">{{ t('No matching models.', '没有匹配的模型。') }}</div>
           </div>
           <footer class="model-sheet-foot">
-            <button type="button" @click="setAllVisible(modelSheetProfile,false)"><EyeOff :size="15" />全部隐藏</button>
-            <button type="button" @click="setAllVisible(modelSheetProfile,true)"><Eye :size="15" />全部显示</button>
-            <button class="model-sheet-done" type="button" @click="closeModelSheet">完成</button>
+            <button type="button" @click="setAllVisible(modelSheetProfile,false)"><EyeOff :size="15" />{{ t('Hide all', '全部隐藏') }}</button>
+            <button type="button" @click="setAllVisible(modelSheetProfile,true)"><Eye :size="15" />{{ t('Show all', '全部显示') }}</button>
+            <button class="model-sheet-done" type="button" @click="closeModelSheet">{{ t('Done', '完成') }}</button>
           </footer>
         </section>
       </section>
