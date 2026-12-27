@@ -551,7 +551,8 @@ html:root.dark body #app .page.glass-dashboard .checkin-card .checkin-cell.lit:n
   width: var(--checkin-dot);
   height: var(--checkin-dot);
   border-radius: 50%;
-  background: #2686a8;
+  background: var(--ledger-bg);
+  box-shadow: inset 0 0 0 1px var(--marker);
 }
 
 html:root body #app .page.glass-dashboard .dashboard-bank-row { margin-top: -8px; }
