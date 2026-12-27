@@ -195,6 +195,28 @@
 - **首页箴言**（`dashboard-glass.css`）：`h1` 改为 `--font-quote`、字重 300、`font-optical-sizing: auto`、`clamp(2.7rem, 4.3vw, 3.7rem)`、行高 1.17、字距 -.012em（原为 700、clamp(2.35–3.3rem)、1.12、-.045em 紧排）；署名改为 Newsreader 斜体 340、1rem、字距 .012em、上边距 15px，并设 `font-synthesis: none` 让中文署名保持正体、英文保留真斜体；窄屏（≤760px）同步调整字号/行高与署名尺寸。
 - **验证**：`pnpm run build` 通过并已把字体复制到 `dist/fonts/`；Playwright 1620×1000 明暗 × 英中与 1280×1000 明细复测首页，Newsreader normal/italic 均加载成功，品牌区无截断、整页无横向溢出、无 console/page error；截图 `type-applied-*.png`（另保留候选对比 `type-A-newsreader-roman.png`、`type-B-newsreader-italic.png`、`type-C-instrument.png`）。中文模式大标题与品牌由本机 Noto Serif SC Light / Medium 渲染，中文署名保持正体。
 
+### 第二十一轮：FSRS 单词本、ECDICT 离线词典与统一复习的背单词模块（2026-12-27，代码提交 `41213de`）
+
+**开源取舍**：查过现成项目后，没有可直接嵌入的完整“背单词模块”：启言 QiYan（Electron + React + AGPL-3.0）、ReciteHelper（.NET + AGPL-3.0）与 Qwerty Learner（React + GPL-3.0）技术栈或许可（本项目为 GPL-3.0-only，AGPL 不宜并入）不匹配，做成独立外部程序又无法共享现有单词本与复习队列；Anki 只能通过 AnkiConnect/.apkg 做互通，不能直接当内嵌模块。因此只融合可复用的开源内核：官方 **py-fsrs**（FSRS-6，MIT）做调度、**ECDICT**（MIT）做离线词典与词书数据，界面是一层薄薄的 Vue 会话页，未重写算法或词库。
+
+- **离线词典（`backend/app/services/dictionary.py`、`routers/dictionary.py`、`assets/ecdict-subset.sqlite.gz`、`tools/build_ecdict_dict.py`）**：
+  - 由 `tools/build_ecdict_dict.py` 从 ECDICT 完整 CSV 抽取 38,243 条（含考纲标签 `zk/gk/cet4/cet6/ky/toefl/ielts/gre`、柯林斯/牛津标记、BNC/COCA 词频、词形变化），生成约 3.8 MB 的 gzip SQLite 资产随程序分发，首次查询时解压到 `DATA_DIR/dictionary/ecdict.sqlite`（派生文件，不进备份/同步）；`requirements.txt` 增加 `fsrs==6.3.4`，`NOTICE.md` 补充 ECDICT（MIT）与 py-fsrs 许可说明。
+  - 词书：考研英语大纲 4801、四级 3849、六级 5407、高考 3677、雅思 5040、托福 6974、GRE 7504 词，按词频排序。
+  - `GET /api/dictionary/lookup?q=` 返回音标、中文释义行与摘要、词性、考纲标签、柯林斯星级、词形变化，支持大小写、变形词表与基础词尾回退（`abandons → abandon`），未命中时给前缀建议，并附带是否已在单词本的 `existing` 状态；新增双语错误码 `dictionary_unavailable`、`dictionary_word_not_found`、`vocabulary_invalid_term`、`vocabulary_study_invalid_book`、`vocabulary_study_invalid_result`。
+- **FSRS 复习调度（`services/vocabulary_fsrs.py`，接入 `services/vocabulary.py`）**：
+  - `vocabulary_entries` 新增 `fsrs_state/fsrs_step/fsrs_stability/fsrs_difficulty` 列（SCHEMA + `_run_migrations` 增量迁移，保留旧数据）；`again/hard/know/fluent` 四档使用 py-fsrs 计算下次到期时间（关闭 fuzzing 便于预告一致），继续维护旧 `review_stage` 计数与 `study_status` 语义，`mastered` 旧接口保持 7 天安排；`fsrs` 不可用时回退旧延迟表。
+  - 序列化结果及到期队列项增加 `review_preview`（四档预计间隔秒数）；到期比较从 SQLite UTC `CURRENT_TIMESTAMP` 改为 `datetime('now','localtime')`，与本地时间存储的 `next_review_at` 一致（vocabulary router、daily_study、study_todos）。
+  - 单词本复习卡按钮扩为 Again / Not sure / Know / Fluent 四档，并在按钮上显示预计间隔（如 1m / 6m / 10m / 8d）。
+- **统一单词本与背单词模块（`services/vocabulary_study.py`、`routers/vocabulary.py`、`views/VocabularyStudyView.vue`、`components/VocabularyStudyPanel.vue`、`components/VocabularyDictionaryPanel.vue`）**：
+  - 新表 `vocabulary_study_progress`（词、结果已知/已加、词书、更新时间；不参与局域网同步，随主库备份）；`GET /api/vocabulary/study/overview` 返回各词书总量/待学/已认识/已加入/今日统计与全局到期数；`GET /api/vocabulary/study/session?book=&limit=` 按词频返回排除“已认识”和已在单词本后的单词；`POST /api/vocabulary/study/rate` 记录 `known / fuzzy / unknown`：认识只记进度，模糊/不认识立即用离线词典创建或更新词条（`translation_status='ready'`，填音标/释义/词性/原形，`source_kind='word_study'`）并调用 FSRS 以 `hard`/`again` 加入学习队列；`POST /api/vocabulary/from-dictionary` 供词典、做题弹窗直接生成 ready 词条并保留原句/出处。
+  - 单词本页面：页头按钮改为「背单词」（主）/「复习到期 · N 词」/「每日一学」；合入两张卡片——**背单词**（选词书、开始、待学/已认识/已加入/词书总量、今日统计）与**离线词典**（输入查词、音标、考纲/柯林斯标签、释义、词形变化、例句未收录建议、直接加入单词本或用 AI 翻译添加），并补齐该页此前遗漏的统计筛选/空态/Extra practice 中文化。
+  - 新路由 `/vocabulary/study`：专注的单词卡会话——大字单词 + 音标（发音可用时才显示按钮），三键“不认识 / 模糊 / 认识”（快捷键 1/2/3），不认识/模糊立即揭示释义、标签、词形变化并提示已加入单词本，Enter/空格下一词；20 词一轮，结束页汇总认识/加入/待复习/词书剩余，可直接“再背一组”或进入到期复习。
+  - 做题页生词弹窗（`PracticeView.vue`）：右选生词时并行查询离线词典，弹窗显示单词、音标、中文释义、考纲标签；主按钮为「不认识 · 加入单词本」（词典命中走 `/vocabulary/from-dictionary` 直接 ready 进入复习队列，未命中回退原 AI 翻译队列），另有「认识 · 不收录」与「复制」。这样背单词不会的词、做题不会的词和词典收藏的词共用同一 `vocabulary_entries` 与到期队列。
+- **验证**：
+  - 新增 `tests/test_dictionary_study.py` 8 项全部通过：词典精确/大小写/变形词/未收录、词书覆盖与排序、lookup 路由附带词条状态、from-dictionary 写 ready 释义与原句出处、缺失词报错、背单词会话排除已认识/已加入、unknown/fuzzy 生成 FSRS 卡片并快到期、四档间隔序与复习记录。
+  - 回归通过：`test_vocabulary`、`test_vocabulary_read_snapshot`、`test_vocabulary_review_revision`、`test_desktop_vocabulary_migration`、`test_daily_study`、`test_daily_study_port`、`test_sync`、`test_sync_convergence`、`test_vocabulary_sync_enrichment`、`test_vocabulary_enrichment_jobs`、`test_backup`（含原有 54 项与同步 40 项批次）。
+  - `pnpm run build`（vue-tsc + Vite）通过。Playwright：1620×1000 明暗 × 英中单词本页与背单词页无横向溢出/无 console/page error、无界面文案泄漏（英文模式词典中文释义为数据）；隔离的数据副本后端（临时 `DATA_DIR`，不影响真实数据）跑通全流程——词典加入 abandon → 背单词认识 1 词/不认识 1 词（揭示释义）→ 回单词本统计更新 → 复习到期出现 abandon 且四档间隔按钮正常并可评分 → 做题页右键选中 people 弹出离线释义并加入单词本（toast、待复习数增加）。截图 `vocab-study-main-*.png`、`vocab-study-session-*.png`、`vocab-e2e-*.png`、`vocab-review-fsrs-buttons-en.png`、`practice-vocab-popup-en.png`。真实数据库未写入任何测试词条（仍为 0 词），临时后端已还原并启动真实后端。
+
 ## 构建
 
 在 `frontend` 目录执行：
