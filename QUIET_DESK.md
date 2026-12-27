@@ -99,6 +99,13 @@
 - 重做右下角题库卡排版：去掉顶部右侧装饰图标和数字旁容易造成右缘参差的 `papers / units / objective` 小单位；改为简洁表格结构：标题 + 三条横线分隔的 `Papers / Units / Questions` 行，左侧标签与标题同左缘、右侧纯数字与横线和底部箭头同右缘；卡片高度随左侧题型列表填满，行内容垂直居中。浅色主题仍为白卡，深色主题深灰卡，横线与内边距统一。移除旧小单位与对比度较低的内部线样式，响应式布局同步改为 `var(--line)`。
 - 验证：`pnpm run build` 通过；Playwright 测得浅色卡片 `rgb(255,255,255)`、内容左右内边距 25px、标签与数字垂直中心一致（596.17 = 596.17），无 console/page error；截图见 `../english-practice-machine-design/english-redesign/ledger-redesign-light.png` / `ledger-redesign-dark.png`、`home-light-1620.png` / `home-dark-1620.png`。
 
+### 第十二轮：品牌更名为「英语一站式」（2026-12-27，代码提交 `e9a5f25`）
+
+- 面向用户的品牌统一改为 **英语一站式** / **English One-Stop**，副标题改为「一站式英语学习 / One-stop English learning」：`frontend/index.html` 标题与 description、`App.vue` 侧栏品牌（中英文切换）、`SettingsHubView` 帮助入口、`platform/diagnostics.ts` 问题报告标题。
+- 后端与导出元数据同步：FastAPI 标题 / 局域网同步标题 / API Key 标签 / AI 系统提示词 / ESQ 导出标题、发布者、generator、来源说明与 LICENSE 文本改为英语一站式。
+- 文档与打包展示名同步：`README.md` / `README.en.md` 标题与简介、`NOTICE.md`、题库格式/批量导入文档与 schema 标题、`tools/batch_import.py` 描述、Windows 安装器名称、开始菜单快捷方式名、源码启动器窗口标题；仓库内部文件名、路由、数据库与测试夹具保持兼容未改。
+- 验证：`pnpm run build` 通过，后端相关 44 项测试通过；重启后端后 OpenAPI info.title 为「英语一站式」，Playwright 检查浏览器标题为「英语一站式」、英文模式侧栏 `English One-Stop / One-stop English learning`、中文模式 `英语一站式 / 一站式英语学习`，无 console/page error；截图见 `../english-practice-machine-design/english-redesign/brand-one-stop-en-1620.png` / `brand-one-stop-zh-1620.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
