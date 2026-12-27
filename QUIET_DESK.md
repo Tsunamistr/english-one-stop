@@ -454,6 +454,16 @@
 - **前端（`journal-theme.css`，纯前端改动）**：暗色 `.checkin-cell.lit:not(.today)` 改为 `box-shadow: inset 0 0 0 1px #000, 2px 2px 0 var(--marker);`，背景保持 `var(--ledger-bg)` 深蓝。预览对比 1px / 1.5px 投影、1px / 1.5px 描边，选择 1px 黑内描边 + 2px 黄投影（黄色只从右下方露出少量月牙，蓝色主体带清晰黑框）。浅色主题与今天空心环规则不变。
 - **验证**：`pnpm run build` 通过；Playwright 暗色中文实测 `background: rgb(25, 42, 75)`、`box-shadow: rgb(0,0,0) 0 0 0 1px inset, rgb(242, 206, 88) 2px 2px 0`；浅色仍为黄点 + 2px 66% 墨色投影；无横向溢出、0 console/page error。截图 `home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-dark-zh-crop.png`、`home-checkin-shadow-light-en.png`。本轮未改后端与数据。
 
+### 第四十五轮：暗色点亮圆点改为「同尺寸蓝点 + 黄色描边 + 放大黄色阴影」（2026-12-28，代码提交 `0865802`）
+
+- **反馈**：点亮和未点亮的圆点看起来没对齐（上一轮 1px 黑内描边把蓝色前景缩成 6px，和 8px 灰点不匹配）；建议把做阴影的圆放大一点，点亮的前景圆叠在阴影上，描边改成黄色描边。
+- **前端（`journal-theme.css`，纯前端改动）**：暗色 `.checkin-cell.lit:not(.today)` 改为 `background: var(--ledger-bg); box-shadow: 0 0 0 1px var(--marker), 2px 2px 0 1.5px var(--marker);`。
+  - 前景：8px 深蓝圆（`rgb(25, 42, 75)`，与未点亮 8px 圆点同尺寸同中心，不再被内描边缩小）；
+  - 描边：`0 0 0 1px var(--marker)` 的 1px 黄色外描边；
+  - 阴影：`2px 2px 0 1.5px var(--marker)` 的黄色圆比前景大 1.5px（总直径 11px）并向右下偏移 2px，被前景蓝点叠在下面，只在四周露出 1px 黄边、右下露出更厚的黄色阴影。
+  - 预览对比 1px / 1.5px 描边、1.5px / 2px 偏移、1px / 1.5px 放大量后选定 1px 黄描边 + 偏移 2px + 放大 1.5px。浅色主题与今天空心环不变。
+- **验证**：`pnpm run build` 通过；Playwright 暗色中文 1620 实测点亮格 `background: rgb(25, 42, 75)`、`box-shadow: rgb(242, 206, 88) 0 0 0 1px, rgb(242, 206, 88) 2px 2px 0 1.5px`，元素外框仍为 `8x8`；今天保持 `rgb(236,231,219) 0 0 0 2px inset`；无横向溢出、0 console/page error。截图 `home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-dark-zh-crop.png`、`home-checkin-shadow-light-en.png`。本轮未改后端与数据。
+
 ## 构建
 
 在 `frontend` 目录执行：
