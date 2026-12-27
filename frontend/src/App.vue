@@ -71,8 +71,7 @@ onMounted(() => {
         </button>
       </nav>
       <div class="sidebar-note">
-        <BookOpenText :size="17" />
-        <p><strong>{{ t('Read closely. Learn calmly.', '安静地读，慢慢地懂') }}</strong><span>{{ t('Everything stays on this device.', '学习记录仅保存在本机') }}</span></p>
+        <p><strong>{{ t('Your desk, your pace.', '你的书桌，你的节奏。') }}</strong><span>{{ t('Progress stays on this device.', '学习记录仅保存在本机。') }}</span></p>
       </div>
       <button class="theme-button" type="button" @click="toggleTheme" :aria-label="dark ? t('Switch to light mode', '切换到浅色模式') : t('Switch to dark mode', '切换到深色模式')">
         <Sun v-if="dark" :size="18" /><Moon v-else :size="18" />

@@ -11,23 +11,23 @@ html:root body #app .sidebar {
 }
 
 html:root body #app .brand-mark {
-  width: 46px;
-  height: 46px;
-  flex-basis: 46px;
-  border-radius: 14px;
+  width: 38px;
+  height: 38px;
+  flex-basis: 38px;
+  border-radius: 10px;
   background: var(--action-bg);
   color: var(--action-ink);
   box-shadow: none;
   overflow: hidden;
 }
-html:root body #app .brand-mark svg { width: 24px; height: 24px; stroke-width: 1.7; }
-html:root body #app .brand strong { font-family: var(--font-display); font-weight: 600; letter-spacing: .02em; }
-html:root body #app .brand small { color: var(--muted); letter-spacing: .02em; }
+html:root body #app .brand-mark svg { width: 21px; height: 21px; stroke-width: 1.7; }
+html:root body #app .brand strong { font-family: var(--font-display); font-size: .98rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; white-space: nowrap; }
+html:root body #app .brand small { color: var(--muted); margin-top: 3px; font-size: .66rem; letter-spacing: .005em; white-space: nowrap; }
 
 @media (min-width: 981px) {
   html:root body #app .app-shell { grid-template-columns: 264px minmax(0, 1fr); }
   html:root body #app .sidebar { height: var(--app-vh); padding: 29px 16px 20px; }
-  html:root body #app .brand { gap: 13px; padding: 2px 10px 32px; }
+  html:root body #app .brand { gap: 10px; padding: 2px 4px 26px; }
   html:root body #app .desktop-nav { gap: 5px; }
   html:root body #app .desktop-nav a {
     min-height: 52px;

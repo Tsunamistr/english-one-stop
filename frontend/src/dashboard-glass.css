@@ -55,33 +55,67 @@ html:root body #app .glass-dashboard .masthead-cta-label { display: inline-block
 html:root body #app .glass-dashboard .masthead-cta:hover:not(:disabled) > svg,
 html:root body #app .glass-dashboard .masthead-cta:focus-visible > svg { transform: translateX(2px); }
 
+html:root body #app .glass-dashboard .masthead-attribution {
+  margin: 11px 0 0;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .82rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
 html:root body #app .glass-dashboard .masthead-date {
   display: flex;
   flex: none;
   align-items: center;
   gap: 14px;
-  padding-bottom: 6px;
-  color: var(--muted);
+  padding: 12px 18px 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--line));
+  border-radius: 16px;
+  background: var(--primary-faint);
+  color: var(--ink);
 }
 
-html:root body #app .glass-dashboard .masthead-date strong {
+html:root body #app .glass-dashboard .masthead-date .date-day {
   color: var(--primary);
   font-family: var(--font-display);
-  font-size: clamp(3.3rem, 5vw, 4.7rem);
+  font-size: clamp(2.8rem, 4vw, 3.8rem);
   font-weight: 700;
-  line-height: .88;
+  line-height: .85;
   letter-spacing: -.06em;
   font-variant-numeric: tabular-nums;
 }
 
-html:root body #app .glass-dashboard .masthead-date span {
+html:root body #app .glass-dashboard .masthead-date .date-meta {
+  display: grid;
+  gap: 2px;
+  line-height: 1.15;
+}
+
+html:root body #app .glass-dashboard .masthead-date .date-month {
+  color: var(--ink);
   font-family: var(--font-ui);
   font-size: .82rem;
-  font-weight: 500;
-  line-height: 1.55;
-  letter-spacing: .02em;
-  text-transform: uppercase;
+  font-weight: 650;
+  letter-spacing: 0;
   white-space: nowrap;
+}
+
+html:root body #app .glass-dashboard .masthead-date .date-weekday {
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .76rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+html:root body #app .glass-dashboard .masthead-date .date-year {
+  color: var(--primary);
+  font-family: var(--font-ui);
+  font-size: .68rem;
+  font-weight: 650;
+  letter-spacing: .08em;
+  font-variant-numeric: tabular-nums;
 }
 
 html:root body #app .glass-dashboard .dashboard-bank-row {
@@ -587,9 +621,11 @@ html:root body #app .glass-dashboard .dashboard-workbench-skeleton .ledger-skele
   html:root body #app .glass-dashboard .masthead-lede { margin-top: 12px; gap: 10px 14px; }
   html:root body #app .glass-dashboard .masthead-copy p { font-size: .82rem; }
   html:root body #app .glass-dashboard .masthead-cta { min-height: 42px; padding: 7px 14px; font-size: .82rem; }
-  html:root body #app .glass-dashboard .masthead-date { gap: 9px; padding-bottom: 0; }
-  html:root body #app .glass-dashboard .masthead-date strong { font-size: 2.55rem; }
-  html:root body #app .glass-dashboard .masthead-date span { font-size: .68rem; letter-spacing: .03em; }
+  html:root body #app .glass-dashboard .masthead-date { gap: 10px; padding: 10px 12px; border-radius: 13px; }
+  html:root body #app .glass-dashboard .masthead-date .date-day { font-size: 2.3rem; }
+  html:root body #app .glass-dashboard .masthead-date .date-month { font-size: .72rem; }
+  html:root body #app .glass-dashboard .masthead-date .date-weekday { font-size: .66rem; }
+  html:root body #app .glass-dashboard .masthead-attribution { font-size: .76rem; }
   html:root body #app .glass-dashboard .todo-item { min-height: 90px; padding: 16px; gap: 12px; }
   html:root body #app .glass-dashboard .todo-item > svg:first-child { width: 20px; height: 20px; padding: 9px; border-radius: 12px; }
   html:root body #app .glass-dashboard .practice-row { grid-template-columns: 42px minmax(0, 1fr) 34px; min-height: 82px; padding: 14px 16px; gap: 13px; }

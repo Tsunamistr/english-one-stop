@@ -26,6 +26,7 @@ const today = computed(() => {
     month: monthNames.value[value.getMonth()],
     weekday: weekdayNames.value[value.getDay()],
     iso: `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`,
+    year: String(value.getFullYear()),
   }
 })
 let clockTimer: number | null = null
@@ -182,9 +183,10 @@ async function randomPractice(type: string) {
   <div class="page glass-dashboard">
     <header class="dashboard-masthead">
       <div class="masthead-copy">
-        <h1>{{ t('Read closely.', '慢一点读，') }}<br />{{ t('The answer is often between the lines.', '答案常藏在句子之间。') }}</h1>
+        <h1>{{ t('The limits of my language', '语言的边界，') }}<br />{{ t('mean the limits of my world.', '就是世界的边界。') }}</h1>
+        <p class="masthead-attribution">{{ t('— Ludwig Wittgenstein', '—— 路德维希·维特根斯坦') }}</p>
         <div class="masthead-lede">
-          <p>{{ t('Start with one real exam paper today — or review the words that are due.', '今天从一篇真题开始，或者先复习到期的生词。') }}</p>
+          <p>{{ t('Read, listen, write, and review — one focused step at a time.', '阅读、听力、写作、词汇——一次专注一步。') }}</p>
           <button
             v-if="data && suggestedType"
             class="button masthead-cta"
@@ -199,10 +201,14 @@ async function randomPractice(type: string) {
       <time
         class="masthead-date"
         :datetime="today.iso"
-        :aria-label="t(`Today is ${today.weekday}, ${today.month} ${today.day}`, `今天 ${today.month}${today.day}日 ${today.weekday}`)"
+        :aria-label="t(`Today is ${today.weekday}, ${today.month} ${today.day}, ${today.year}`, `今天 ${today.year} 年 ${today.month}${today.day}日 ${today.weekday}`)"
       >
-        <strong>{{ today.day }}</strong>
-        <span>{{ today.month }}<br />{{ today.weekday }}</span>
+        <span class="date-day">{{ today.day }}</span>
+        <span class="date-meta">
+          <span class="date-month">{{ today.month }}</span>
+          <span class="date-weekday">{{ today.weekday }}</span>
+          <span class="date-year">{{ today.year }}</span>
+        </span>
       </time>
     </header>
     <div class="dashboard-bank-row"><QuestionBankSwitcher :show-label="true" :show-library-link="true" @changed="loadHome" /></div>
