@@ -279,6 +279,20 @@
   - Playwright 验证 9 个来源列表、最新/考纲词优先切换与标题变化、来源筛选、阅读页打开，以及明暗 × 中英 × 1620/1440/1280/1100 宽度无横向溢出、无界面中文泄漏、0 console/page error；截图 `reading-topics-*.png`（`reading-topics-list-light-en.png`、`reading-topics-exam-light-en.png`、`reading-topics-reader-light-en.png`、`reading-topics-dark-zh-1620.png`、`reading-topics-dark-zh-1440.png`、`reading-topics-light-en-1280.png` 等）。
   - 真实数据后端已切回新代码：迁移后仅含 9 个内置源、0 篇文章（首次打开 `/reading` 会自动抓取），未写入任何测试文章或单词。
 
+### 第二十六轮：移除外刊阅读中只有 1 分钟简介的摘要型内置源（2026-12-28，代码提交 `1219fbe`）
+
+- **背景**：用户反馈“只有一分钟读完的简介文章可以不用订阅，有的订阅源全是这种”。v2 新增的 Psyche / Smithsonian / NPR 均为 RSS 摘要 + 原文链接，平均正文只有 26–36 词，不适合作为精读材料。
+- **后端（`services/reading.py`）**：`BUILTIN_FEEDS` 从 9 个减到 6 个，只保留 The Conversation 6 个全文主题频道；新增一次性迁移 `reading-builtin-feeds-v3`：移除 v2 的 `psyche` / `smithsonian` / `npr` 以及 v1 的 `conversation` / `nasa` / `sciencedaily`，仍有收藏文章的来源转为暂停的自定义来源（`legacy-*`）保留，不丢收藏；对已运行过 v2 的数据库不重新补回用户手动删除的主题频道；无 v2 标记的数据库清理后直接写入 6 个内置源。摘要型来源仍可通过「添加 RSS」或 OPML 手动订阅。
+- **测试**：`tests/test_reading.py` 更新内置源断言为 6 个，并新增 `test_v2_summary_feeds_are_removed_but_saved_articles_are_kept`（移除摘要源、保留收藏、保留已有主题且不复活已删除主题）；共 12 项通过，连同 `test_backup`、`test_dictionary_study` 共 25 项通过。
+- **验证**：隔离副本（v2 真实库）启动后迁移为 6 个内置源；真实网络刷新 6 个源耗时 5.3s，全部成功 0 错误，共 150 篇（每源 25 篇）；正文 244–1836 词，148 篇为 3–8 分钟长文，仅 2 篇为 244/279 词的全文短文（并非摘要），最短的其它文章 611 词；考纲词优先首条仍为 Education 文章（179 个大纲词，30.0%）。Playwright 验证来源栏 6 个主题频道 + 全部来源、最新/考纲词优先、暗色中文 1440 与 1280 宽度无横向溢出、0 console/page error；截图 `reading-fulltext-*.png`。真实数据后端迁移后为 6 个内置源、0 篇文章、0 单词。
+
+### 第二十七轮：内置订阅 MIT Technology Review · AI 全文源（2026-12-28，代码提交 `08df4ce`）
+
+- **背景**：用户希望有 AI 相关的订阅源。选源时仍坚持“全文、非摘要型”标准：实测 MIT Technology Review 的 AI 主题 RSS（`https://www.technologyreview.com/topic/artificial-intelligence/feed/`）可直接访问，返回 10 篇全文（每篇 HTML 正文 7,498–27,250 字符，336–3,627 词，阅读 2–16 分钟）；其它候选如 MIT News AI（403）、OpenAI（SSL 握手失败）、Anthropic（404）不可达，TechCrunch AI / Wired AI / Google AI Blog 等只有 20–30 词摘要，均不采用。
+- **后端（`services/reading.py`）**：`BUILTIN_FEEDS` 新增 `mit-tech-review-ai`（标题 `MIT Technology Review · AI`，分类 `science`，许可标注 `RSS feed · personal reading`，保留原文链接）；`ensure_builtin_feeds` 抽出 `_insert_builtin_feed` 并增加 `reading-builtin-feeds-v4` 幂等迁移：对已运行 v2/v3 的数据库只补入该 AI 源（依赖 `reading_feeds.url UNIQUE`，若已有同 URL 的自定义源不会重复），新库在 v3 阶段一次性写入全部 7 个内置源；删除后再次启动不会复活。内置源现为 6 个 Conversation 主题全文频道 + 1 个 AI 全文源。
+- **测试**：`tests/test_reading.py` 内置源断言更新为 7 个，v2 迁移测试期望包含 `mit-tech-review-ai`，新增 `test_v4_adds_ai_feed_once_and_keeps_user_deletion`（v3 旧库补入 AI 源且只补一次、用户删除后不复活）；共 13 项通过，连同 `test_backup`、`test_dictionary_study` 共 26 项通过。
+- **验证**：隔离副本（v3 真实库）启动后迁移为 7 个内置源；真实网络刷新 7 个源耗时 5.3s，全部成功 0 错误，共 160 篇（6×25 Conversation + 10 篇 MIT AI）；MIT AI 文章阅读时长 2–16 分钟、考纲词 44–285，考纲词优先榜前 4 均为 MIT AI 文章（最高 285 个大纲词、覆盖 27.6%）。Playwright 验证来源栏 7 个订阅源（6 个主题频道 + AI）、MIT 来源筛选 10 篇、打开头条长文（正文 16,188 字符、4 张图正常显示、无横向溢出）、暗色中文 1440 考纲词优先排序、0 console/page error；截图 `reading-ai-exam-top-light-en.png`、`reading-ai-reader-light-en.png`、`reading-ai-dark-zh-1440.png`。真实数据后端迁移后为 7 个内置源（6 个主题 + `mit-tech-review-ai`）、0 篇文章、0 单词；打开 `/reading` 会自动抓取。
+
 ## 构建
 
 在 `frontend` 目录执行：

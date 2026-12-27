@@ -79,7 +79,7 @@ The project currently ships `1.0.1`. The main practice, wrong-answer, vocabulary
 | Submission | Unit submission, paper submission, unanswered-question navigation, score/correct/wrong feedback |
 | Wrong answers | Year → unit navigation, redo/analysis, frequent mistakes, cached reports, and retry-gated re-analysis |
 | Vocabulary | Right-click capture, translation after leaving practice, synonyms/antonyms/similar-form comparison |
-| Reading | RSS/Atom feeds, built-in exam-topic sources (six The Conversation channels + Psyche, Smithsonian and NPR), exam-word overlap ranking, OPML import, article reader, select-to-look-up and add to vocabulary |
+| Reading | RSS/Atom feeds, built-in full-text sources (six The Conversation channels + MIT Technology Review AI), exam-word overlap ranking, OPML import, article reader, select-to-look-up and add to vocabulary |
 | AI assistant | Multiple API profiles, multi-session chat, model sync, wrong-answer analysis, labels, and draft correction |
 | Question bank | Multiple bank profiles, recycle bin, Word/PDF drafts, answer/audio attachments, ESQ 1.1, batch import |
 | Data | Local storage, folder backup, Windows DPAPI encryption for API keys |
@@ -191,10 +191,11 @@ The vocabulary book provides:
 
 **Reading** in the sidebar is a standalone, continuously updated reading module:
 
-- Nine built-in open feeds chosen around common exam themes instead of a single science feed:
-  - Six full-text **The Conversation** channels (CC BY-ND 4.0): Politics + Society, Economy, Education, Arts + Culture, Health, and Environment.
-  - **Psyche · Psychology**, **Smithsonian · History & Culture**, and **NPR · World News** (RSS summaries plus links to the original, useful for wide reading and current affairs).
-  - Feeds refresh automatically on first open or when older than three hours, and can be refreshed manually. The three feeds built into the first release are replaced automatically on upgrade; a legacy feed that still owns saved articles is kept as a paused custom source so nothing saved is lost.
+- Seven built-in **full-text** open feeds built around common exam themes, plus one AI channel:
+  - Six **The Conversation** channels (CC BY-ND 4.0): Politics + Society, Economy, Education, Arts + Culture, Health, and Environment.
+  - **MIT Technology Review · AI**: in-depth reporting and analysis on artificial intelligence (full-text RSS for personal reading; articles keep the source and original link).
+  - Summary-only feeds (one-minute teaser posts) are no longer bundled; the NASA, ScienceDaily, Psyche, Smithsonian and NPR feeds from earlier releases are removed automatically on upgrade, and any that still own saved articles are kept as paused custom sources so nothing saved is lost. Summary feeds can still be added manually by RSS URL or OPML.
+  - Feeds refresh automatically on first open or when older than three hours, and can be refreshed manually.
 - **Exam-word overlap and ranking**: on ingest, each article is compared with the bundled postgraduate exam wordbook (about 4,800 words) to estimate how many distinct exam words it contains and what share of its distinct words they represent. Article cards show an “Exam words N” badge, and the list header switches between Latest and Exam words (remembered on this device); Exam words shows articles with the most exam vocabulary first. A keyword-based topic (politics, economy, education, culture, health, environment, psychology and so on) is stored with each article for filtering and future extensions.
 - Add any http(s) RSS/Atom URL (optional display name) or import an OPML subscription list. The Sources dialog lets you pause/enable or delete feeds; deleting a feed removes its downloaded and saved articles.
 - Filter by source in the left rail, and by All / Unread / Saved plus title or summary search at the top. Save articles for later; opening an article marks it read automatically and you can toggle read/unread manually.
