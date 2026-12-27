@@ -293,6 +293,11 @@
 - **测试**：`tests/test_reading.py` 内置源断言更新为 7 个，v2 迁移测试期望包含 `mit-tech-review-ai`，新增 `test_v4_adds_ai_feed_once_and_keeps_user_deletion`（v3 旧库补入 AI 源且只补一次、用户删除后不复活）；共 13 项通过，连同 `test_backup`、`test_dictionary_study` 共 26 项通过。
 - **验证**：隔离副本（v3 真实库）启动后迁移为 7 个内置源；真实网络刷新 7 个源耗时 5.3s，全部成功 0 错误，共 160 篇（6×25 Conversation + 10 篇 MIT AI）；MIT AI 文章阅读时长 2–16 分钟、考纲词 44–285，考纲词优先榜前 4 均为 MIT AI 文章（最高 285 个大纲词、覆盖 27.6%）。Playwright 验证来源栏 7 个订阅源（6 个主题频道 + AI）、MIT 来源筛选 10 篇、打开头条长文（正文 16,188 字符、4 张图正常显示、无横向溢出）、暗色中文 1440 考纲词优先排序、0 console/page error；截图 `reading-ai-exam-top-light-en.png`、`reading-ai-reader-light-en.png`、`reading-ai-dark-zh-1440.png`。真实数据后端迁移后为 7 个内置源（6 个主题 + `mit-tech-review-ai`）、0 篇文章、0 单词；打开 `/reading` 会自动抓取。
 
+### 第二十八轮：侧栏「外刊阅读」移到「单词本」下方（2026-12-28，代码提交 `8a860ef`）
+
+- **入口顺序（`App.vue`）**：桌面侧栏由 Home / Library / Mistakes / Vocabulary / Import / Reading / AI Tutor / Settings 调整为 **Home / Library / Mistakes / Vocabulary / Reading / Import / AI Tutor / Settings**，`Reading / 外刊阅读` 紧接在 `Vocabulary / 单词本` 下方，路由、图标与 `/reading` 高亮逻辑不变；移动端「更多」面板同步把 Reading 排到 Import 之前（Reading / Import / AI Tutor / Settings）。
+- **验证**：`pnpm run build` 通过；Playwright 在中英文桌面端确认侧栏 8 项的顺序与链接分别为 `/`、`/library`、`/wrong`、`/vocabulary`、`/reading`、`/imports`、`/assistant`、`/settings`，移动端「更多」面板顺序为 Reading / Import / AI Tutor / Settings；1620 与 900 宽度无横向溢出、0 console/page error；截图 `nav-reading-below-vocabulary-light-en.png`、`nav-reading-below-vocabulary-dark-zh.png`、`nav-reading-mobile-more.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
