@@ -326,6 +326,19 @@
   - Playwright 通过路由拦截返回 4 周模拟摘要（不写入真实库）：卡片 28 格（7×4）、11 格点亮、今天 1 格描边、6 个未来格；工作日表头与点阵列对齐；每次页面加载仅发出 1 次打卡请求；截图与尺寸检查覆盖 1620、1440、1280、1180 宽度、中英文、明暗主题，主标题均 2 行、无横向溢出、0 console/page error。截图 `home-checkin-aside-light-en.png`、`home-checkin-aside-dark-zh.png`、`home-checkin-aside-light-en-1440.png`、`home-checkin-aside-light-en-1280.png`、`home-checkin-aside-dark-zh-1180.png`。
   - 真实后端已以 4 周窗口代码重启，`activity_days` 仍为空，没有写入测试打卡日期。
 
+### 第三十轮：登录统计改为参考图的极简圆点样式（2026-12-28，代码提交 `f356d6b`）
+
+- **调整原因**：用户更偏好参考截图中「M T W T F S S + 3 行小圆点 + 空心圆环表示今天」的极简样式；上一版虽然有独立卡片和方块网格，但视觉偏重、装饰偏多。
+- **后端**：`services/activity.py` 的 `WINDOW_WEEKS` 从 4 改为 3（21 天）；`window_start` 为本周一往前推 2 周。`current_streak / longest_streak / total_days` 仍统计全部历史。`tests/test_activity.py` 窗口测试同步为 3 周（`2026-12-14` 至 `2027-01-03`，窗口外历史仍计入累计）。
+- **前端（`DashboardView.vue`）**：
+  - 去掉统计卡的边框、底色、内边距、大号数字块、`Last 4 weeks` 小标、方块日历；`.masthead-aside` 宽 208px，统计区域完全无边框无底色地浮在日期叶上方 16px 处，右边缘与日期叶对齐。
+  - 顶部一行：左侧小日历图标 + `LOGIN STREAK / 登录统计`，右侧 `Longest 8 days / 最长连续 8 天`（数字用衬线字体、略大）；下方 7 列 `M T W T F S S / 一 二 三 四 五 六 日` 工作日字母；再下方 3 行 × 7 列共 21 个 8px 圆点：未登录为 20% 墨色灰点、已登录为墨色实心点、未来为 9% 更浅灰点、今天为 2px 墨色空心圆环（与参考图一致），列间两端对齐，行距 12px；悬停仍显示日期与状态，`aria-label` 保留完整统计说明。
+  - 1620 下页面头图恢复原高度（283px），「题型练习」位于 571px；1620/1440/1280/1180 下主标题保持 2 行、无横向溢出；≤760px 隐藏统计区域、保留日期叶。
+- **验证**：
+  - `tests.test_activity` 与 reading/backup/dictionary 合计 30 项通过；`pnpm run build` 通过。
+  - Playwright 以 3 周模拟摘要（路由拦截，不写入真实库）验证：21 个圆点 = 9 个实心已点亮 + 1 个今日空心圆环 + 6 个未来浅点 + 5 个普通未登录点；圆点 8×8px、`border-radius: 50%`、无边框无底色；顶部 1620 下统计区 `y=118..218`、日期叶 `y=234..314`、头图底部 318，与左侧主标题无重叠；1440/1280/1180 均无溢出、0 console/page error；760px 统计隐藏、日期可见。截图 `home-checkin-dots-light-en.png`、`home-checkin-dots-dark-zh.png`、`home-checkin-dots-light-en-1440.png`、`home-checkin-dots-light-en-1280.png`、`home-checkin-dots-dark-zh-1180.png`。
+  - 真实后端已用 3 周窗口代码重启，`activity_days` 仍为空，没有写入测试打卡。
+
 ## 构建
 
 在 `frontend` 目录执行：
