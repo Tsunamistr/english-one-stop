@@ -351,6 +351,11 @@
   - `pnpm run build` 通过；Playwright 通过路由拦截返回 3 周模拟摘要（不写入真实库）：1620 下统计块 `x=1365..1569, y=164..224`（204×60），日期叶 `x=1365..1569, y=234..314`（204×80），左右完全对齐，`Longest streak` 文本右缘距圆点区 9px 无重叠；21 个圆点 = 9 实心 + 1 今日圆环 + 6 未来浅点 + 5 普通未登录；1440/1280/1180 主标题均 2 行、无横向溢出；760px 统计隐藏、日期可见；0 console/page error。截图 `home-checkin-compact-light-en.png`、`home-checkin-compact-dark-zh.png`、`home-checkin-compact-light-en-1440.png`、`home-checkin-compact-light-en-1280.png`、`home-checkin-compact-dark-zh-1180.png`。
   - 本轮未改后端、接口或数据库；真实 `activity_days` 已由实际打开主页点亮 `2026-12-28`（1 天，非测试写入）。
 
+### 第三十三轮：日期叶与登录统计上下交换（2026-12-28，代码提交 `ffb5ddc`）
+
+- **调整**：按用户建议，`DashboardView.vue` 的 `.masthead-aside` 内部顺序改为**日期叶在上、登录统计在下**；两块仍为 204px 同宽、间距 10px，右列总高 150px，底边与左侧文案底部齐平。
+- **验证**：`pnpm run build` 通过；Playwright 路由拦截 3 周模拟摘要（不写入真实库）：1620 下日期叶 `y=164..244`、统计块 `y=254..314`，均 `x=1365..1569`；主标题 2 行，1440 / 1280 / 1180 均无横向溢出，0 console/page error；移动端规则不变（≤760px 隐藏统计、保留日期叶）。截图 `home-checkin-swapped-light-en.png`、`home-checkin-swapped-dark-zh.png`、`home-checkin-swapped-light-en-1440.png`、`home-checkin-swapped-light-en-1280.png`、`home-checkin-swapped-dark-zh-1180.png`。本轮只改模板顺序，未改后端与数据。
+
 ## 构建
 
 在 `frontend` 目录执行：
