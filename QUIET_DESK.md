@@ -464,6 +464,16 @@
   - 预览对比 1px / 1.5px 描边、1.5px / 2px 偏移、1px / 1.5px 放大量后选定 1px 黄描边 + 偏移 2px + 放大 1.5px。浅色主题与今天空心环不变。
 - **验证**：`pnpm run build` 通过；Playwright 暗色中文 1620 实测点亮格 `background: rgb(25, 42, 75)`、`box-shadow: rgb(242, 206, 88) 0 0 0 1px, rgb(242, 206, 88) 2px 2px 0 1.5px`，元素外框仍为 `8x8`；今天保持 `rgb(236,231,219) 0 0 0 2px inset`；无横向溢出、0 console/page error。截图 `home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-dark-zh-crop.png`、`home-checkin-shadow-light-en.png`。本轮未改后端与数据。
 
+### 第四十六轮：暗色点亮圆点改为「8px 黄色底座 + 居中 5px 青色前层」（2026-12-28，代码提交 `4d01c4b`）
+
+- **反馈澄清**：上一版把黄色阴影放大并偏移/加外描边，导致点亮圆点的外轮廓比未点亮灰点大，看起来仍没对齐；用户意思是让黄色阴影与未点亮圆点对齐（同一位置、同一 8px 外轮廓），再把青色前层叠在黄色上面，整体才整齐。
+- **前端（`journal-theme.css`，纯前端改动）**：暗色 `.checkin-cell.lit:not(.today)` 设为 `position: relative; background: var(--marker); box-shadow: none;`，并用 `::after` 内缩 `inset: 1.5px`、`border-radius: 50%`、`background: var(--ledger-bg)`。
+  - 底层：8px 黄色圆（`--marker`）正好占据与未点亮灰点相同的 8px 格子并同心；
+  - 前层：`::after` 居中叠一个 5px 深蓝/青色圆（`--ledger-bg`，`rgb(25,42,75)`），四周留下均匀 1.5px 黄色外圈；
+  - 无偏移、无额外放大、无外阴影；点亮与未点亮外轮廓均为 8×8、中心对齐。
+  - 预览对比 `inset` 1.25 / 1.5 / 1.75 / 2px，选定 1.5px 黄圈（5px 青心）。浅色主题与今天空心环不变。
+- **验证**：`pnpm run build` 通过；Playwright 暗色中文实测点亮格 `8x8`、`background: rgb(242, 206, 88)`、`box-shadow: none`，`::after` 为 `inset 1.5px`、`background: rgb(25, 42, 75)`、`border-radius: 50%`；未点亮格同为 `8x8`，同一行中心 x 与今天/未点亮列完全一致；今天保持 `rgb(236,231,219) 0 0 0 2px inset`；无横向溢出、0 console/page error。截图 `home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-dark-zh-crop.png`、`home-checkin-shadow-dark-zh-2x.png`、`home-checkin-shadow-light-en.png`。本轮未改后端与数据。
+
 ## 构建
 
 在 `frontend` 目录执行：
