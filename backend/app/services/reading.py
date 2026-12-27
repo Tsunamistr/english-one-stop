@@ -87,33 +87,6 @@ BUILTIN_FEEDS: tuple[dict[str, Any], ...] = (
         "category": "environment",
         "license": "CC BY-ND 4.0",
     },
-    {
-        "builtin_key": "psyche",
-        "title": "Psyche · Psychology",
-        "url": "https://psyche.co/feed.rss",
-        "site_url": "https://psyche.co/",
-        "description": "Short essays on psychology, behaviour and ideas. Summaries link to the original.",
-        "category": "psychology",
-        "license": "RSS feed · personal reading",
-    },
-    {
-        "builtin_key": "smithsonian",
-        "title": "Smithsonian · History & Culture",
-        "url": "https://www.smithsonianmag.com/rss/latest_articles/",
-        "site_url": "https://www.smithsonianmag.com/",
-        "description": "History, art, culture and discovery stories. Summaries link to the original.",
-        "category": "history",
-        "license": "RSS feed · personal reading",
-    },
-    {
-        "builtin_key": "npr",
-        "title": "NPR · World News",
-        "url": "https://feeds.npr.org/1001/rss.xml",
-        "site_url": "https://www.npr.org/",
-        "description": "Daily current affairs and world news.",
-        "category": "news",
-        "license": "RSS feed · personal reading",
-    },
 )
 
 # Topic keyword groups tuned to common postgraduate / CET reading themes.
@@ -129,7 +102,10 @@ TOPIC_KEYWORDS: dict[str, tuple[str, ...]] = {
     "science": ("science", "scientist", "research", "space", "nasa", "physics", "biology", "genome", "technology", "algorithm", "artificial intelligence", "robot", "quantum", "experiment", "laboratory", "discovery", "astronomy"),
 }
 
-LEGACY_BUILTIN_KEYS = ("conversation", "nasa", "sciencedaily")
+SUPERSEDED_BUILTIN_KEYS = (
+    "conversation", "nasa", "sciencedaily",   # v1: science-heavy feeds
+    "psyche", "smithsonian", "npr",           # v2: summary-only feeds, removed in v3
+)
 
 DROP_TAGS = {
     "script", "style", "noscript", "iframe", "object", "embed", "form", "input",
@@ -447,18 +423,14 @@ def fetch_feed(url: str) -> dict[str, Any]:
     }
 
 
-def ensure_builtin_feeds(connection: sqlite3.Connection) -> None:
-    done = connection.execute(
-        "SELECT 1 FROM app_migrations WHERE migration_key = 'reading-builtin-feeds-v2'"
-    ).fetchone()
-    if done:
-        return
-    # v1 shipped science-heavy feeds. Replace them with the topic-balanced set;
-    # legacy feeds that still own saved articles are kept as paused custom feeds.
-    legacy_rows = connection.execute(
-        "SELECT * FROM reading_feeds WHERE is_builtin = 1 AND builtin_key IN ('conversation', 'nasa', 'sciencedaily')"
+def _remove_superseded_feeds(connection: sqlite3.Connection, keys: tuple[str, ...]) -> None:
+    """Drop old built-in feeds; keep any that still own saved articles as paused custom feeds."""
+    placeholders = ", ".join("?" for _ in keys)
+    rows = connection.execute(
+        f"SELECT * FROM reading_feeds WHERE is_builtin = 1 AND builtin_key IN ({placeholders})",
+        keys,
     ).fetchall()
-    for row in legacy_rows:
+    for row in rows:
         saved = connection.execute(
             "SELECT COUNT(*) FROM reading_articles WHERE feed_id = ? AND is_saved = 1", (row["id"],)
         ).fetchone()[0]
@@ -470,20 +442,36 @@ def ensure_builtin_feeds(connection: sqlite3.Connection) -> None:
         else:
             connection.execute("DELETE FROM reading_articles WHERE feed_id = ?", (row["id"],))
             connection.execute("DELETE FROM reading_feeds WHERE id = ?", (row["id"],))
-    for feed in BUILTIN_FEEDS:
-        connection.execute(
-            """
-            INSERT OR IGNORE INTO reading_feeds
-                (title, url, site_url, description, category, license, is_builtin, builtin_key, enabled, last_status)
-            VALUES (?, ?, ?, ?, ?, ?, 1, ?, 1, 'pending')
-            """,
-            (
-                feed["title"], feed["url"], feed["site_url"], feed["description"],
-                feed["category"], feed["license"], feed["builtin_key"],
-            ),
-        )
+
+
+def ensure_builtin_feeds(connection: sqlite3.Connection) -> None:
+    done = connection.execute(
+        "SELECT 1 FROM app_migrations WHERE migration_key = 'reading-builtin-feeds-v3'"
+    ).fetchone()
+    if done:
+        return
+    had_v2 = connection.execute(
+        "SELECT 1 FROM app_migrations WHERE migration_key = 'reading-builtin-feeds-v2'"
+    ).fetchone() is not None
+    # v1 shipped science-heavy feeds and v2 added summary-only feeds. v3 keeps only
+    # the six full-text Conversation topic feeds. Databases already on v2 may have
+    # had individual topics deleted by the user, so do not re-add missing built-ins there.
+    _remove_superseded_feeds(connection, SUPERSEDED_BUILTIN_KEYS)
+    if not had_v2:
+        for feed in BUILTIN_FEEDS:
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO reading_feeds
+                    (title, url, site_url, description, category, license, is_builtin, builtin_key, enabled, last_status)
+                VALUES (?, ?, ?, ?, ?, ?, 1, ?, 1, 'pending')
+                """,
+                (
+                    feed["title"], feed["url"], feed["site_url"], feed["description"],
+                    feed["category"], feed["license"], feed["builtin_key"],
+                ),
+            )
     connection.execute(
-        "INSERT OR IGNORE INTO app_migrations (migration_key) VALUES ('reading-builtin-feeds-v2')"
+        "INSERT OR IGNORE INTO app_migrations (migration_key) VALUES ('reading-builtin-feeds-v3')"
     )
     connection.commit()
 
