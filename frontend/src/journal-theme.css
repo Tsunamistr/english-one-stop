@@ -546,8 +546,8 @@ html:root.dark body #app .page.glass-dashboard .checkin-card .checkin-cell.lit:n
 html:root.dark body #app .page.glass-dashboard .checkin-card .checkin-cell.lit:not(.today)::after {
   content: "";
   position: absolute;
-  top: -2px;
-  left: -2px;
+  top: -1.5px;
+  left: -1.5px;
   width: var(--checkin-dot);
   height: var(--checkin-dot);
   border-radius: 50%;
