@@ -436,9 +436,9 @@ async function randomPractice(type: string) {
 .checkin-card {
   --checkin-dot: 8px;
   display: grid;
-  grid-template-columns: 86px minmax(0, 1fr);
+  grid-template-columns: 56px minmax(0, 1fr);
   align-items: start;
-  column-gap: 6px;
+  column-gap: 2px;
   width: 100%;
 }
 .checkin-stat { display: grid; gap: 3px; min-width: 0; transform: translateY(-24px); }
