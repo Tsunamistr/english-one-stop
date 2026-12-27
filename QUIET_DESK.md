@@ -186,6 +186,15 @@
 - **从文档导入**：Word/PDF 导入改成文件选择卡（图标 + 已选文件名或提示 + 选择文件）、模型辅助分成「模型辅助」分组下两张带标题与一行说明的复选卡（关闭时次项置灰），长提示并入说明行，移除散落的三段小字。
 - **验证**：`pnpm run build` 通过；Playwright 1620×1000 复测英文明亮 `/help`、`/settings/backup`、整卷导入弹窗（AI 页、格式包页、展开说明）与 `/imports?section=document`，中文模式复测 `/imports?section=document`，均无横向溢出、无 console/page error、英文界面无中文残留；暗色模式复测 `/help` 与弹窗展开说明无异常。截图 `clutter2-*.png`。
 
+### 第二十轮：品牌与首页箴言换用编辑衬线字体（2026-12-27）
+
+只改前端字体资源与品牌/首页箴言样式，未改文案、接口或数据。
+
+- **本地字体**：`frontend/public/fonts/` 新增 Newsreader 可变字体 `newsreader-latin-normal.woff2` 与 `newsreader-latin-italic.woff2`（Production Type，SIL OFL 1.1，latin 子集，约 144 KB / 160 KB）；在 `study-theme.css` 顶部用 `@font-face` 自托管（`font-weight: 200 700`、normal/italic、`font-display: swap`），离线桌面环境不依赖外部字体 CDN。新增字体变量 `--font-editorial`（Newsreader → Noto Serif SC → Songti SC → STSong → Georgia）与 `--font-quote`（优先 `Noto Serif SC Light`），中文回退到本机 Noto 宋体，避免大字号下仍是黑体。
+- **侧栏品牌**（`design-refresh.css`）：`English One-Stop` / `英语一站式` 改为 Newsreader 560、1.15rem、字距 .005em、行高 1.15（原为 Segoe/Inter 700、-0.025em 紧排）；副标题改为 `.55rem` 600 全部大写 + `.065em` 字距的微型标签（中文不受大写影响，同样为小字号宽字距），颜色仍为 `--muted`；在 264px 侧栏下品牌文字宽 168.7px、副标题 167.6px（容器 176px），无截断。
+- **首页箴言**（`dashboard-glass.css`）：`h1` 改为 `--font-quote`、字重 300、`font-optical-sizing: auto`、`clamp(2.7rem, 4.3vw, 3.7rem)`、行高 1.17、字距 -.012em（原为 700、clamp(2.35–3.3rem)、1.12、-.045em 紧排）；署名改为 Newsreader 斜体 340、1rem、字距 .012em、上边距 15px，并设 `font-synthesis: none` 让中文署名保持正体、英文保留真斜体；窄屏（≤760px）同步调整字号/行高与署名尺寸。
+- **验证**：`pnpm run build` 通过并已把字体复制到 `dist/fonts/`；Playwright 1620×1000 明暗 × 英中与 1280×1000 明细复测首页，Newsreader normal/italic 均加载成功，品牌区无截断、整页无横向溢出、无 console/page error；截图 `type-applied-*.png`（另保留候选对比 `type-A-newsreader-roman.png`、`type-B-newsreader-italic.png`、`type-C-instrument.png`）。中文模式大标题与品牌由本机 Noto Serif SC Light / Medium 渲染，中文署名保持正体。
+
 ## 构建
 
 在 `frontend` 目录执行：
