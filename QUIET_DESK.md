@@ -492,6 +492,11 @@
   - 浅色主题与今天空心环不变。
 - **验证**：`pnpm run build` 通过；Playwright 暗色中文实测点亮格 `8x8`、`background: rgb(242, 206, 88)`、`box-shadow: none`；`::after` 为 `8x8`、`top/left: -2px`、`background: rgb(25, 42, 75)`、`box-shadow: rgb(242, 206, 88) 0 0 0 1px inset`、`border-radius: 50%`；未点亮格同为 `8x8`；今天保持米白 inset 2px 圆环；无横向溢出、0 console/page error。截图 `home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-dark-zh-crop.png`、`home-checkin-shadow-dark-zh-2x.png`、`home-checkin-shadow-light-en.png`。本轮未改后端与数据。
 
+### 第四十九轮：暗色点亮圆点前景偏移从 2px 微调到 1.5px（2026-12-28，代码提交 `b7c4164`）
+
+- **调整**：按用户要求将暗色 `::after` 前景圆的 `top/left` 从 `-2px` 改为 `-1.5px`，其余不变（8px 主题黄底圆与未点亮格对齐；8px 主题青前圆 + 1px 黄色内描边）。黄色月牙略收窄到约 1.5px，整体更贴近未点亮灰点的占位。
+- **验证**：`pnpm run build` 通过；Playwright 暗色中文实测 `::after` 为 `top/left: -1.5px`、`8x8`、`background: rgb(25, 42, 75)`、`box-shadow: rgb(242,206,88) 0 0 0 1px inset`；点亮格外框 `8x8`、底色 `rgb(242, 206, 88)`；无横向溢出、0 console/page error。截图 `home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-dark-zh-crop.png`、`home-checkin-shadow-dark-zh-2x.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
