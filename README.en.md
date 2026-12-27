@@ -89,7 +89,7 @@ The project currently ships `1.0.1`. The main practice, wrong-answer, vocabulary
 ### 1. Home and learning overview
 
 - A quiet learning dashboard for recent practice, accumulated scores, and pending reviews.
-- Login statistics: each time the app opens it records that local day. In the top-right corner above the date leaf, Home shows the **longest login streak** and the **last three weeks of lit dates** as a borderless, background-free dot grid (7 columns for Monday–Sunday, 3 rows: solid ink dots for checked-in days, a hollow ink ring for today, light gray dots for unlit or future days, with a hover tooltip for each date; no levels or progress bars). Data stays in the local database and travels with backups; there is no account or cloud sync.
+- Login statistics: each time the app opens it records that local day. In the top-right corner above the date leaf, Home shows the **longest login streak** and the **last three weeks of lit dates** in one compact block the same width as the date leaf (longest streak on the left; on the right, 7 weekday columns × 3 rows of dots: solid ink dots for checked-in days, a hollow ink ring for today, light gray dots for unlit or future days, with a hover tooltip for each date; no border, background, levels or progress bars). Data stays in the local database and travels with backups; there is no account or cloud sync.
 - Dark mode for long reading sessions.
 - The vocabulary review area shows a group of words at a time and flips to the next group **every five seconds**. Words seen at least twice are prioritized and marked with `🌟`.
 - Quick actions start a random cloze, reading, or Part B unit.

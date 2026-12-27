@@ -326,7 +326,7 @@
   - Playwright 通过路由拦截返回 4 周模拟摘要（不写入真实库）：卡片 28 格（7×4）、11 格点亮、今天 1 格描边、6 个未来格；工作日表头与点阵列对齐；每次页面加载仅发出 1 次打卡请求；截图与尺寸检查覆盖 1620、1440、1280、1180 宽度、中英文、明暗主题，主标题均 2 行、无横向溢出、0 console/page error。截图 `home-checkin-aside-light-en.png`、`home-checkin-aside-dark-zh.png`、`home-checkin-aside-light-en-1440.png`、`home-checkin-aside-light-en-1280.png`、`home-checkin-aside-dark-zh-1180.png`。
   - 真实后端已以 4 周窗口代码重启，`activity_days` 仍为空，没有写入测试打卡日期。
 
-### 第三十轮：登录统计改为参考图的极简圆点样式（2026-12-28，代码提交 `f356d6b`）
+### 第三十一轮：登录统计改为参考图的极简圆点样式（2026-12-28，代码提交 `f356d6b`）
 
 - **调整原因**：用户更偏好参考截图中「M T W T F S S + 3 行小圆点 + 空心圆环表示今天」的极简样式；上一版虽然有独立卡片和方块网格，但视觉偏重、装饰偏多。
 - **后端**：`services/activity.py` 的 `WINDOW_WEEKS` 从 4 改为 3（21 天）；`window_start` 为本周一往前推 2 周。`current_streak / longest_streak / total_days` 仍统计全部历史。`tests/test_activity.py` 窗口测试同步为 3 周（`2026-12-14` 至 `2027-01-03`，窗口外历史仍计入累计）。
@@ -338,6 +338,18 @@
   - `tests.test_activity` 与 reading/backup/dictionary 合计 30 项通过；`pnpm run build` 通过。
   - Playwright 以 3 周模拟摘要（路由拦截，不写入真实库）验证：21 个圆点 = 9 个实心已点亮 + 1 个今日空心圆环 + 6 个未来浅点 + 5 个普通未登录点；圆点 8×8px、`border-radius: 50%`、无边框无底色；顶部 1620 下统计区 `y=118..218`、日期叶 `y=234..314`、头图底部 318，与左侧主标题无重叠；1440/1280/1180 均无溢出、0 console/page error；760px 统计隐藏、日期可见。截图 `home-checkin-dots-light-en.png`、`home-checkin-dots-dark-zh.png`、`home-checkin-dots-light-en-1440.png`、`home-checkin-dots-light-en-1280.png`、`home-checkin-dots-dark-zh-1180.png`。
   - 真实后端已用 3 周窗口代码重启，`activity_days` 仍为空，没有写入测试打卡。
+
+### 第三十二轮：登录统计压成与日期叶同宽的紧凑一行（2026-12-28，代码提交 `8e666c7`）
+
+- **背景**：上一版圆点样式虽然极简，但「标题 + 星期 + 3 行圆点」竖排占 100px 高，浮在日期叶上方仍显得松散；用户希望再紧凑、排版更美观。
+- **前端（`DashboardView.vue`、`journal-theme.css`，纯前端改动）**：
+  - 将统计区改为与日期叶同宽的 **204px 单行块**：左侧 84px 为 `Longest streak / 最长连续登录` 小标 + 衬线大数字 + 斜体 `days / 天`；右侧 112px 为 7 列星期字母 + 3 行圆点；中间 8px 间距。整体高度从 100px 压到 **60px**，与日期叶间距 10px，右列总高 150px（原 197px）。
+  - 圆点保持 8px：未登录 20% 墨色、已登录墨色实心、未来 9% 墨色、今天 2px 墨色空心圆环；工作日字母与点列同宽对齐（`justify-content: space-between`），悬停显示日期与状态。移除了单独的标题行与日历图标，去掉了不再使用的 `CalendarCheck2` 导入。
+  - `journal-theme.css` 为 `.masthead-aside .masthead-date` 增加 `min-width: 204px; justify-content: space-between; box-sizing: border-box;`，使中英文日期叶与上方统计块左右边缘都对齐（中文日期叶原为 169px）。
+  - ≤760px 仍然隐藏统计块、保留日期叶。
+- **验证**：
+  - `pnpm run build` 通过；Playwright 通过路由拦截返回 3 周模拟摘要（不写入真实库）：1620 下统计块 `x=1365..1569, y=164..224`（204×60），日期叶 `x=1365..1569, y=234..314`（204×80），左右完全对齐，`Longest streak` 文本右缘距圆点区 9px 无重叠；21 个圆点 = 9 实心 + 1 今日圆环 + 6 未来浅点 + 5 普通未登录；1440/1280/1180 主标题均 2 行、无横向溢出；760px 统计隐藏、日期可见；0 console/page error。截图 `home-checkin-compact-light-en.png`、`home-checkin-compact-dark-zh.png`、`home-checkin-compact-light-en-1440.png`、`home-checkin-compact-light-en-1280.png`、`home-checkin-compact-dark-zh-1180.png`。
+  - 本轮未改后端、接口或数据库；真实 `activity_days` 已由实际打开主页点亮 `2026-12-28`（1 天，非测试写入）。
 
 ## 构建
 
