@@ -281,7 +281,7 @@ async function randomPractice(type: string) {
           :aria-label="t('Login statistics', '登录统计')"
         >
           <div class="checkin-stat">
-            <span class="checkin-label">{{ t('Longest streak', '最长连续登录') }}</span>
+            <span class="checkin-label">{{ t('Longest', '最长连续') }}</span>
             <span class="checkin-number-row">
               <strong class="checkin-number">{{ activityState.summary.longest_streak }}</strong>
               <span class="checkin-unit">{{ t(activityState.summary.longest_streak === 1 ? 'day' : 'days', '天') }}</span>
@@ -433,31 +433,32 @@ async function randomPractice(type: string) {
   flex: none;
   flex-direction: column;
   align-items: flex-end;
-  gap: 10px;
+  gap: 18px;
   width: 204px;
 }
 .checkin-card {
   --checkin-dot: 8px;
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
+  grid-template-columns: 55px minmax(0, 1fr);
   align-items: start;
-  column-gap: 8px;
-  width: 100%;
+  column-gap: 7px;
+  width: 164px;
+  margin-right: 21px;
 }
-.checkin-stat { display: grid; gap: 3px; min-width: 0; }
+.checkin-stat { display: grid; gap: 3px; min-width: 0; transform: translateY(8px); }
 .checkin-label {
   color: var(--muted);
   font-family: var(--font-ui);
-  font-size: .61rem;
+  font-size: .6rem;
   font-weight: 600;
   line-height: 1.05;
   white-space: nowrap;
 }
-.checkin-number-row { display: flex; align-items: baseline; gap: 5px; }
+.checkin-number-row { display: flex; align-items: baseline; gap: 4px; }
 .checkin-number {
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 1.95rem;
+  font-size: 1.9rem;
   font-weight: 500;
   line-height: .9;
   letter-spacing: -.035em;
@@ -466,7 +467,7 @@ async function randomPractice(type: string) {
 .checkin-unit {
   color: var(--ink-soft);
   font-family: var(--font-editorial);
-  font-size: .86rem;
+  font-size: .82rem;
   font-style: italic;
   font-weight: 480;
   line-height: 1;
