@@ -254,7 +254,7 @@ async function randomPractice(type: string) {
           <i class="ledger-folder-body"></i>
           <svg class="ledger-folder-tab" viewBox="0 0 30 300" preserveAspectRatio="none" focusable="false">
             <path class="ledger-folder-fill" d="M0 0 H20 A10 10 0 0 1 30 10 V90.5 Q30 94 27.9 96.8 L14.1 115.2 Q12 118 12 121.5 H0 Z" />
-            <rect class="ledger-folder-slot" x="16" y="34" width="6" height="32" rx="3" />
+            <rect class="ledger-folder-slot" x="13.75" y="38" width="4.5" height="28" rx="2.25" />
           </svg>
         </span>
         <div class="ledger-head">
