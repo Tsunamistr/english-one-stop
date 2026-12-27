@@ -87,6 +87,15 @@ BUILTIN_FEEDS: tuple[dict[str, Any], ...] = (
         "category": "environment",
         "license": "CC BY-ND 4.0",
     },
+    {
+        "builtin_key": "mit-tech-review-ai",
+        "title": "MIT Technology Review · AI",
+        "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed/",
+        "site_url": "https://www.technologyreview.com/topic/artificial-intelligence/",
+        "description": "In-depth reporting and analysis on artificial intelligence, its science, economy and society. Full-text RSS feed; articles link to the original.",
+        "category": "science",
+        "license": "RSS feed · personal reading",
+    },
 )
 
 # Topic keyword groups tuned to common postgraduate / CET reading themes.
@@ -444,36 +453,54 @@ def _remove_superseded_feeds(connection: sqlite3.Connection, keys: tuple[str, ..
             connection.execute("DELETE FROM reading_feeds WHERE id = ?", (row["id"],))
 
 
+def _insert_builtin_feed(connection: sqlite3.Connection, feed: dict[str, Any]) -> None:
+    connection.execute(
+        """
+        INSERT OR IGNORE INTO reading_feeds
+            (title, url, site_url, description, category, license, is_builtin, builtin_key, enabled, last_status)
+        VALUES (?, ?, ?, ?, ?, ?, 1, ?, 1, 'pending')
+        """,
+        (
+            feed["title"], feed["url"], feed["site_url"], feed["description"],
+            feed["category"], feed["license"], feed["builtin_key"],
+        ),
+    )
+
+
 def ensure_builtin_feeds(connection: sqlite3.Connection) -> None:
-    done = connection.execute(
+    changed = False
+    done_v3 = connection.execute(
         "SELECT 1 FROM app_migrations WHERE migration_key = 'reading-builtin-feeds-v3'"
     ).fetchone()
-    if done:
-        return
-    had_v2 = connection.execute(
-        "SELECT 1 FROM app_migrations WHERE migration_key = 'reading-builtin-feeds-v2'"
-    ).fetchone() is not None
-    # v1 shipped science-heavy feeds and v2 added summary-only feeds. v3 keeps only
-    # the six full-text Conversation topic feeds. Databases already on v2 may have
-    # had individual topics deleted by the user, so do not re-add missing built-ins there.
-    _remove_superseded_feeds(connection, SUPERSEDED_BUILTIN_KEYS)
-    if not had_v2:
-        for feed in BUILTIN_FEEDS:
-            connection.execute(
-                """
-                INSERT OR IGNORE INTO reading_feeds
-                    (title, url, site_url, description, category, license, is_builtin, builtin_key, enabled, last_status)
-                VALUES (?, ?, ?, ?, ?, ?, 1, ?, 1, 'pending')
-                """,
-                (
-                    feed["title"], feed["url"], feed["site_url"], feed["description"],
-                    feed["category"], feed["license"], feed["builtin_key"],
-                ),
-            )
-    connection.execute(
-        "INSERT OR IGNORE INTO app_migrations (migration_key) VALUES ('reading-builtin-feeds-v3')"
-    )
-    connection.commit()
+    if not done_v3:
+        had_v2 = connection.execute(
+            "SELECT 1 FROM app_migrations WHERE migration_key = 'reading-builtin-feeds-v2'"
+        ).fetchone() is not None
+        # v1 shipped science-heavy feeds and v2 added summary-only feeds. v3 keeps
+        # full-text topic feeds only. Databases already on v2 may have had individual
+        # topics deleted by the user, so do not re-add missing built-ins there.
+        _remove_superseded_feeds(connection, SUPERSEDED_BUILTIN_KEYS)
+        if not had_v2:
+            for feed in BUILTIN_FEEDS:
+                _insert_builtin_feed(connection, feed)
+        connection.execute(
+            "INSERT OR IGNORE INTO app_migrations (migration_key) VALUES ('reading-builtin-feeds-v3')"
+        )
+        changed = True
+    done_v4 = connection.execute(
+        "SELECT 1 FROM app_migrations WHERE migration_key = 'reading-builtin-feeds-v4'"
+    ).fetchone()
+    if not done_v4:
+        # v4 adds the AI feed to databases that already ran v2/v3. Fresh databases
+        # inserted it above, and INSERT OR IGNORE keeps this step idempotent.
+        ai_feed = next(feed for feed in BUILTIN_FEEDS if feed["builtin_key"] == "mit-tech-review-ai")
+        _insert_builtin_feed(connection, ai_feed)
+        connection.execute(
+            "INSERT OR IGNORE INTO app_migrations (migration_key) VALUES ('reading-builtin-feeds-v4')"
+        )
+        changed = True
+    if changed:
+        connection.commit()
 
 
 def _feed_row(connection: sqlite3.Connection, feed_id: int) -> sqlite3.Row:
