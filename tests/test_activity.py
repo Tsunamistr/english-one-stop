@@ -57,16 +57,16 @@ class ActivityServiceTest(unittest.TestCase):
 
     def test_calendar_window_is_monday_first_and_keeps_older_days_in_totals(self):
         self.assertEqual(date.fromisoformat("2026-12-28").weekday(), 0)
-        for day in ("2026-01-01", "2026-09-14", "2026-12-06", "2026-12-14", "2026-12-27", "2026-12-28"):
+        for day in ("2026-01-01", "2026-09-14", "2026-12-06", "2026-12-07", "2026-12-27", "2026-12-28"):
             activity.check_in(self.db, day)
         summary = activity.check_in(self.db, "2026-12-28")
         self.assertEqual(summary["weeks"], activity.WINDOW_WEEKS)
-        self.assertEqual(summary["weeks"], 3)
-        self.assertEqual(summary["window_start"], "2026-12-14")
+        self.assertEqual(summary["weeks"], 4)
+        self.assertEqual(summary["window_start"], "2026-12-07")
         self.assertEqual(summary["window_end"], "2027-01-03")
         self.assertEqual(summary["total_days"], 6)
         self.assertEqual(summary["window_days"], 3)
-        self.assertEqual(summary["days"], ["2026-12-14", "2026-12-27", "2026-12-28"])
+        self.assertEqual(summary["days"], ["2026-12-07", "2026-12-27", "2026-12-28"])
         self.assertEqual(summary["current_streak"], 2)
         self.assertEqual(summary["longest_streak"], 2)
 
