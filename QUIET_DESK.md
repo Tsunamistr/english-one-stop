@@ -436,6 +436,12 @@
   - 顺手重启了 5173 的 Vite 开发服务（旧进程未刷新新加入的全局 CSS），现在开发与构建产物都包含暗色投影规则。
 - **验证**：`pnpm run build` 通过；Playwright 路由拦截模拟数据：1620/1440/1280/1180 中英文以及 28 / 365 / 999 / 1024 天均无横向溢出、主标题 2 行、0 console/page error；星期字母与圆点中心逐列偏差全 0；`overlapNumDots / overlapDotsBank` 均 false；单数字数字腰部偏差 0.3px，28 天 -0.2px，365 天 0.3px，1024 天 0.3px；浅色点亮投影实测 `color(srgb .09 .125 .2 / .66) 2px 2px 0`，暗色为 `rgba(0,0,0,0.45) 2px 2px 0`，今天保持 inset 2px 圆环。截图 `home-checkin-shadow-light-en.png`、`home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-light-en-1440.png`、`home-checkin-shadow-light-en-1280.png`、`home-checkin-shadow-dark-zh-1180.png`、`home-checkin-shadow-triple-light-en.png`、`home-checkin-shadow-365-en.png`、`home-checkin-shadow-28-en.png`。本轮未改后端与数据。
 
+### 第四十二轮：暗色主题下对调点亮圆点与投影的颜色（2026-12-28，代码提交 `a73b892`）
+
+- **反馈**：深色主题里“黄点 + 黑色投影”的投影几乎融进深色背景看不出来；用户建议把黄色和阴影颜色对调试试。
+- **前端（`journal-theme.css`，纯前端改动）**：暗色覆盖规则改为 `background: rgba(0, 0, 0, .55); box-shadow: 3px 3px 0 var(--marker);`（排除 `.today`）——即点亮圆点变为深色（旧投影色）、投影变为主题黄（旧圆点色）；预览比较 2px / 2.5px / 3px 偏移，2px 只剩较细的月牙，最终取 3px 让黄色投影更明确，同时行距 9px 下仍不与下一行圆点接触。浅色主题保持“黄点 + 2px 66% 墨色投影”；今天仍为空心圆环（暗色下米白色），不参与对调。
+- **验证**：`pnpm run build` 通过；Playwright 暗色中文 1620 实测点亮格 `background: rgba(0, 0, 0, 0.55)`、`box-shadow: rgb(242, 206, 88) 3px 3px 0`；浅色英文仍为 `background: rgb(242, 206, 88)`、`box-shadow: color(srgb .09 .125 .2 / .66) 2px 2px 0`；今天保持 inset 2px 圆环、无横向溢出、0 console/page error。截图 `home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-dark-zh-crop.png`、`home-checkin-shadow-light-en.png`。本轮未改后端与数据。
+
 ## 构建
 
 在 `frontend` 目录执行：
