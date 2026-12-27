@@ -542,7 +542,7 @@ onMounted(() => {
       </div>
     </div>
     <div class="api-model-toolbar-actions">
-      <button class="button secondary compact" type="button" :disabled="busy[busyKey('sync',profile.id)]" @click="syncModels(profile)"><RefreshCw :size="15" :class="{spinning:busy[busyKey('sync',profile.id)]}" />{{ t('Sync models', '同步模型') }}</button>
+      <button class="button secondary compact api-sync-models" type="button" :disabled="busy[busyKey('sync',profile.id)]" @click="syncModels(profile)"><RefreshCw :size="15" :class="{spinning:busy[busyKey('sync',profile.id)]}" />{{ t('Sync models', '同步模型') }}</button>
       <button class="button secondary compact" type="button" @click="setAllVisible(profile,true)"><Eye :size="15" />{{ t('Show all', '全部显示') }}</button>
       <button class="button secondary compact" type="button" @click="setAllVisible(profile,false)"><EyeOff :size="15" />{{ t('Hide all', '全部隐藏') }}</button>
       <button v-if="landscape" class="button secondary compact api-test-connection" type="button" :disabled="busy[busyKey('test',profile.id)] || !profile.default_model" @click="testProfile(profile)"><PlugZap :size="15" />{{ t('Test connection', '测试连接') }}</button>

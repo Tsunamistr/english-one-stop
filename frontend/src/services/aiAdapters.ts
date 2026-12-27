@@ -85,8 +85,8 @@ function openAiModelEndpoints(baseUrl: string): ModelEndpoint[] {
 
 const openAiChat: AdapterDefinition = {
   id: 'openai-chat',
-  label: 'OpenAI Chat 兼容',
-  description: '适用于 OpenAI Chat、DeepSeek、Ollama 和多数兼容中转。',
+  label: 'OpenAI Chat compatible',
+  description: 'Works with OpenAI Chat, DeepSeek, Ollama and most compatible providers.',
   baseUrlPlaceholder: 'https://api.example.com/v1',
   supportsReasoningEffort: true,
   responseKind: 'json',
@@ -123,7 +123,7 @@ const openAiResponses: AdapterDefinition = {
   ...openAiChat,
   id: 'openai-responses',
   label: 'OpenAI Responses',
-  description: '适用于 OpenAI Responses API 和兼容端点。',
+  description: 'For the OpenAI Responses API and compatible endpoints.',
   chatUrl: baseUrl => `${cleanBase(baseUrl)}/responses`,
   serialize: (model, messages, options) => ({
     model,
@@ -162,7 +162,7 @@ function responsesFormat(format: Record<string, unknown>) {
 const anthropic: AdapterDefinition = {
   id: 'anthropic',
   label: 'Anthropic Messages',
-  description: '适用于 Claude Messages API；推理强度一期不映射。',
+  description: 'For the Claude Messages API; reasoning effort is not mapped yet.',
   baseUrlPlaceholder: 'https://api.anthropic.com',
   supportsReasoningEffort: false,
   responseKind: 'json',
@@ -203,7 +203,7 @@ const anthropic: AdapterDefinition = {
 const google: AdapterDefinition = {
   id: 'google',
   label: 'Google Gemini',
-  description: '适用于 Gemini generateContent；推理强度一期不映射。',
+  description: 'For Gemini generateContent; reasoning effort is not mapped yet.',
   baseUrlPlaceholder: 'https://generativelanguage.googleapis.com/v1beta',
   supportsReasoningEffort: false,
   responseKind: 'json',
@@ -268,7 +268,7 @@ export function parseCommandCodeText(value: unknown): string {
 const commandCode: AdapterDefinition = {
   id: 'command-code',
   label: 'Command Code',
-  description: '适用于 Command Code /alpha/generate；响应为 NDJSON 流。',
+  description: 'For Command Code /alpha/generate; NDJSON stream responses.',
   baseUrlPlaceholder: 'https://api.commandcode.ai',
   supportsReasoningEffort: true,
   responseKind: 'text',
@@ -406,7 +406,7 @@ export function parseKiroText(value: unknown): string {
 
 const kiro: AdapterDefinition = {
   id: 'kiro', label: 'Kiro',
-  description: '适用于 Kiro API Key（ksk_）；使用 CodeWhisperer event-stream 协议。',
+  description: 'For Kiro API keys (ksk_); uses the CodeWhisperer event-stream protocol.',
   baseUrlPlaceholder: 'https://runtime.us-east-1.kiro.dev', supportsReasoningEffort: true,
   responseKind: 'bytes', chatUrl: baseUrl => cleanBase(baseUrl) + '/',
   headers: apiKey => ({

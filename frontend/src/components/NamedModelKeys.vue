@@ -7,6 +7,8 @@ import { confirmDialog } from '../platform/dialogs'
 import { pushOverlayHistory } from '../platform/overlay-history'
 import { Pencil, Plus, Save, Trash2, X } from 'lucide-vue-next'
 import { post } from '../api'
+import { useUiLanguage } from '../services/uiLanguage'
+const { t } = useUiLanguage()
 const props = defineProps<{ profile: { id: number; keys?: { id: string; name: string; mask?: string }[]; selected_key_id?: string; has_api_key: boolean } }>()
 const emit = defineEmits<{ changed: [] }>()
 const session = keyDraft(props.profile.id)
@@ -32,6 +34,10 @@ async function beginRename(id: string) {
   renaming.value = id
   await nextTick()
   document.getElementById('key-alias-' + props.profile.id + '-' + id)?.focus()
+}
+function displayKeyName(value?: string | null) {
+  const name = String(value || '')
+  return t(name === '默认密钥' ? 'Default key' : name, name)
 }
 const keys = computed(() => props.profile.keys || [])
 const selectedKey = computed(() => keys.value.find(key => key.id === props.profile.selected_key_id) || null)
@@ -106,9 +112,9 @@ async function beginSheetRename(id: string) {
   document.getElementById('key-sheet-alias-' + props.profile.id + '-' + id)?.focus()
 }
 async function edit(action: string, identity = '') {
-  if (action === 'delete' && !await confirmDialog({ title: '删除此密钥？', message: '删除后无法恢复，需要重新添加。', confirmLabel: '删除密钥', danger: true })) return
+  if (action === 'delete' && !await confirmDialog({ title: t('Delete this key?', '删除此密钥？'), message: t('This cannot be undone. You will need to add the key again.', '删除后无法恢复，需要重新添加。'), confirmLabel: t('Delete key', '删除密钥'), danger: true })) return
   const alias = action === 'rename' ? drafts.value[identity] ?? props.profile.keys?.find(k => k.id === identity)?.name : name.value
-  if (action === 'rename' && !alias?.trim()) { error.value = '请输入密钥名称，草稿尚未保存'; return }
+  if (action === 'rename' && !alias?.trim()) { error.value = t('Enter a key name first; the draft is not saved yet', '请输入密钥名称，草稿尚未保存'); return }
   if (action === 'rename' && alias === props.profile.keys?.find(k => k.id === identity)?.name) { renaming.value = ''; return }
   const secret = action === 'add' ? value.value : ''
   session.sequence = session.sequence.then(async () => {
@@ -125,7 +131,7 @@ async function edit(action: string, identity = '') {
     if (action === 'rename') sheetRenaming.value = ''
     emit('changed')
     retry.value = null
-  } catch { error.value = '密钥操作失败，请检查名称、选择和安全存储'; retry.value = () => edit(action, identity) }
+  } catch { error.value = t('Key operation failed. Check the name, selection and secure storage.', '密钥操作失败，请检查名称、选择和安全存储'); retry.value = () => edit(action, identity) }
   finally { busy.value = false }
   })
   await session.sequence
@@ -134,73 +140,73 @@ async function edit(action: string, identity = '') {
 
 <template>
   <fieldset ref="rootRef" class="named-keys" :disabled="busy">
-    <legend v-if="!landscape">API 密钥</legend>
+    <legend v-if="!landscape">{{ t('API key', 'API 密钥') }}</legend>
     <template v-if="landscape">
-    <div class="key-heading"><strong>API Key</strong><label>不使用密钥<button class="no-key-switch" type="button" role="switch" :aria-checked="!profile.selected_key_id" aria-label="不使用密钥" :disabled="!profile.keys?.length" @click="edit('select', profile.selected_key_id ? '' : profile.keys?.[0]?.id)"><span :class="{ active: !profile.selected_key_id }"><i /></span></button></label><button class="key-add" type="button" :aria-expanded="adding" @click="adding=!adding"><Plus :size="16" />添加</button></div>
-    <div ref="listRef" class="key-list" role="listbox" aria-label="API Key 列表">
+    <div class="key-heading"><strong>API Key</strong><label>{{ t('No key', '不使用密钥') }}<button class="no-key-switch" type="button" role="switch" :aria-checked="!profile.selected_key_id" :aria-label="t('No key', '不使用密钥')" :disabled="!profile.keys?.length" @click="edit('select', profile.selected_key_id ? '' : profile.keys?.[0]?.id)"><span :class="{ active: !profile.selected_key_id }"><i /></span></button></label><button class="key-add" type="button" :aria-expanded="adding" @click="adding=!adding"><Plus :size="15" />{{ t('Add key', '添加') }}</button></div>
+    <div ref="listRef" class="key-list" role="listbox" :aria-label="t('API key list', 'API Key 列表')">
       <div v-for="key in keys" :key="key.id" v-show="!hiddenIds.has(key.id)" class="key-row" role="option" :aria-selected="profile.selected_key_id === key.id">
-        <input type="radio" :name="`key-${profile.id}`" :checked="profile.selected_key_id === key.id" :aria-label="`选用 ${key.name}`" @change="edit('select', key.id)">
-        <div class="key-alias"><input v-if="renaming === key.id || drafts[key.id] !== undefined && drafts[key.id] !== key.name" :id="'key-alias-' + profile.id + '-' + key.id" :value="drafts[key.id] ?? key.name" maxlength="100" aria-label="密钥名称" @input="drafts[key.id] = ($event.target as HTMLInputElement).value" @blur="edit('rename', key.id)" @keydown.enter="edit('rename', key.id)"><strong v-else>{{ key.name }}</strong><small v-if="keyMask(key)">{{ keyMask(key) }}</small></div>
-        <button type="button" title="改名" aria-label="改名" @click="beginRename(key.id)"><Pencil :size="17" /></button>
-        <button type="button" title="删除密钥" aria-label="删除密钥" @click="edit('delete', key.id)"><Trash2 :size="17" /></button>
+        <input type="radio" :name="`key-${profile.id}`" :checked="profile.selected_key_id === key.id" :aria-label="t(`Use ${key.name}`, `选用 ${key.name}`)" @change="edit('select', key.id)">
+        <div class="key-alias"><input v-if="renaming === key.id || drafts[key.id] !== undefined && drafts[key.id] !== key.name" :id="'key-alias-' + profile.id + '-' + key.id" :value="drafts[key.id] ?? key.name" maxlength="100" aria-label="密钥名称" @input="drafts[key.id] = ($event.target as HTMLInputElement).value" @blur="edit('rename', key.id)" @keydown.enter="edit('rename', key.id)"><strong v-else>{{ displayKeyName(key.name) }}</strong><small v-if="keyMask(key)">{{ keyMask(key) }}</small></div>
+        <button type="button" :title="t('Rename', '改名')" :aria-label="t('Rename', '改名')" @click="beginRename(key.id)"><Pencil :size="17" /></button>
+        <button type="button" :title="t('Delete key', '删除密钥')" :aria-label="t('Delete key', '删除密钥')" @click="edit('delete', key.id)"><Trash2 :size="17" /></button>
       </div>
-      <button v-if="hiddenCount" class="key-more" type="button" @click="openKeySheet">查看全部 {{ keys.length }} 个密钥</button>
+      <button v-if="hiddenCount" class="key-more" type="button" @click="openKeySheet">{{ t(`View all ${keys.length} keys`, `查看全部 ${keys.length} 个密钥`) }}</button>
     </div>
     <div v-if="adding" class="new-key">
-      <input v-model="name" aria-label="新密钥名称" placeholder="密钥名称" maxlength="100" autocomplete="off">
-      <input v-model="value" aria-label="新 API 密钥" placeholder="API Key" type="password" maxlength="8192" autocomplete="new-password">
-      <button type="button" :disabled="!name.trim() || !value.trim()" title="添加密钥" aria-label="添加密钥" @click="edit('add')"><Plus :size="18" /></button>
+      <input v-model="name" :aria-label="t('New key name', '新密钥名称')" :placeholder="t('Key name', '密钥名称')" maxlength="100" autocomplete="off">
+      <input v-model="value" :aria-label="t('New API key', '新 API 密钥')" placeholder="API Key" type="password" maxlength="8192" autocomplete="new-password">
+      <button type="button" :disabled="!name.trim() || !value.trim()" :title="t('Add key', '添加密钥')" :aria-label="t('Add key', '添加密钥')" @click="edit('add')"><Plus :size="18" /></button>
     </div>
     </template>
     <template v-else>
     <div class="key-select-control">
       <div class="key-summary">
-        <span>{{ selectedKey?.name || (profile.has_api_key ? '已保存密钥' : '不使用密钥') }}</span>
-        <button type="button" :aria-expanded="managing" @click="managing=!managing">{{ managing ? '收起管理' : '管理密钥' }}</button>
+        <span>{{ selectedKey ? displayKeyName(selectedKey.name) : (profile.has_api_key ? t('Saved key', '已保存密钥') : t('No key', '不使用密钥')) }}</span>
+        <button type="button" :aria-expanded="managing" @click="managing=!managing">{{ managing ? t('Done managing', '收起管理') : t('Manage keys', '管理密钥') }}</button>
       </div>
     </div>
     <template v-if="managing">
-    <label class="no-key"><input type="radio" :name="`key-${profile.id}`" :checked="!profile.selected_key_id" @change="edit('select')">不使用密钥</label>
-    <div class="key-list" role="listbox" aria-label="API Key 列表">
+    <label class="no-key"><input type="radio" :name="`key-${profile.id}`" :checked="!profile.selected_key_id" @change="edit('select')">{{ t('No key', '不使用密钥') }}</label>
+    <div class="key-list" role="listbox" :aria-label="t('API key list', 'API Key 列表')">
     <div v-for="key in keys" :key="key.id" class="key-row" role="option" :aria-selected="profile.selected_key_id === key.id">
-      <input type="radio" :name="`key-${profile.id}`" :checked="profile.selected_key_id === key.id" :aria-label="`选用 ${key.name}`" @change="edit('select', key.id)">
-      <div class="key-alias"><input :value="drafts[key.id] ?? key.name" maxlength="100" aria-label="密钥名称" @input="drafts[key.id] = ($event.target as HTMLInputElement).value"></div>
-      <button type="button" title="保存名称" aria-label="保存名称" @click="edit('rename', key.id)"><Save :size="17" /></button>
-      <button type="button" title="删除密钥" aria-label="删除密钥" @click="edit('delete', key.id)"><Trash2 :size="17" /></button>
+      <input type="radio" :name="`key-${profile.id}`" :checked="profile.selected_key_id === key.id" :aria-label="t(`Use ${key.name}`, `选用 ${key.name}`)" @change="edit('select', key.id)">
+      <div class="key-alias"><input :value="drafts[key.id] ?? key.name" maxlength="100" :aria-label="t('Key name', '密钥名称')" @input="drafts[key.id] = ($event.target as HTMLInputElement).value"></div>
+      <button type="button" :title="t('Save name', '保存名称')" :aria-label="t('Save name', '保存名称')" @click="edit('rename', key.id)"><Save :size="17" /></button>
+      <button type="button" :title="t('Delete key', '删除密钥')" :aria-label="t('Delete key', '删除密钥')" @click="edit('delete', key.id)"><Trash2 :size="17" /></button>
     </div>
     </div>
     <div class="new-key">
-      <input v-model="name" aria-label="新密钥名称" placeholder="密钥名称" maxlength="100" autocomplete="off">
-      <input v-model="value" aria-label="新 API 密钥" placeholder="API Key" type="password" maxlength="8192" autocomplete="new-password">
-      <button type="button" :disabled="!name.trim() || !value.trim()" title="添加密钥" aria-label="添加密钥" @click="edit('add')"><Plus :size="18" /></button>
+      <input v-model="name" :aria-label="t('New key name', '新密钥名称')" :placeholder="t('Key name', '密钥名称')" maxlength="100" autocomplete="off">
+      <input v-model="value" :aria-label="t('New API key', '新 API 密钥')" placeholder="API Key" type="password" maxlength="8192" autocomplete="new-password">
+      <button type="button" :disabled="!name.trim() || !value.trim()" :title="t('Add key', '添加密钥')" :aria-label="t('Add key', '添加密钥')" @click="edit('add')"><Plus :size="18" /></button>
     </div>
     </template>
     </template>
-    <p v-if="busy" role="status">正在保存密钥…</p>
-    <p v-if="error" role="alert">{{ error }}<button v-if="retry" type="button" @click="retry()">重试</button></p>
+    <p v-if="busy" role="status">{{ t('Saving key…', '正在保存密钥…') }}</p>
+    <p v-if="error" role="alert">{{ error }}<button v-if="retry" type="button" @click="retry()">{{ t('Retry', '重试') }}</button></p>
   </fieldset>
 
   <Teleport to="body">
     <section v-if="sheetOpen" class="app-sheet-overlay" role="presentation" @click.self="closeKeySheet">
       <section ref="sheetElement" class="app-sheet key-sheet" role="dialog" aria-modal="true" aria-labelledby="key-sheet-title">
         <header class="app-sheet-head">
-          <h3 id="key-sheet-title">API 密钥</h3>
-          <button class="app-sheet-close" type="button" aria-label="关闭" @click="closeKeySheet"><X :size="20" /></button>
+          <h3 id="key-sheet-title">{{ t('API keys', 'API 密钥') }}</h3>
+          <button class="app-sheet-close" type="button" :aria-label="t('Close', '关闭')" @click="closeKeySheet"><X :size="20" /></button>
         </header>
-        <p class="key-sheet-meta">共 {{ keys.length }} 个密钥 · 页内显示 {{ keys.length - hiddenCount }} 个 · 点一行切换使用中的密钥，笔改名称、垃圾桶删除</p>
-        <div class="app-sheet-list" role="listbox" aria-label="全部 API 密钥">
+        <p class="key-sheet-meta">{{ t(`${keys.length} keys total · ${keys.length - hiddenCount} shown inline · click a row to select it, pencil to rename, trash to delete`, `共 ${keys.length} 个密钥 · 页内显示 ${keys.length - hiddenCount} 个 · 点一行切换使用中的密钥，笔改名称、垃圾桶删除`) }}</p>
+        <div class="app-sheet-list" role="listbox" :aria-label="t('All API keys', '全部 API 密钥')">
           <div v-for="key in keys" :key="key.id" class="app-sheet-option" role="option" tabindex="0" :class="{ selected: profile.selected_key_id === key.id }" :aria-selected="profile.selected_key_id === key.id" @click="selectKey(key.id)" @keydown.enter="selectKey(key.id)">
-            <input type="radio" :name="`sheet-key-${profile.id}`" :checked="profile.selected_key_id === key.id" :aria-label="`选用 ${key.name}`" @click.stop="selectKey(key.id)">
+            <input type="radio" :name="`sheet-key-${profile.id}`" :checked="profile.selected_key_id === key.id" :aria-label="t(`Use ${key.name}`, `选用 ${key.name}`)" @click.stop="selectKey(key.id)">
             <span class="app-sheet-option-copy">
-              <span class="key-sheet-name"><input v-if="sheetRenaming === key.id || drafts[key.id] !== undefined && drafts[key.id] !== key.name" :id="'key-sheet-alias-' + profile.id + '-' + key.id" :value="drafts[key.id] ?? key.name" maxlength="100" aria-label="密钥名称" @click.stop @input="drafts[key.id] = ($event.target as HTMLInputElement).value" @blur="edit('rename', key.id)" @keydown.enter="edit('rename', key.id)"><strong v-else>{{ key.name }}</strong><em v-if="profile.selected_key_id === key.id" class="key-sheet-live">使用中</em></span>
-              <small>{{ keyMask(key) || '已保存密钥' }} · id: {{ key.id }}</small>
+              <span class="key-sheet-name"><input v-if="sheetRenaming === key.id || drafts[key.id] !== undefined && drafts[key.id] !== key.name" :id="'key-sheet-alias-' + profile.id + '-' + key.id" :value="drafts[key.id] ?? key.name" maxlength="100" aria-label="密钥名称" @click.stop @input="drafts[key.id] = ($event.target as HTMLInputElement).value" @blur="edit('rename', key.id)" @keydown.enter="edit('rename', key.id)"><strong v-else>{{ displayKeyName(key.name) }}</strong><em v-if="profile.selected_key_id === key.id" class="key-sheet-live">{{ t('Active', '使用中') }}</em></span>
+              <small>{{ keyMask(key) || t('Saved key', '已保存密钥') }} · id: {{ key.id }}</small>
             </span>
-            <button class="key-sheet-icon" type="button" title="改名" aria-label="改名" @click.stop="beginSheetRename(key.id)"><Pencil :size="17" /></button>
-            <button class="key-sheet-icon danger-text" type="button" title="删除密钥" aria-label="删除密钥" @click.stop="edit('delete', key.id)"><Trash2 :size="17" /></button>
+            <button class="key-sheet-icon" type="button" :title="t('Rename', '改名')" :aria-label="t('Rename', '改名')" @click.stop="beginSheetRename(key.id)"><Pencil :size="17" /></button>
+            <button class="key-sheet-icon danger-text" type="button" :title="t('Delete key', '删除密钥')" :aria-label="t('Delete key', '删除密钥')" @click.stop="edit('delete', key.id)"><Trash2 :size="17" /></button>
           </div>
-          <div v-if="!keys.length" class="app-sheet-empty">还没有密钥，先在页内添加。</div>
+          <div v-if="!keys.length" class="app-sheet-empty">{{ t('No keys yet — add one inline first.', '还没有密钥，先在页内添加。') }}</div>
         </div>
-        <footer class="key-sheet-foot"><button class="button" type="button" @click="closeKeySheet">完成</button></footer>
+        <footer class="key-sheet-foot"><button class="button" type="button" @click="closeKeySheet">{{ t('Done', '完成') }}</button></footer>
       </section>
     </section>
   </Teleport>
