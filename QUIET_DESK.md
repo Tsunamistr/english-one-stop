@@ -426,6 +426,16 @@
   - 实测：28 → 宽 62.3px、距圆点 29.7px、腰部偏差 -0.2px；365/999 → 宽 74.1px、距圆点 **17.9px**、腰部偏差 0.3px、无重叠；1024 → 距圆点 15.9px、无重叠。
 - **验证**：`pnpm run build` 通过；Playwright 路由拦截模拟数据：1620/1440/1280/1180 中英文与 365 天/28 天均主标题 2 行、无横向溢出、0 console/page error；`overlapNumDots / overlapLabelDots / overlapDotsBank` 全 false、`colDiffs` 全 0；760px 统计隐藏、日期可见。截图 `home-checkin-yellow-light-en.png`、`home-checkin-yellow-dark-zh.png`、`home-checkin-yellow-light-en-1440.png`、`home-checkin-yellow-light-en-1280.png`、`home-checkin-yellow-dark-zh-1180.png`、`home-checkin-yellow-double-light-en.png`、`home-checkin-yellow-triple-light-en.png`。本轮未改后端。
 
+### 第四十一轮：数字与标签留白、日期数字顶对齐、点亮圆点加主题投影（2026-12-28，代码提交 `348bf6e`）
+
+- **反馈**：① 打卡大数字与上方 `Longest streak` 文字贴得太紧；② 日期卡里的大号日期数字需要往下挪一点，与右侧月份文字顶部对齐；③ 打卡点亮日期也想要与主题一致的阴影风格。
+- **前端（`DashboardView.vue`、`journal-theme.css`）**：
+  - **数字与标签间距**：`.checkin-stat` 行间距 3px → **8px**（标签字形底到大数字字形顶约 4.7px 留白），大数字下移 5px；为继续让圆点表顶对齐数字腰部，同时把圆点上下行距 10px → **9px** 略收高度，并调整位移：单数字 +9px、两位数 +8px、三位数 +5px、四位数 +4px。实测腰部偏差仍为 0.3px 内；单数字时标签距日期卡 13px、圆点区底部比文案基线低 9px、距题库行 19px。
+  - **日期数字顶对齐**：`.masthead-date .date-day` 增加 `position: relative; top: clamp(0px, calc(1.7vw - 24px), 3px);`，补偿不同宽度下 Newsreader 字形超出 line-box 的高度差。实测日期数字字形顶与月份文字顶偏差：1620 -0.4px、1440 +0.1px、1280 0px、1180 +0.1px（此前 1620 为 -3.4px）。
+  - **点亮圆点主题投影**：`.checkin-cell.lit` 保留主题黄背景，阴影改为与桌面选中导航一致的贴纸式硬投影 `2px 2px 0 color-mix(in srgb, var(--ink) 66%, transparent)`；`journal-theme.css` 为暗色主题增加 `2px 2px 0 rgba(0, 0, 0, .45)` 覆盖（排除 `.today`，今天仍为 2px 墨色内描边空心环，背景透明）。注意：Vue scoped 中误用 `:global(html.dark) …` 会被编译坏，故暗色规则放在全局 `journal-theme.css`。
+  - 顺手重启了 5173 的 Vite 开发服务（旧进程未刷新新加入的全局 CSS），现在开发与构建产物都包含暗色投影规则。
+- **验证**：`pnpm run build` 通过；Playwright 路由拦截模拟数据：1620/1440/1280/1180 中英文以及 28 / 365 / 999 / 1024 天均无横向溢出、主标题 2 行、0 console/page error；星期字母与圆点中心逐列偏差全 0；`overlapNumDots / overlapDotsBank` 均 false；单数字数字腰部偏差 0.3px，28 天 -0.2px，365 天 0.3px，1024 天 0.3px；浅色点亮投影实测 `color(srgb .09 .125 .2 / .66) 2px 2px 0`，暗色为 `rgba(0,0,0,0.45) 2px 2px 0`，今天保持 inset 2px 圆环。截图 `home-checkin-shadow-light-en.png`、`home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-light-en-1440.png`、`home-checkin-shadow-light-en-1280.png`、`home-checkin-shadow-dark-zh-1180.png`、`home-checkin-shadow-triple-light-en.png`、`home-checkin-shadow-365-en.png`、`home-checkin-shadow-28-en.png`。本轮未改后端与数据。
+
 ## 构建
 
 在 `frontend` 目录执行：
