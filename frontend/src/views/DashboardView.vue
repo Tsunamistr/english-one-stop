@@ -282,10 +282,7 @@ async function randomPractice(type: string) {
         >
           <div class="checkin-stat">
             <span class="checkin-label">{{ t('Longest streak', '最长连续登录') }}</span>
-            <span class="checkin-number-row">
-              <strong class="checkin-number">{{ activityState.summary.longest_streak }}</strong>
-              <span class="checkin-unit">{{ t(activityState.summary.longest_streak === 1 ? 'day' : 'days', '天') }}</span>
-            </span>
+            <strong class="checkin-number">{{ activityState.summary.longest_streak }}</strong>
           </div>
           <div class="checkin-dots">
             <div class="checkin-weekdays" aria-hidden="true">
@@ -453,24 +450,15 @@ async function randomPractice(type: string) {
   line-height: 1.05;
   white-space: nowrap;
 }
-.checkin-number-row { display: flex; align-items: baseline; gap: 5px; }
 .checkin-number {
+  display: block;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 2.1rem;
+  font-size: 2.4rem;
   font-weight: 500;
   line-height: .9;
   letter-spacing: -.035em;
   font-variant-numeric: tabular-nums;
-}
-.checkin-unit {
-  color: var(--ink-soft);
-  font-family: var(--font-editorial);
-  font-size: .86rem;
-  font-style: italic;
-  font-weight: 480;
-  line-height: 1;
-  white-space: nowrap;
 }
 .checkin-dots { min-width: 0; }
 .checkin-weekdays {
