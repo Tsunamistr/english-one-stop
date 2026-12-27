@@ -442,6 +442,12 @@
 - **前端（`journal-theme.css`，纯前端改动）**：暗色覆盖规则改为 `background: rgba(0, 0, 0, .55); box-shadow: 3px 3px 0 var(--marker);`（排除 `.today`）——即点亮圆点变为深色（旧投影色）、投影变为主题黄（旧圆点色）；预览比较 2px / 2.5px / 3px 偏移，2px 只剩较细的月牙，最终取 3px 让黄色投影更明确，同时行距 9px 下仍不与下一行圆点接触。浅色主题保持“黄点 + 2px 66% 墨色投影”；今天仍为空心圆环（暗色下米白色），不参与对调。
 - **验证**：`pnpm run build` 通过；Playwright 暗色中文 1620 实测点亮格 `background: rgba(0, 0, 0, 0.55)`、`box-shadow: rgb(242, 206, 88) 3px 3px 0`；浅色英文仍为 `background: rgb(242, 206, 88)`、`box-shadow: color(srgb .09 .125 .2 / .66) 2px 2px 0`；今天保持 inset 2px 圆环、无横向溢出、0 console/page error。截图 `home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-dark-zh-crop.png`、`home-checkin-shadow-light-en.png`。本轮未改后端与数据。
 
+### 第四十三轮：暗色点亮圆点改为题库卡片同款深蓝（2026-12-28，代码提交 `59e5e71`）
+
+- **反馈**：用户给出「题库概览」文件夹卡片截图（深蓝底 + 米白文字 + 主题黄点缀），明确点亮日期按这种配色：暗色主题下圆点上部为蓝色、下方阴影为黄色。
+- **前端（`journal-theme.css`，纯前端改动）**：暗色覆盖规则 `.checkin-cell.lit:not(.today)` 的 `background` 由 `rgba(0,0,0,.55)` 改为 `var(--ledger-bg)`（暗色下 `#192a4b` / `rgb(25, 42, 75)`，与题库文件夹同色）；`box-shadow: 3px 3px 0 var(--marker)` 保持主题黄。浅色主题保持黄点 + 2px 66% 墨色投影；今天仍为空心环（暗色下米白）。
+- **验证**：`pnpm run build` 通过；Playwright 暗色中文 1620 实测点亮格 `background: rgb(25, 42, 75)`、`box-shadow: rgb(242, 206, 88) 3px 3px 0`；浅色英文保持 `rgb(242, 206, 88)` + `color(srgb .09 .125 .2 / .66) 2px 2px 0`；今天保持 inset 2px 圆环、无横向溢出、0 console/page error。截图 `home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-dark-zh-crop.png`、`home-checkin-shadow-light-en.png`。本轮未改后端与数据。
+
 ## 构建
 
 在 `frontend` 目录执行：
