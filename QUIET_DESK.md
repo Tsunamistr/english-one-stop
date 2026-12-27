@@ -448,6 +448,12 @@
 - **前端（`journal-theme.css`，纯前端改动）**：暗色覆盖规则 `.checkin-cell.lit:not(.today)` 的 `background` 由 `rgba(0,0,0,.55)` 改为 `var(--ledger-bg)`（暗色下 `#192a4b` / `rgb(25, 42, 75)`，与题库文件夹同色）；`box-shadow: 3px 3px 0 var(--marker)` 保持主题黄。浅色主题保持黄点 + 2px 66% 墨色投影；今天仍为空心环（暗色下米白）。
 - **验证**：`pnpm run build` 通过；Playwright 暗色中文 1620 实测点亮格 `background: rgb(25, 42, 75)`、`box-shadow: rgb(242, 206, 88) 3px 3px 0`；浅色英文保持 `rgb(242, 206, 88)` + `color(srgb .09 .125 .2 / .66) 2px 2px 0`；今天保持 inset 2px 圆环、无横向溢出、0 console/page error。截图 `home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-dark-zh-crop.png`、`home-checkin-shadow-light-en.png`。本轮未改后端与数据。
 
+### 第四十四轮：暗色点亮圆点缩短投影并加黑色描边（2026-12-28，代码提交 `d751c6b`）
+
+- **反馈**：暗色主题下黄色投影露出 3px 稍多，希望“后面阴影留出一点就行”，并给蓝色圆点描个黑边。
+- **前端（`journal-theme.css`，纯前端改动）**：暗色 `.checkin-cell.lit:not(.today)` 改为 `box-shadow: inset 0 0 0 1px #000, 2px 2px 0 var(--marker);`，背景保持 `var(--ledger-bg)` 深蓝。预览对比 1px / 1.5px 投影、1px / 1.5px 描边，选择 1px 黑内描边 + 2px 黄投影（黄色只从右下方露出少量月牙，蓝色主体带清晰黑框）。浅色主题与今天空心环规则不变。
+- **验证**：`pnpm run build` 通过；Playwright 暗色中文实测 `background: rgb(25, 42, 75)`、`box-shadow: rgb(0,0,0) 0 0 0 1px inset, rgb(242, 206, 88) 2px 2px 0`；浅色仍为黄点 + 2px 66% 墨色投影；无横向溢出、0 console/page error。截图 `home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-dark-zh-crop.png`、`home-checkin-shadow-light-en.png`。本轮未改后端与数据。
+
 ## 构建
 
 在 `frontend` 目录执行：
