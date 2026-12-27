@@ -1,0 +1,107 @@
+"""Local daily check-in statistics for the home page.
+
+A day is lit when the app is opened on that local calendar day. No account or
+network service is involved; everything lives in the local SQLite database.
+"""
+from __future__ import annotations
+
+import sqlite3
+from datetime import date, timedelta
+from typing import Any
+
+from ..api_errors import ApiError
+
+WINDOW_WEEKS = 16
+
+
+def _invalid_day() -> ApiError:
+    return ApiError(
+        "activity_day_invalid",
+        "The check-in date is invalid.",
+        "登录日期格式无效。",
+        status_code=400,
+    )
+
+
+def _parse_day(value: str | None) -> date:
+    if value is None or not str(value).strip():
+        return date.today()
+    text = str(value).strip()
+    if len(text) != 10:
+        raise _invalid_day()
+    try:
+        parsed = date.fromisoformat(text)
+    except ValueError as error:
+        raise _invalid_day() from error
+    if parsed.isoformat() != text:
+        raise _invalid_day()
+    return parsed
+
+
+def _active_dates(connection: sqlite3.Connection, anchor: date) -> list[date]:
+    rows = connection.execute(
+        "SELECT day FROM activity_days WHERE day <= ? ORDER BY day",
+        (anchor.isoformat(),),
+    ).fetchall()
+    active: list[date] = []
+    for row in rows:
+        try:
+            active.append(date.fromisoformat(str(row["day"])))
+        except ValueError:
+            continue
+    return active
+
+
+def _streaks(active: list[date], anchor: date) -> tuple[int, int]:
+    longest = 0
+    run = 0
+    previous: date | None = None
+    for item in active:
+        if previous is not None and (item - previous).days == 1:
+            run += 1
+        else:
+            run = 1
+        longest = max(longest, run)
+        previous = item
+    active_set = set(active)
+    current = 0
+    cursor = anchor
+    while cursor in active_set:
+        current += 1
+        cursor -= timedelta(days=1)
+    return current, longest
+
+
+def check_in(connection: sqlite3.Connection, day: str | None = None) -> dict[str, Any]:
+    target = _parse_day(day)
+    connection.execute(
+        "INSERT OR IGNORE INTO activity_days (day) VALUES (?)",
+        (target.isoformat(),),
+    )
+    connection.commit()
+    return summary(connection, target.isoformat())
+
+
+def summary(connection: sqlite3.Connection, day: str | None = None) -> dict[str, Any]:
+    anchor = _parse_day(day)
+    active = _active_dates(connection, anchor)
+    current_streak, longest_streak = _streaks(active, anchor)
+    total_days = len(set(active))
+
+    # Calendar columns are Monday-to-Sunday weeks ending with the current week,
+    # matching the Monday-first weekday header on the home page.
+    week_start = anchor - timedelta(days=anchor.weekday())
+    window_start = week_start - timedelta(weeks=WINDOW_WEEKS - 1)
+    window_end = week_start + timedelta(days=6)
+    window_days = [item for item in sorted(set(active)) if window_start <= item <= window_end]
+    return {
+        "today": anchor.isoformat(),
+        "current_streak": current_streak,
+        "longest_streak": longest_streak,
+        "total_days": total_days,
+        "window_days": len(window_days),
+        "weeks": WINDOW_WEEKS,
+        "window_start": window_start.isoformat(),
+        "window_end": window_end.isoformat(),
+        "days": [item.isoformat() for item in window_days],
+    }

@@ -13,6 +13,7 @@ from .api_errors import ApiError, LANGUAGE_HEADER, reset_request_language, set_r
 from .config import APP_VARIANT, DATA_DIR, FRONTEND_DIST
 from .database import connect, initialize_database
 from .routers import (
+    activity,
     ai,
     backup,
     dictionary,
@@ -105,6 +106,7 @@ async def api_language_context(request: Request, call_next):
 async def api_error_handler(_: Request, error: ApiError) -> JSONResponse:
     return JSONResponse(status_code=error.status_code, content={"detail": error.detail()})
 
+app.include_router(activity.router, prefix="/api")
 app.include_router(dashboard.router, prefix="/api")
 app.include_router(backup.router, prefix="/api")
 app.include_router(dictionary.router, prefix="/api")

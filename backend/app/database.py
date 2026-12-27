@@ -313,6 +313,11 @@ ON reading_articles(published_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_reading_articles_feed
 ON reading_articles(feed_id, is_read, is_saved);
 
+CREATE TABLE IF NOT EXISTS activity_days (
+    day TEXT PRIMARY KEY,
+    first_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS import_jobs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     profile_id INTEGER NOT NULL DEFAULT 1,

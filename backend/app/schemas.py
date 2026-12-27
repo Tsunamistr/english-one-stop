@@ -444,3 +444,7 @@ class WholePaperPackagePayload(BaseModel):
     paper: dict[str, Any] | None = None
     sections: list[dict[str, Any]] = Field(default_factory=list, max_length=300)
     update_existing: bool = False
+
+
+class ActivityCheckIn(BaseModel):
+    day: str | None = Field(default=None, max_length=10)

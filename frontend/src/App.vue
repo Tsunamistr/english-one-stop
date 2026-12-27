@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import AppDialogHost from './components/AppDialogHost.vue'
 import { BookMarked, BookOpenText, FileUp, House, LibraryBig, Moon, MoreHorizontal, Newspaper, NotebookPen, Settings2, Sparkles, Sun } from 'lucide-vue-next'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useThemeState } from './composables/useThemeState'
+import { useActivity } from './services/activity'
 import { useUiLanguage } from './services/uiLanguage'
 
 const route = useRoute()
 const dark = useThemeState()
 const { t } = useUiLanguage()
+const { checkIn: checkInActivity } = useActivity()
+let activityTimer: number | null = null
 const moreOpen = ref(false)
 const morePanel = ref<HTMLElement | null>(null)
 const moreActive = computed(() =>
@@ -37,6 +40,13 @@ onMounted(() => {
   dark.value = localStorage.getItem('linjian-theme') === 'dark'
     || (!localStorage.getItem('linjian-theme') && matchMedia('(prefers-color-scheme: dark)').matches)
   applyTheme()
+  void checkInActivity()
+  // A visit that crosses local midnight lights the new day without a reload.
+  activityTimer = window.setInterval(() => { void checkInActivity() }, 60000)
+})
+
+onBeforeUnmount(() => {
+  if (activityTimer !== null) window.clearInterval(activityTimer)
 })
 </script>
 

@@ -27,6 +27,8 @@ const ERROR_TEXT: Record<string, [string, string]> = {
   reading_feed_invalid: ['This URL does not return a valid RSS or Atom feed.', '该地址没有返回有效的 RSS 或 Atom 订阅内容。'],
   reading_article_not_found: ['This article no longer exists.', '这篇文章已不存在。'],
   reading_opml_invalid: ['This file is not a valid OPML subscription list.', '该文件不是有效的 OPML 订阅列表。'],
+  // Activity check-in
+  activity_day_invalid: ['The check-in date is invalid.', '登录日期格式无效。'],
   // Vocabulary & offline dictionary
   vocabulary_study_invalid_book: ['Choose a wordbook from the list.', '请选择列表中的词书。'],
   vocabulary_study_invalid_result: ['This word could not be recorded. Try again.', '无法记录这个单词，请重试。'],
