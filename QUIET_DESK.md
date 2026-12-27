@@ -224,6 +224,19 @@
 - 空态收轻：词表为空时不再渲染厚重空态卡（透明背景/透明边框/取消 236px 最小高度），改为前面无框的安静说明：标题“单词本还是空的”，一句说明背单词“不认识/模糊”、做题“不认识 · 加入单词本”和离线词典收藏都会进入这里与同一复习队列，并提供“开始背单词”（主）与“打开题库与练习”两个入口；筛选无结果时仍保留原卡片样式与“显示全部单词”。
 - 验证：`pnpm run build` 通过；Playwright 1620×1000 明暗 × 英中与 1280×900 中英复测：工具卡→筛选标签间距 26px、筛选标签→词表 24px，空态无卡片背景/边框、无横向溢出、无 console/page error；截图 `vocab-refined-*.png`、`vocab-refined-1280-zh.png`。已补 `vocab-stats-summary` 的中文筛选文案。
 
+### 第二十三轮（界面实验分支 `ui-refresh-skill-experiment`）：用 frontend-design + ui-ux-pro-max 重构视觉（2026-12-27，代码提交 `e011ad8`）
+
+- **按照两个 skill 的流程**：先跑 `ui-ux-pro-max` 的 `--design-system` 与 style/typography/color/vue 检索；第一套推荐是紫色 Claymorphism（面向儿童教育，不适合成人考研桌面工具），第二套是 Minimalism & Swiss + Inter + 蓝（与现有界面过于接近）。按 `frontend-design` 的“从题材出发、避开 AI 默认套路”要求，自行确定 **“Ink & Marker — 学习手账/大学社论”** 方向：冷调纸面、蓝黑墨水衬线标题、Public Sans 正文、荧光笔黄作为唯一高调强调（导航选中态、日期卡偏移阴影、高亮下划线），墨蓝账本卡作为首页视觉锚点，红色只留给危险操作。
+- **实现方式（完全可回退）**：新增 `frontend/src/journal-theme.css` 并在 `main.ts` 末尾引入，通过 `html:root` / `html:root.dark` 覆写 design tokens 与少量结构规则；新增 `Public Sans` 可变字体（`frontend/public/fonts/public-sans-latin-*.woff2`，SIL OFL 1.1，许可文本 `PublicSans-OFL.txt`）并更新 `NOTICE.md`；`index.html` 主题色改为 `#eeebe2`。未改动任何业务逻辑、接口、数据与其它旧 CSS 文件；体验不佳时切回 `quiet-desk` 分支或回退本次提交即可。
+- **视觉改动**：
+  - 色板：浅色纸面 `#eeebe2` + 纸白 `#fbfaf5` + 蓝黑墨 `#172033` + 墨水蓝 `#1f3f96` + 荧光笔黄 `#f2ce58`；深色 `#0f141c` / `#151c27` / 暖白墨 `#ece7db` / 浅蓝墨 `#9aa8ff` 系 + 同一黄色记号笔。`body` 增加极淡点阵纸纹；`--primary-soft/--primary-faint` 改为荧光笔淡黄，使现有图标瓦片/激活面板整体统一。
+  - 字体：`--font-display` / `--font-reading` 改用 Newsreader（中文回退 Noto Serif SC / 宋体），`--font-ui` 改用 Public Sans（中文回退 Noto Sans SC / 微软雅黑），全站标题、卡片标题、大数字变衬线，正文/按钮/表单变 Public Sans。
+  - 侧栏：墨块书标 + 黄色偏移阴影；副标题改为衬线斜体（去掉全大写与宽字距）；导航项改为纸面列表，选中态使用荧光笔黄底色 + 墨字 + 2px 墨色偏移（替代蓝色胶囊）；底部寄语与主题切换改为书末题记样式。
+  - 页面级：`.page-head` / 设置二级页头加墨线底线与衬线大标题；设置首页分组标题改为衬线斜体 + 横线；按钮体系重做（主按钮墨蓝单色圆角 6px，悬停硬边偏移；次按钮纸面墨线描边、悬停荧光笔淡底；ghost 透明）；卡片圆角收紧为 10px/墨线描边、去掉浮起阴影。
+  - 首页：箴言保持 Newsreader 300 并放大至 4rem；日期卡改为撕页日历（墨线直角框 + 黄色 4px 偏移阴影 + 顶部虚线装订）；“Today”“Practice by section”标题加基线法则；练习列表由四张独立圆角卡改为**单张索引纸**（38px 图标 + 衬线科目名 + 细线分隔 + 箭头），悬停为荧光笔淡底；“Question bank”改为墨蓝账本卡（黄色 5px 偏移阴影 + 顶部黄色标条 + 衬线斜体标签 + 大号衬线数字 + 黄色链接）；学习待办改为纸签卡片。
+  - 全站组件：Library 试卷卡改为衬线标题 + 墨线描边、悬停黄色偏移阴影；AI Tutor 工作区/历史栏/输入区从淡黄大色块改回中性纸面（仅保留图标瓦片与主按钮），工作区加墨线外框；词汇、设置、备份、写作、导入、错题、背单词、整卷导入弹窗等通过 tokens 自动获得统一的纸面/墨线/衬线标题/黄色图标瓦片。
+- **验证**：`pnpm run build` 通过；Playwright 1620×1000 明暗 × 英中与 1280/1100 宽度扫描 `/`、`/library`、`/vocabulary`、`/wrong`、`/imports`、`/assistant`、`/subjective`、`/settings`、`/settings/backup`、`/settings/model`、`/settings/vocabulary`、`/vocabulary/study`、`/help` 均无横向溢出、无 console/page error。另在临时数据副本后端验证了练习页（浅/深）、计时弹窗、整卷导入弹窗无溢出或异常，真实数据库未写入。截图：`before-skill-*.png`（改造前）、`skill1-*`、`skill2-*`、`skill3-*`（改造后）。回退方法：`git switch quiet-desk`（实验提交只在 `ui-refresh-skill-experiment` 分支）。
+
 ## 构建
 
 在 `frontend` 目录执行：
