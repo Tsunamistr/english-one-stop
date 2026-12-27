@@ -232,6 +232,26 @@ class VocabularyReview(BaseModel):
     mode: Literal["scheduled", "reinforcement"] = "scheduled"
 
 
+class VocabularyStudyRate(BaseModel):
+    word: str = Field(min_length=1, max_length=64)
+    book: str = Field(min_length=1, max_length=24)
+    result: Literal["known", "fuzzy", "unknown"]
+
+
+class VocabularyFromDictionary(BaseModel):
+    term: str
+    source_kind: Literal["unknown", "passage", "option", "question", "fragment", "word_study", "dictionary"] = "dictionary"
+    selection_start: int = Field(default=-1, ge=-1)
+    context_sentence: str = ""
+    context_before: str = ""
+    context_after: str = ""
+    unit_id: int | None = None
+    question_id: int | None = None
+    year: int | None = None
+    unit_title: str = ""
+    unit_type: str = ""
+
+
 class VocabularyEnrichmentRunRequest(BaseModel):
     action: Literal["start", "pause", "resume", "retry", "inventory"]
 

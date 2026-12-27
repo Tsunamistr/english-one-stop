@@ -15,6 +15,7 @@ from .database import connect, initialize_database
 from .routers import (
     ai,
     backup,
+    dictionary,
     dashboard,
     imports,
     paper_exams,
@@ -103,6 +104,7 @@ async def api_error_handler(_: Request, error: ApiError) -> JSONResponse:
 
 app.include_router(dashboard.router, prefix="/api")
 app.include_router(backup.router, prefix="/api")
+app.include_router(dictionary.router, prefix="/api")
 app.include_router(papers.router, prefix="/api")
 app.include_router(practice.router, prefix="/api")
 app.include_router(paper_exams.router, prefix="/api")

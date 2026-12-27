@@ -215,6 +215,10 @@ CREATE TABLE IF NOT EXISTS vocabulary_entries (
     review_stage INTEGER NOT NULL DEFAULT 0,
     last_result TEXT NOT NULL DEFAULT '',
     lapse_count INTEGER NOT NULL DEFAULT 0,
+    fsrs_state INTEGER NOT NULL DEFAULT 0,
+    fsrs_step INTEGER,
+    fsrs_stability REAL NOT NULL DEFAULT 0,
+    fsrs_difficulty REAL NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -255,6 +259,13 @@ CREATE TABLE IF NOT EXISTS vocabulary_reviews (
     reviewed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     next_review_at TEXT,
     FOREIGN KEY (entry_id) REFERENCES vocabulary_entries(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS vocabulary_study_progress (
+    term_key TEXT PRIMARY KEY,
+    result TEXT NOT NULL DEFAULT 'known',
+    wordbook TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS import_jobs (
@@ -763,6 +774,10 @@ def _run_migrations(connection: sqlite3.Connection) -> None:
     _ensure_column(connection, "vocabulary_entries", "lapse_count", "INTEGER NOT NULL DEFAULT 0")
     _ensure_column(connection, "vocabulary_reviews", "mode", "TEXT NOT NULL DEFAULT 'scheduled'")
     _ensure_column(connection, "vocabulary_reviews", "sync_id", "TEXT")
+    _ensure_column(connection, "vocabulary_entries", "fsrs_state", "INTEGER NOT NULL DEFAULT 0")
+    _ensure_column(connection, "vocabulary_entries", "fsrs_step", "INTEGER")
+    _ensure_column(connection, "vocabulary_entries", "fsrs_stability", "REAL NOT NULL DEFAULT 0")
+    _ensure_column(connection, "vocabulary_entries", "fsrs_difficulty", "REAL NOT NULL DEFAULT 0")
     _ensure_column(connection, 'wrong_stats', 'attempt_ledger', 'TEXT')
     _ensure_column(connection, 'practice_sessions', 'sync_id', 'TEXT')
     _ensure_column(connection, 'practice_sessions', 'updated_at', 'TEXT')

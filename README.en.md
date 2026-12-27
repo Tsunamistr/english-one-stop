@@ -180,7 +180,9 @@ The vocabulary book provides:
 - Context meaning beside “Seen in the original”, rather than replacing the ordinary meaning.
 - Cumulative occurrence count; two or more captures automatically receive the `🌟` frequent-word marker.
 - Manual priority flag, search, filters, edit, delete, and retry translation.
-- “Today’s review” states: Don’t know / Somewhat familiar / Mastered.
+- **Word study**: choose a wordbook (Postgraduate English, CET-4, CET-6, Gaokao, IELTS, TOEFL, GRE) and self-assess word by word. “Don’t know” and “Not sure” add the word to the vocabulary book and schedule it with FSRS; “Know it” only records progress and leaves the wordbook untouched.
+- **One review queue**: words added from word study, words selected during practice and marked “Don’t know · Add to vocabulary”, and words added from the offline dictionary all share the same vocabulary book and due queue. “Today’s review” uses FSRS-6 scheduling (`py-fsrs`) with four ratings — Again / Not sure / Know / Fluent — and shows the predicted next interval on each button.
+- **Offline dictionary**: a bundled ECDICT subset (about 38,000 entries with phonetics, Chinese meanings, exam tags, Collins stars and word forms; MIT licensed) lets you look up words on the Vocabulary page, add them directly to the vocabulary book, or preview a selected word’s meaning during practice without a network connection.
 - Global display controls for synonyms, antonyms, and similarly spelled words. Similar forms prefer local vocabulary-book matching, while the model adds only natural relationships.
 - Completed or manually edited meanings are never silently overwritten by automatic translation.
 

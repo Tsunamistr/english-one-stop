@@ -5,8 +5,10 @@ import VocabularyDisplaySettings from '../components/VocabularyDisplaySettings.v
 import PronunciationButtons from '../components/PronunciationButtons.vue'
 import VocabularyTerm from '../components/VocabularyTerm.vue'
 import VocabularyRequestNotice from '../components/VocabularyRequestNotice.vue'
+import VocabularyStudyPanel from '../components/VocabularyStudyPanel.vue'
+import VocabularyDictionaryPanel from '../components/VocabularyDictionaryPanel.vue'
 import { planReviewGroups, reviewGroupKey, spellingDiff } from '../vocabulary-review-groups'
-import { BookMarked, BookOpen, BookOpenCheck, Check, ChevronDown, RefreshCw, Search, Settings, Star, Trash2 } from 'lucide-vue-next'
+import { BookMarked, BookOpen, BookOpenCheck, BookText, Check, ChevronDown, RefreshCw, Search, Settings, Star, Trash2 } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { del, get, post, put } from '../api'
@@ -48,6 +50,7 @@ const hasSelectedContent = computed(() => selected.value?.translation_status ===
   || ['phonetic', 'part_of_speech', 'contextual_meaning', 'common_meaning', 'note']
     .some(field => String(selected.value?.[field] || '').trim()))
 const reviewMode = ref(false)
+const studyRefreshToken = ref(0)
 // 进入复习时先渲染卡片外壳，再让到期队列在后台落地，避免卡片出现前的加载页。
 const reviewLoading = ref(false)
 let reviewLoadToken = 0
@@ -1044,6 +1047,30 @@ function startDailyStudy() {
   void router.push({ path: '/vocabulary/daily-study', query: { status: 'new', ...(currentBankScope ? { scope: 'current' } : {}) } })
 }
 
+function startWordStudy() {
+  void router.push({ path: '/vocabulary/study' })
+}
+
+async function onDictionaryChanged() {
+  studyRefreshToken.value += 1
+  await load(selected.value?.id)
+}
+
+const reviewPreview = computed<Record<string, number>>(() => {
+  const value = reviewSnapshot.value?.review_preview
+  return value && typeof value === 'object' ? value : {}
+})
+function formatReviewInterval(seconds?: number) {
+  if (!seconds || seconds < 60) return ''
+  if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))}m`
+  if (seconds < 86400) {
+    const hours = seconds / 3600
+    return hours < 10 ? `${hours.toFixed(1).replace(/\.0$/, '')}h` : `${Math.round(hours)}h`
+  }
+  const days = seconds / 86400
+  return days < 30 ? `${Math.round(days)}d` : `${Math.round(days / 30)}mo`
+}
+
 async function closeReview() {
   if (reviewSaving.value) return
   persistReviewSnapshot()
@@ -1146,23 +1173,23 @@ onBeforeUnmount(stopTranslationRefresh)
 
 const hasAnyVocabulary = computed(() => countsLoaded.value && Number(counts.value.total) > 0)
 const statChips = computed(() => [
-  { key: 'all', label: 'All', count: displayCount(counts.value.total) },
-  { key: 'frequent', label: 'High-frequency', count: displayCount(counts.value.frequent) },
-  { key: 'review', label: 'Daily review', count: displayCount(counts.value.review) },
-  { key: 'mastered', label: 'Mastered', count: displayCount(counts.value.mastered) },
-  { key: 'pending', label: 'To translate', count: displayCount(counts.value.pending) },
+  { key: 'all', label: t('All', '全部'), count: displayCount(counts.value.total) },
+  { key: 'frequent', label: t('High-frequency', '高频词'), count: displayCount(counts.value.frequent) },
+  { key: 'review', label: t('Daily review', '今日复习'), count: displayCount(counts.value.review) },
+  { key: 'mastered', label: t('Mastered', '已掌握'), count: displayCount(counts.value.mastered) },
+  { key: 'pending', label: t('To translate', '待翻译'), count: displayCount(counts.value.pending) },
 ])
 
-const listFilters = [
-  ['all', 'All words'],
-  ['review', 'Daily review'],
-  ['frequent', 'High-frequency'],
-  ['learning', 'Learning'],
-  ['mastered', 'Mastered'],
-  ['pending', 'To translate'],
-] as const
+const listFilters = computed(() => [
+  ['all', t('All words', '全部单词')],
+  ['review', t('Daily review', '今日复习')],
+  ['frequent', t('High-frequency', '高频词')],
+  ['learning', t('Learning', '学习中')],
+  ['mastered', t('Mastered', '已掌握')],
+  ['pending', t('To translate', '待翻译')],
+] as const)
 
-const activeFilterLabel = computed(() => listFilters.find(item => item[0] === filter.value)?.[1] || 'All words')
+const activeFilterLabel = computed(() => listFilters.value.find(item => item[0] === filter.value)?.[1] || t('All words', '全部单词'))
 const filtersExpanded = ref(false)
 function filterCount(key: string) {
   if (!countsLoaded.value) return '—'
@@ -1188,10 +1215,11 @@ function revealStatChip(event: FocusEvent) {
       <button v-if="enrichment.error && !enrichment.failed" class="button ghost" @click="enrichmentAction('start')">{{ t('Retry backfill queue', '重试补缺队列') }}</button>
     </section>
     <div class="page-head">
-      <div><h1>Vocabulary</h1><span v-if="currentBankScope" class="muted">Current bank</span></div>
+      <div><h1>{{ t('Vocabulary', '单词本') }}</h1><span v-if="currentBankScope" class="muted">{{ t('Current bank', '当前题库') }}</span></div>
       <div class="vocab-head-actions">
-        <button class="button secondary" type="button" title="Learn new words from the current bank" @click="startDailyStudy"><BookOpenCheck :size="17" />Learn new words</button>
-        <button class="button" :class="{ secondary: !(counts.review > 0) }" type="button" :title="counts.review > 0 ? 'Review words that are due' : 'No words are due yet'" @click="startReview"><BookOpen :size="17" />Review due · {{ displayCount(counts.review) }} words</button>
+        <button class="button" type="button" :title="t('Learn new words by wordbook; unknown words join your vocabulary', '按词书背单词，不会的词加入单词本')" @click="startWordStudy"><BookOpenCheck :size="17" />{{ t('Word study', '背单词') }}</button>
+        <button class="button secondary" type="button" :title="counts.review > 0 ? t('Review words that are due', '复习到期单词') : t('No words are due yet', '暂时没有到期单词')" @click="startReview"><BookOpen :size="17" />{{ t('Review due', '复习到期') }} · {{ displayCount(counts.review) }} {{ t('words', '词') }}</button>
+        <button class="button ghost" type="button" :title="t('Browse vocabulary entries page by page', '逐页浏览单词本词条')" @click="startDailyStudy"><BookText :size="17" />{{ t('Daily Study', '每日一学') }}</button>
       </div>
     </div>
     <div v-if="error" class="warning">{{ error }}</div>
@@ -1213,11 +1241,16 @@ function revealStatChip(event: FocusEvent) {
       </button>
     </div>
 
+    <div v-if="!reviewMode" class="vocab-panel-grid">
+      <VocabularyStudyPanel :refresh-token="studyRefreshToken" />
+      <VocabularyDictionaryPanel @changed="onDictionaryChanged" @open="select" />
+    </div>
+
     <section v-if="!reviewMode && hasAnyVocabulary" class="vocab-reinforcement card">
       <div class="vocab-tool-row"><div class="search-field"><Search :size="16" /><input v-model="search" placeholder="Search words or meanings"></div><div class="vocab-filter-control"><button class="vocab-filter-toggle" type="button" aria-controls="vocabulary-filter-options" :aria-expanded="filtersExpanded" @click="filtersExpanded = !filtersExpanded"><span>Filter: <strong>{{ activeFilterLabel }}</strong> · {{ filterCount(filter) }}</span><ChevronDown :size="16" :class="{ rotated: filtersExpanded }" /></button><div v-if="filtersExpanded" id="vocabulary-filter-options" class="vocab-filter-options" role="group" aria-label="Vocabulary filters"><label v-for="item in listFilters" :key="item[0]" class="selection-option" :class="{ active: filter === item[0] }"><input v-model="filter" type="radio" name="vocabulary-filter" :value="item[0]" @change="filtersExpanded = false"><span>{{ item[1] }} · {{ filterCount(item[0]) }}</span></label></div></div></div>
-      <div class="vocab-reinforcement-copy"><strong>Extra practice</strong><span>Optional drills that do not change your review schedule</span></div>
+      <div class="vocab-reinforcement-copy"><strong>{{ t('Extra practice', '额外巩固') }}</strong><span>{{ t('Optional drills that do not change your review schedule', '可选练习，不会改变你的复习安排') }}</span></div>
       <div class="vocab-reinforcement-actions">
-        <button v-for="size in [5, 10, 20]" :key="size" class="button secondary compact" type="button" @click="startReinforcement(size)">{{ size }} words</button>
+        <button v-for="size in [5, 10, 20]" :key="size" class="button secondary compact" type="button" @click="startReinforcement(size)">{{ t(`${size} words`, `${size} 词`) }}</button>
       </div>
     </section>
 
@@ -1271,9 +1304,10 @@ function revealStatChip(event: FocusEvent) {
           </div>
         </div>
         <footer class="review-controls"><button v-if="!reveal" class="button secondary reveal-button" @click="reveal=true">{{ t('Show meaning and sentence', '显示释义和原句') }}</button><div class="review-actions" :class="{ 'answer-reserved': !reveal }" :inert="!reveal" :aria-hidden="!reveal" :aria-busy="reviewSaving">
-          <button class="button secondary" :disabled="reviewSaving" @click="rate('again')">{{ t('Again', '不认识') }}</button>
-          <button class="button secondary" :disabled="reviewSaving" @click="rate('know')">{{ t('Know', '认识') }}</button>
-          <button class="button" :disabled="reviewSaving" @click="rate('fluent')">{{ t('Fluent', '熟练') }}</button>
+          <button class="button secondary review-rate" type="button" :disabled="reviewSaving" @click="rate('again')"><span>{{ t('Again', '不认识') }}</span><small v-if="formatReviewInterval(reviewPreview.again)">{{ formatReviewInterval(reviewPreview.again) }}</small></button>
+          <button class="button secondary review-rate" type="button" :disabled="reviewSaving" @click="rate('hard')"><span>{{ t('Not sure', '模糊') }}</span><small v-if="formatReviewInterval(reviewPreview.hard)">{{ formatReviewInterval(reviewPreview.hard) }}</small></button>
+          <button class="button review-rate" type="button" :disabled="reviewSaving" @click="rate('know')"><span>{{ t('Know', '认识') }}</span><small v-if="formatReviewInterval(reviewPreview.know)">{{ formatReviewInterval(reviewPreview.know) }}</small></button>
+          <button class="button secondary review-rate" type="button" :disabled="reviewSaving" @click="rate('fluent')"><span>{{ t('Fluent', '熟练') }}</span><small v-if="formatReviewInterval(reviewPreview.fluent)">{{ formatReviewInterval(reviewPreview.fluent) }}</small></button>
         </div></footer>
       </div>
       <div v-else :inert="discriminationOpen" class="card empty vocab-review-empty">
@@ -1313,15 +1347,15 @@ function revealStatChip(event: FocusEvent) {
             </section>
           </template>
           <div v-if="!items.length && !listLoaded" class="empty vocab-list-state" role="status" aria-live="polite" :aria-busy="listLoading ? 'true' : 'false'">
-            <template v-if="listLoading">Loading words…</template>
-            <template v-else>Could not load the word list.<button class="button ghost compact" type="button" @click="load()">Retry</button></template>
+            <template v-if="listLoading">{{ t('Loading words…', '正在加载单词…') }}</template>
+            <template v-else>{{ t('Could not load the word list.', '无法加载单词列表。') }}<button class="button ghost compact" type="button" @click="load()">{{ t('Retry', '重试') }}</button></template>
           </div>
           <div v-else-if="!items.length" class="empty vocab-list-empty">
             <span class="empty-icon" aria-hidden="true"><BookMarked :size="24" /></span>
-            <strong>{{ hasAnyVocabulary ? 'No words match this filter' : 'Your vocabulary is still empty' }}</strong>
-            <p>{{ hasAnyVocabulary ? 'Try a different filter or clear the search.' : 'Save words while practising, or start a new-word session. Reviewed words appear here.' }}</p>
-            <RouterLink v-if="!hasAnyVocabulary" class="button compact empty-action" to="/library">Open Library</RouterLink>
-            <button v-else class="button secondary compact empty-action" type="button" @click="search = ''; filter = 'all'">Show all words</button>
+            <strong>{{ hasAnyVocabulary ? t('No words match this filter', '没有符合筛选条件的单词') : t('Your vocabulary is still empty', '单词本还是空的') }}</strong>
+            <p>{{ hasAnyVocabulary ? t('Try a different filter or clear the search.', '试试其他筛选条件或清空搜索。') : t('Start word study above, or select a word during practice and choose “Don’t know · Add to vocabulary”.', '可以在上方开始背单词，或在做题时选中生词并选择“不认识 · 加入单词本”。') }}</p>
+            <RouterLink v-if="!hasAnyVocabulary" class="button compact empty-action" to="/library">{{ t('Open Library', '打开题库与练习') }}</RouterLink>
+            <button v-else class="button secondary compact empty-action" type="button" @click="search = ''; filter = 'all'">{{ t('Show all words', '显示全部单词') }}</button>
           </div>
           <div ref="listSentinel" aria-hidden="true"></div>
         </section>
@@ -1405,7 +1439,13 @@ function revealStatChip(event: FocusEvent) {
 .review-controls{display:grid;flex:none;min-width:0;padding-top:12px;border-top:1px solid var(--line)}
 .review-controls>*{grid-area:1 / 1;min-width:0}
 .review-controls .reveal-button{place-self:center;margin:0;z-index:1}
-.review-controls .review-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.review-controls .review-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.review-controls .review-rate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:8px 6px;line-height:1.2}
+.review-controls .review-rate small{color:var(--muted);font-size:.68rem;font-weight:550;line-height:1.2;font-variant-numeric:tabular-nums}
+.review-controls .review-rate:not(.secondary) small{color:color-mix(in srgb,var(--action-ink) 82%,transparent)}
+@media(max-width:600px){.review-controls .review-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.vocab-panel-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:stretch}
+@media(max-width:900px){.vocab-panel-grid{grid-template-columns:minmax(0,1fr)}}
 .vocab-term-meta{color:var(--muted);font-size:.875rem}
 @media(min-width:980px){.vocab-list{max-height:calc(var(--app-vh,100dvh) - 260px);min-height:180px;overflow-y:auto}}
 @media(max-height:500px){.vocabulary-review-card{padding:12px}.vocabulary-review-card .review-term{font-size:1.75rem}.vocabulary-review-card .review-answer{margin-top:8px}.review-controls{padding-top:8px}}

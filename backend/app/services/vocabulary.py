@@ -14,6 +14,7 @@ from .ai_client import chat_completion, parse_json_response
 from .vocabulary_requests import commit_content
 from .vocabulary_context import project_vocabulary, vocabulary_enhancements, valid_vocabulary_enhancements, vocabulary_write_guard
 from .vocabulary_tasks import MAX_BATCH_WORDS, quota_remaining
+from . import vocabulary_fsrs
 
 
 TERM_RE = re.compile(r"^[A-Za-z][A-Za-z'’-]*(?:\s+[A-Za-z][A-Za-z'’-]*){0,4}$")
@@ -263,6 +264,7 @@ def _serialize_entry_snapshot(connection: sqlite3.Connection, entry_id: int) -> 
     payload["is_frequent"] = bool(
         payload["manually_frequent"] or payload["encounter_count"] >= 2
     )
+    payload["review_preview"] = vocabulary_fsrs.preview_intervals(row)
     payload["occurrences"] = [
         dict(item)
         for item in connection.execute(
@@ -766,7 +768,7 @@ def _apply_review_entry(
     if mode not in {"scheduled", "reinforcement"}:
         raise ValueError("无效的复习模式")
     entry = connection.execute(
-        "SELECT review_stage, study_status FROM vocabulary_entries WHERE id = ?",
+        "SELECT * FROM vocabulary_entries WHERE id = ?",
         (entry_id,),
     ).fetchone()
     if entry is None:
@@ -788,13 +790,24 @@ def _apply_review_entry(
         "know": min(7, stage + 1),
         "fluent": min(7, stage + 2),
     }[rating]
-    delays = [10 / 1440, 1, 3, 7, 14, 30, 60, 120]
-    next_review = now + timedelta(days=delays[stage])
+    # FSRS decides when the card comes back; review_stage is kept as a legacy
+    # progress counter for the daily-study port and existing clients.
+    fsrs_updates = vocabulary_fsrs.schedule_review(entry, rating, vocabulary_fsrs.utc_now())
+    if fsrs_updates:
+        next_review_at = fsrs_updates["next_review_at"]
+        last_reviewed_at = fsrs_updates["last_reviewed_at"]
+    else:  # pragma: no cover - fallback when the fsrs package is unavailable
+        delays = [10 / 1440, 1, 3, 7, 14, 30, 60, 120]
+        next_review_at = (now + timedelta(days=delays[stage])).isoformat(timespec="seconds")
+        last_reviewed_at = now.isoformat(timespec="seconds")
+        fsrs_updates = {"fsrs_state": 0, "fsrs_step": None, "fsrs_stability": 0, "fsrs_difficulty": 0}
     connection.execute(
         """
         UPDATE vocabulary_entries
         SET review_stage = ?, last_result = ?, study_status = ?, lapse_count = lapse_count + ?,
-            last_reviewed_at = ?, next_review_at = ?, updated_at = CURRENT_TIMESTAMP
+            last_reviewed_at = ?, next_review_at = ?,
+            fsrs_state = ?, fsrs_step = ?, fsrs_stability = ?, fsrs_difficulty = ?,
+            updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
         """,
         (
@@ -802,14 +815,18 @@ def _apply_review_entry(
             rating,
             "mastered" if rating == "fluent" else "learning",
             1 if rating == "again" else 0,
-            now.isoformat(timespec="seconds"),
-            next_review.isoformat(timespec="seconds"),
+            last_reviewed_at,
+            next_review_at,
+            int(fsrs_updates.get("fsrs_state") or 0),
+            fsrs_updates.get("fsrs_step"),
+            float(fsrs_updates.get("fsrs_stability") or 0),
+            float(fsrs_updates.get("fsrs_difficulty") or 0),
             entry_id,
         ),
     )
     connection.execute(
         "INSERT INTO vocabulary_reviews (entry_id, rating, mode, next_review_at, sync_id) VALUES (?, ?, 'scheduled', ?, ?)",
-        (entry_id, rating, next_review.isoformat(timespec="seconds"), command_id or None),
+        (entry_id, rating, next_review_at, command_id or None),
     )
     result = _review_acknowledgement(connection, entry_id) if response_projection == "ack" else None
     connection.commit()

@@ -19,6 +19,12 @@ const ERROR_TEXT: Record<string, [string, string]> = {
   backup_safety_snapshot_failed: ['Could not create a safety snapshot before restoring.', '恢复前无法创建安全快照。'],
   backup_restore_failed: ['Restoring the backup failed. Your previous data was kept.', '恢复备份失败，已尽量保留原数据。'],
   backup_upload_empty: ['Choose a backup zip file first.', '请先选择备份 zip 文件。'],
+  // Vocabulary & offline dictionary
+  vocabulary_study_invalid_book: ['Choose a wordbook from the list.', '请选择列表中的词书。'],
+  vocabulary_study_invalid_result: ['This word could not be recorded. Try again.', '无法记录这个单词，请重试。'],
+  vocabulary_invalid_term: ['Choose an English word or a phrase of up to 5 words.', '请选择一个英文单词或不超过 5 个词的英文短语。'],
+  dictionary_word_not_found: ['This word is not in the offline dictionary yet.', '离线词典暂未收录该词。'],
+  dictionary_unavailable: ['The offline dictionary file is missing from this installation.', '当前安装缺少离线词典文件。'],
   // AI whole-paper recognition
   extraction_not_found: ['The AI recognition job does not exist or has expired. Upload the files again.', 'AI 识别任务不存在或已过期，请重新上传。'],
   extraction_not_retryable: ['This recognition job already has a result.', '该识别任务已有结果，无需重试。'],

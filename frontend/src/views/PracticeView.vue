@@ -15,6 +15,7 @@ import {
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { get, post, put } from '../api'
+import { apiErrorText } from '../services/apiErrorText'
 import { useUiLanguage } from '../services/uiLanguage'
 import { confirmDialog } from '../platform/dialogs'
 import { createTimer, elapsedTimer, checkpointTimer, pauseTimerState, resumeTimerState, finishTimerState, timerSnapshot, restoreTimer, type PracticeTimerState, type TimerPauseReason } from '../services/practiceTimer'
@@ -29,7 +30,7 @@ import { useSubjectiveExam } from '../composables/useSubjectiveExam'
 import { formatScore, summarizePaper } from '../services/practiceFormat'
 import { displaySubjectiveTitle } from '../services/displayLabels'
 
-const { t } = useUiLanguage()
+const { t, uiLanguage } = useUiLanguage()
 const route = useRoute()
 const router = useRouter()
 const session = ref<any>(null)
@@ -44,6 +45,23 @@ const resultPanelVisible = ref(false)
 const resultPanelMode = ref<'unit' | 'session'>('unit')
 const resultPanelUnitId = ref<number | null>(null)
 const vocabMenu = ref({ visible: false, x: 0, y: 0, term: '', sentence: '', sourceKind: 'unknown', selectionStart: -1, questionId: null as number | null })
+const vocabLookup = ref<any>(null)
+const vocabLookupLoading = ref(false)
+const vocabAdding = ref(false)
+let vocabLookupToken = 0
+async function lookupSelectedVocabulary(term: string) {
+  const token = ++vocabLookupToken
+  vocabLookup.value = null
+  vocabLookupLoading.value = true
+  try {
+    const result: any = await get(`/dictionary/lookup?q=${encodeURIComponent(term)}`)
+    if (token === vocabLookupToken) vocabLookup.value = result
+  } catch {
+    if (token === vocabLookupToken) vocabLookup.value = null
+  } finally {
+    if (token === vocabLookupToken) vocabLookupLoading.value = false
+  }
+}
 const listeningPlayer = ref<InstanceType<typeof ListeningPlayer> | null>(null)
 const currentListeningQuestionId = ref<number | null>(null)
 const currentWordBankQuestionId = ref<number | null>(null)
@@ -943,43 +961,60 @@ function openVocabularyMenu(event: MouseEvent) {
   const sourceText = sourceRange.toString()
   sourceRange.setEnd(selectedRange.startContainer, selectedRange.startOffset)
   const selectionStart = sourceRange.toString().length + (selectedRange.toString().length - selectedRange.toString().trimStart().length)
+  vocabLookupToken++
+  vocabLookup.value = null
+  vocabLookupLoading.value = false
   vocabMenu.value = {
     visible: true,
-    x: Math.min(event.clientX, window.innerWidth - 220),
-    y: Math.min(event.clientY, window.innerHeight - 120),
+    x: Math.max(8, Math.min(event.clientX, window.innerWidth - 300)),
+    y: Math.max(8, Math.min(event.clientY, window.innerHeight - 190)),
     term,
     sentence: selectedSourceSentence(sourceText, term, selectionStart),
     sourceKind: source.closest('.option, .candidate-reference, .ordering-paragraph') ? 'option' : source.closest('.passage') ? 'passage' : 'question',
     selectionStart,
     questionId: question?.dataset.questionId ? Number(question.dataset.questionId) : null,
   }
+  if (/^[A-Za-z][A-Za-z'’\-]*(?:\s+[A-Za-z][A-Za-z'’\-]*){0,4}$/.test(term)) void lookupSelectedVocabulary(term)
 }
 
 async function addSelectedVocabulary() {
   const item = vocabMenu.value
+  const lookup = vocabLookup.value
   vocabMenu.value.visible = false
+  if (vocabAdding.value) return
+  vocabAdding.value = true
+  const payload = {
+    term: item.term,
+    context_sentence: item.sentence,
+    source_kind: item.sourceKind,
+    selection_start: item.selectionStart,
+    unit_id: activeUnit.value.id,
+    question_id: item.questionId,
+    year: activeUnit.value.year,
+    unit_title: activeUnit.value.title,
+    unit_type: activeUnit.value.unit_type,
+  }
   try {
-    const result: any = await post('/vocabulary', {
-      term: item.term,
-      context_sentence: item.sentence,
-      source_kind: item.sourceKind,
-      selection_start: item.selectionStart,
-      unit_id: activeUnit.value.id,
-      question_id: item.questionId,
-      year: activeUnit.value.year,
-      unit_title: activeUnit.value.title,
-      unit_type: activeUnit.value.unit_type,
-    })
-    if (result.translation_status !== 'ready') {
-      rememberVocabulary(result.entry_id, activeUnit.value.id)
+    if (lookup?.found && lookup?.entry) {
+      // The offline dictionary already has the meaning: save it as a ready
+      // vocabulary entry so it joins the daily review queue immediately.
+      await post('/vocabulary/from-dictionary', payload)
+      vocabularyToast.value = t('Saved to vocabulary — it will join your daily review.', '已加入单词本，将出现在复习中。')
+    } else {
+      const result: any = await post('/vocabulary', payload)
+      if (result.translation_status !== 'ready') {
+        rememberVocabulary(result.entry_id, activeUnit.value.id)
+      }
+      vocabularyToast.value = result.is_frequent
+        ? t(`Encounter ${result.encounter_count} saved — marked as high-frequency`, `已记录第 ${result.encounter_count} 次遇见，标记为高频词`)
+        : t('Added to vocabulary. AI will fill in the meaning after you leave practice.', '已加入单词本，离开答题后由 AI 补全释义。')
     }
-    vocabularyToast.value = result.is_frequent
-      ? `Encounter ${result.encounter_count} saved — marked as a high-frequency word`
-      : 'Added to vocabulary. Meanings are fetched after you leave practice.'
-    window.setTimeout(() => { vocabularyToast.value = '' }, 2600)
+    window.setTimeout(() => { vocabularyToast.value = '' }, 2800)
     window.getSelection()?.removeAllRanges()
   } catch (e) {
-    error.value = String(e)
+    error.value = apiErrorText(e, t('Could not add this word to the vocabulary.', '无法加入单词本。'))
+  } finally {
+    vocabAdding.value = false
   }
 }
 
@@ -1248,9 +1283,28 @@ async function copySelectedTerm() {
       </footer>
     </div>
     <div v-else class="loading">Loading paper…</div>
-    <div v-if="vocabMenu.visible" class="vocab-context-menu" :style="{left:`${vocabMenu.x}px`,top:`${vocabMenu.y}px`}" @click.stop>
-      <button @click="addSelectedVocabulary">Add to vocabulary</button>
-      <button @click="copySelectedTerm">Copy selection</button>
+    <div v-if="vocabMenu.visible" class="vocab-context-menu vocab-lookup-menu" :style="{left:`${vocabMenu.x}px`,top:`${vocabMenu.y}px`,maxHeight:`calc(100vh - ${vocabMenu.y + 12}px)`}" @click.stop>
+      <div class="vocab-lookup-head">
+        <strong>{{ vocabLookup?.entry?.word || vocabMenu.term }}</strong>
+        <span v-if="vocabLookup?.entry?.phonetic">{{ vocabLookup.entry.phonetic }}</span>
+      </div>
+      <p v-if="vocabLookupLoading" class="vocab-lookup-hint">{{ t('Looking up the offline dictionary…', '正在查询离线词典…') }}</p>
+      <template v-else-if="vocabLookup?.found && vocabLookup.entry">
+        <p v-if="vocabLookup.resolved_from && vocabLookup.match !== 'exact'" class="vocab-lookup-hint">{{ vocabLookup.resolved_from }} → {{ vocabLookup.entry.word }}</p>
+        <p v-if="vocabLookup.entry.summary" class="vocab-lookup-meaning">{{ vocabLookup.entry.summary }}</p>
+        <div v-if="vocabLookup.entry.tag_labels?.length" class="vocab-lookup-tags">
+          <span v-for="tag in vocabLookup.entry.tag_labels.slice(0, 3)" :key="tag.code">{{ uiLanguage === 'en' ? tag.en : tag.zh }}</span>
+        </div>
+        <button class="vocab-lookup-add" type="button" :disabled="vocabAdding" @click="addSelectedVocabulary">{{ vocabAdding ? t('Saving…', '保存中…') : vocabLookup.existing ? t('Don’t know · Record again', '不认识 · 再记一次') : t('Don’t know · Add to vocabulary', '不认识 · 加入单词本') }}</button>
+      </template>
+      <template v-else>
+        <p class="vocab-lookup-hint">{{ t('Not in the offline dictionary. AI will translate it after practice.', '离线词典未收录，离开答题后由 AI 翻译。') }}</p>
+        <button class="vocab-lookup-add" type="button" :disabled="vocabAdding" @click="addSelectedVocabulary">{{ vocabAdding ? t('Saving…', '保存中…') : t('Don’t know · Add to vocabulary', '不认识 · 加入单词本') }}</button>
+      </template>
+      <div class="vocab-lookup-secondary">
+        <button type="button" @click="vocabMenu.visible = false">{{ t('I know it · Don’t add', '认识 · 不收录') }}</button>
+        <button type="button" @click="copySelectedTerm">{{ t('Copy', '复制') }}</button>
+      </div>
     </div>
     <div v-if="vocabularyToast" class="toast vocabulary-toast">{{ vocabularyToast }}</div>
     <PracticeResultDialog

@@ -11,6 +11,7 @@ const WrongView = () => import('./views/WrongView.vue')
 const WrongAnalysisView = () => import('./views/WrongAnalysisView.vue')
 const VocabularyView = () => import('./views/VocabularyView.vue')
 const DailyStudyView = () => import('./views/DailyStudyView.vue')
+const VocabularyStudyView = () => import('./views/VocabularyStudyView.vue')
 const ImportView = () => import('./views/ImportView.vue')
 const AiAssistant = () => import('./components/AiAssistant.vue')
 const SettingsHubView = () => import('./views/SettingsHubView.vue')
@@ -38,6 +39,7 @@ export default createRouter({
     { path: '/wrong/:unitId/analysis', component: WrongAnalysisView },
     { path: '/wrong/analysis/:unitId', component: WrongAnalysisView },
     { path: '/vocabulary', component: VocabularyView },
+    { path: '/vocabulary/study', component: VocabularyStudyView },
     { path: '/vocabulary/daily-study', component: DailyStudyView },
     { path: '/imports', component: ImportView },
     { path: '/assistant', component: AiAssistant },

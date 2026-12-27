@@ -1045,3 +1045,19 @@ h1{font-size:clamp(1.75rem,1.25rem + 1vw,2.5rem)}
 .tts-phonetic-line > span:first-child:not(.pronunciation) { min-width: 0; overflow-wrap: anywhere; }
 .tts-phonetic-line .pronunciation { vertical-align: middle; }
 .review-phonetic.tts-phonetic-line { justify-content: center; }
+
+/* Offline dictionary lookup popup shown when selecting a word in practice. */
+.vocab-context-menu.vocab-lookup-menu { width: 286px; max-width: calc(100vw - 16px); display: grid; gap: 8px; padding: 12px 13px; border-radius: 14px; overflow-y: auto; }
+.vocab-context-menu.vocab-lookup-menu .vocab-lookup-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; min-width: 0; }
+.vocab-context-menu.vocab-lookup-menu .vocab-lookup-head strong { color: var(--ink); font-family: var(--font-display); font-size: 1.08rem; font-weight: 650; line-height: 1.3; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.vocab-context-menu.vocab-lookup-menu .vocab-lookup-head span { color: var(--muted); font-family: var(--font-reading); font-size: .8rem; }
+.vocab-context-menu.vocab-lookup-menu .vocab-lookup-hint { margin: 0; color: var(--muted); font-size: .76rem; line-height: 1.5; }
+.vocab-context-menu.vocab-lookup-menu .vocab-lookup-meaning { margin: 0; color: var(--ink-soft); font-size: .82rem; line-height: 1.6; overflow-wrap: anywhere; }
+.vocab-context-menu.vocab-lookup-menu .vocab-lookup-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.vocab-context-menu.vocab-lookup-menu .vocab-lookup-tags span { padding: 2px 7px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: .67rem; font-weight: 600; line-height: 1.5; }
+.vocab-context-menu.vocab-lookup-menu .vocab-lookup-add { width: 100%; min-height: 40px; padding: 9px 12px; border: 0; border-radius: 10px; background: var(--action-bg); color: var(--action-ink); font: inherit; font-size: .84rem; font-weight: 600; line-height: 1.35; text-align: center; cursor: pointer; }
+.vocab-context-menu.vocab-lookup-menu .vocab-lookup-add:hover:not(:disabled) { background: var(--action-hover); }
+.vocab-context-menu.vocab-lookup-menu .vocab-lookup-add:disabled { opacity: .62; cursor: default; }
+.vocab-context-menu.vocab-lookup-menu .vocab-lookup-secondary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding-top: 7px; border-top: 1px solid var(--line); }
+.vocab-context-menu.vocab-lookup-menu .vocab-lookup-secondary button { width: auto; min-height: 32px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: .76rem; font-weight: 500; line-height: 1.35; text-align: center; cursor: pointer; }
+.vocab-context-menu.vocab-lookup-menu .vocab-lookup-secondary button:hover { background: var(--bg-soft); color: var(--ink); }

@@ -43,7 +43,7 @@ def _selection(connection: sqlite3.Connection, status: str, search: str, scope: 
                 julianday(r.reviewed_at) DESC,r.id DESC LIMIT 1
         ),'') IS NOT 'fluent'""")
     elif status == 'review':
-        conditions.extend(["(next_review_at IS NULL OR datetime(next_review_at) <= CURRENT_TIMESTAMP)", "translation_status = 'ready'"])
+        conditions.extend(["(next_review_at IS NULL OR datetime(next_review_at) <= datetime('now','localtime'))", "translation_status = 'ready'"])
     elif status in {'learning', 'mastered'}:
         conditions.append('study_status = ?')
         params.append(status)

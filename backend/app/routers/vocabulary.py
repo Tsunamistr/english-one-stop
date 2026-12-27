@@ -7,10 +7,13 @@ from datetime import datetime
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 
+from ..api_errors import ApiError
 from ..database import get_active_profile_id, get_db
 from ..services.study_todos import VOCABULARY_PROFILE_CONDITION
 from ..schemas import (
     VocabularyCreate,
+    VocabularyFromDictionary,
+    VocabularyStudyRate,
     VocabularyRequestRun,
     VocabularyEnrichmentRunRequest,
     VocabularyReview,
@@ -64,7 +67,7 @@ def vocabulary_status(scope: str = "all", connection: sqlite3.Connection = Depen
                COALESCE(SUM(CASE WHEN translation_status != 'ready' THEN 1 ELSE 0 END), 0) AS pending,
                COALESCE(SUM(CASE WHEN translation_status = 'ready'
                               AND study_status != 'mastered'
-                              AND (next_review_at IS NULL OR datetime(next_review_at) <= CURRENT_TIMESTAMP)
+                              AND (next_review_at IS NULL OR datetime(next_review_at) <= datetime('now','localtime'))
                         THEN 1 ELSE 0 END), 0) AS review
         FROM vocabulary_entries
         WHERE {conditions}
@@ -120,7 +123,7 @@ def _list_entries_snapshot(status, search, scope, limit, offset, connection, pro
         conditions.append("(encounter_count >= 2 OR manually_frequent = 1)")
     elif status == "review":
         conditions.append(
-            "(next_review_at IS NULL OR datetime(next_review_at) <= CURRENT_TIMESTAMP)"
+            "(next_review_at IS NULL OR datetime(next_review_at) <= datetime('now','localtime'))"
         )
         conditions.append("translation_status = 'ready'")
         conditions.append("study_status != 'mastered'")
@@ -190,7 +193,7 @@ def _list_entries_snapshot(status, search, scope, limit, offset, connection, pro
                COALESCE(SUM(CASE WHEN translation_status != 'ready' THEN 1 ELSE 0 END), 0) AS pending,
                COALESCE(SUM(CASE WHEN translation_status = 'ready'
                               AND study_status != 'mastered'
-                              AND (next_review_at IS NULL OR datetime(next_review_at) <= CURRENT_TIMESTAMP)
+                              AND (next_review_at IS NULL OR datetime(next_review_at) <= datetime('now','localtime'))
                         THEN 1 ELSE 0 END), 0) AS review
         FROM vocabulary_entries
         WHERE {VOCABULARY_PROFILE_CONDITION if scope == "current" else "1 = 1"}
@@ -221,9 +224,12 @@ def _project_list_entries(connection, result):
         for field in ("synonyms", "antonyms", "similar_forms"):
             item[field] = _discrimination_list(item.get(field))
     from ..services.vocabulary_context import project_vocabulary
+    from ..services.vocabulary_fsrs import preview_intervals
+    for item in items:
+        item["review_preview"] = preview_intervals(item)
     result["items"] = [project_vocabulary(item, histories.get(item["id"], [])) for item in items]
     if projection in {"queue", "review"}:
-        fields = {"id", "term", "normalized_term", "lemma", "phonetic", "is_frequent", "created_at", "last_seen_at", "last_reviewed_at", "next_review_at", "translation_status", "study_status", "encounter_count", "manually_frequent", "last_result", "daily_study_identity", "review_revision"}
+        fields = {"id", "term", "normalized_term", "lemma", "phonetic", "is_frequent", "created_at", "last_seen_at", "last_reviewed_at", "next_review_at", "translation_status", "study_status", "encounter_count", "manually_frequent", "last_result", "daily_study_identity", "review_revision", "review_preview"}
         result["items"] = [{**{k: v for k, v in item.items() if k in fields}, **({"review_detail": item} if projection == "review" else {})} for item in result["items"]]
     return result
 
@@ -244,7 +250,7 @@ def home_words(
         ORDER BY
                  CASE WHEN datetime(created_at) >= datetime('now', '-7 days') THEN 0 ELSE 1 END,
                  is_frequent DESC,
-                 CASE WHEN next_review_at IS NULL OR next_review_at <= CURRENT_TIMESTAMP THEN 0 ELSE 1 END,
+                 CASE WHEN next_review_at IS NULL OR datetime(next_review_at) <= datetime('now','localtime') THEN 0 ELSE 1 END,
                  encounter_count DESC,
                  RANDOM()
         LIMIT ?
@@ -345,6 +351,80 @@ def request_run(request: VocabularyRequestRun, background_tasks: BackgroundTasks
             raise HTTPException(400, '请先配置并启用用于词汇的默认模型') from error
         background_tasks.add_task(tasks.work)
     return tasks.status(connection)
+
+
+@router.get("/study/overview")
+def vocabulary_study_overview(connection: sqlite3.Connection = Depends(get_db)) -> dict:
+    from ..services.vocabulary_study import study_overview
+    return study_overview(connection)
+
+
+@router.get("/study/session")
+def vocabulary_study_session(
+    book: str = "kaoyan",
+    limit: int = 20,
+    connection: sqlite3.Connection = Depends(get_db),
+) -> dict:
+    from ..services.vocabulary_study import study_session
+    try:
+        return study_session(connection, book, limit)
+    except ValueError as error:
+        raise ApiError(
+            "vocabulary_study_invalid_book",
+            "Choose a wordbook from the list.",
+            "请选择列表中的词书。",
+            status_code=400,
+        ) from error
+
+
+@router.post("/study/rate")
+def vocabulary_study_rate(
+    request: VocabularyStudyRate,
+    connection: sqlite3.Connection = Depends(get_db),
+) -> dict:
+    from ..services.vocabulary_study import record_study_result
+    try:
+        return record_study_result(connection, request.word, request.book, request.result)
+    except ValueError as error:
+        raise ApiError(
+            "vocabulary_study_invalid_result",
+            "This word could not be recorded. Try again.",
+            "无法记录这个单词，请重试。",
+            status_code=400,
+        ) from error
+    except LookupError as error:
+        raise ApiError(
+            "dictionary_word_not_found",
+            "This word is not in the offline dictionary yet.",
+            "离线词典暂未收录该词。",
+            status_code=404,
+            params={"word": request.word},
+        ) from error
+
+
+@router.post("/from-dictionary")
+def vocabulary_from_dictionary(
+    request: VocabularyFromDictionary,
+    connection: sqlite3.Connection = Depends(get_db),
+) -> dict:
+    from ..services.vocabulary_study import add_from_dictionary
+    try:
+        return add_from_dictionary(connection, request.model_dump())
+    except LookupError as error:
+        raise ApiError(
+            "dictionary_word_not_found",
+            "This word is not in the offline dictionary yet.",
+            "离线词典暂未收录该词。",
+            status_code=404,
+            params={"word": request.term},
+        ) from error
+    except ValueError as error:
+        raise ApiError(
+            "vocabulary_invalid_term",
+            "Choose an English word or a phrase of up to 5 words.",
+            "请选择一个英文单词或不超过 5 个词的英文短语。",
+            status_code=400,
+        ) from error
 
 
 @router.get("/{entry_id}")

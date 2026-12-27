@@ -15,3 +15,12 @@ Copyright (C) 2026 往事随风k
 
 项目使用的第三方 Python 和 JavaScript 依赖继续适用各自许可证。
 
+## 离线词典与复习调度
+
+- 离线词典数据来自 **ECDICT**（https://github.com/skywind3000/ECDICT ，MIT License），
+  由 `tools/build_ecdict_dict.py` 从 `ecdict.csv` 抽取考试词库与常用词子集，
+  以 `backend/app/assets/ecdict-subset.sqlite.gz` 随程序分发；完整许可见
+  `backend/app/assets/ECDICT-LICENSE.txt`。词典中中文释义与例句的准确性以 ECDICT 原项目为准。
+- 间隔重复调度使用 **py-fsrs**（https://github.com/open-spaced-repetition/py-fsrs ，MIT License），
+  算法为 FSRS-6。
+- 词典排版字体 Newsreader（Production Type，SIL Open Font License 1.1）见 `frontend/public/fonts/`。
