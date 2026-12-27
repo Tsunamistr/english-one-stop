@@ -11,7 +11,7 @@ from typing import Any
 
 from ..api_errors import ApiError
 
-WINDOW_WEEKS = 16
+WINDOW_WEEKS = 4
 
 
 def _invalid_day() -> ApiError:

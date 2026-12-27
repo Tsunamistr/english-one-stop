@@ -42,13 +42,10 @@ function refreshToday() {
 }
 
 type CheckinCell = { iso: string; active: boolean; today: boolean; future: boolean; title: string }
-type CheckinWeek = { key: string; month: string; days: CheckinCell[] }
+type CheckinWeek = { key: string; days: CheckinCell[] }
 const checkinWeekdayInitials = computed(() => uiLanguage.value === 'zh'
   ? ['一', '二', '三', '四', '五', '六', '日']
   : ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
-const checkinMonthNames = computed(() => uiLanguage.value === 'zh'
-  ? ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
-  : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])
 function parseIsoDay(value: string): Date {
   const [year, month, day] = value.split('-').map(Number)
   return new Date(year, (month || 1) - 1, day || 1)
@@ -91,10 +88,7 @@ const checkinWeeks = computed<CheckinWeek[]>(() => {
         title: status ? `${dateFormatter.format(day)} · ${status}` : '',
       })
     }
-    const first = parseIsoDay(days[0].iso)
-    const previous = index > 0 ? parseIsoDay(weeks[index - 1].days[0].iso) : null
-    const month = !previous || previous.getMonth() !== first.getMonth() ? checkinMonthNames.value[first.getMonth()] : ''
-    weeks.push({ key: days[0].iso, month, days })
+    weeks.push({ key: days[0].iso, days })
   }
   return weeks
 })
@@ -102,8 +96,8 @@ const checkinAriaLabel = computed(() => {
   const summary = activityState.summary
   if (!summary) return ''
   return t(
-    `Longest streak ${summary.longest_streak} days. Checked in on ${summary.window_days} days in the last ${summary.weeks} weeks.`,
-    `最长连续登录 ${summary.longest_streak} 天。近 ${summary.weeks} 周点亮 ${summary.window_days} 天。`,
+    `Longest streak ${summary.longest_streak} days. Checked in on ${summary.window_days} days in the last ${summary.weeks} weeks, ${summary.total_days} days in total.`,
+    `最长连续登录 ${summary.longest_streak} 天。近 ${summary.weeks} 周点亮 ${summary.window_days} 天，累计点亮 ${summary.total_days} 天。`,
   )
 })
 const studyTodos = computed(() => {
@@ -268,84 +262,55 @@ async function randomPractice(type: string) {
           </button>
         </div>
       </div>
-      <time
-        class="masthead-date"
-        :datetime="today.iso"
-        :aria-label="t(`Today is ${today.weekday}, ${today.month} ${today.day}, ${today.year}`, `今天 ${today.year} 年 ${today.month}${today.day}日 ${today.weekday}`)"
-      >
-        <span class="date-day">{{ today.day }}</span>
-        <span class="date-meta">
-          <span class="date-month">{{ today.month }}</span>
-          <span class="date-weekday">{{ today.weekday }}</span>
-          <span class="date-year">{{ today.year }}</span>
-        </span>
-      </time>
+      <aside class="masthead-aside">
+        <section
+          v-if="activityState.summary && checkinWeeks.length"
+          class="checkin-card"
+          :aria-label="t('Login statistics', '登录统计')"
+        >
+          <div class="checkin-head">
+            <span class="checkin-label"><CalendarCheck2 :size="13" aria-hidden="true" />{{ t('Login streak', '登录统计') }}</span>
+            <span class="checkin-range">{{ t(`Last ${activityState.summary.weeks} weeks`, `近 ${activityState.summary.weeks} 周`) }}</span>
+          </div>
+          <div class="checkin-streak">
+            <strong class="checkin-number">{{ activityState.summary.longest_streak }}</strong>
+            <span class="checkin-number-copy">
+              <b>{{ t(activityState.summary.longest_streak === 1 ? 'day' : 'days', '天') }}</b>
+              <small>{{ t('Longest streak', '最长连续登录') }}</small>
+            </span>
+          </div>
+          <div class="checkin-weekdays" aria-hidden="true">
+            <span v-for="(initial, index) in checkinWeekdayInitials" :key="`weekday-${index}`">{{ initial }}</span>
+          </div>
+          <div class="checkin-grid" role="img" :aria-label="checkinAriaLabel">
+            <template v-for="week in checkinWeeks" :key="week.key">
+              <span
+                v-for="(day, weekday) in week.days"
+                :key="`${week.key}-${weekday}`"
+                class="checkin-cell"
+                :class="{ lit: day.active, today: day.today, future: day.future }"
+                :title="day.title"
+              ></span>
+            </template>
+          </div>
+        </section>
+        <time
+          class="masthead-date"
+          :datetime="today.iso"
+          :aria-label="t(`Today is ${today.weekday}, ${today.month} ${today.day}, ${today.year}`, `今天 ${today.year} 年 ${today.month}${today.day}日 ${today.weekday}`)"
+        >
+          <span class="date-day">{{ today.day }}</span>
+          <span class="date-meta">
+            <span class="date-month">{{ today.month }}</span>
+            <span class="date-weekday">{{ today.weekday }}</span>
+            <span class="date-year">{{ today.year }}</span>
+          </span>
+        </time>
+      </aside>
     </header>
     <div class="dashboard-bank-row"><QuestionBankSwitcher :show-label="true" :show-library-link="true" @changed="loadHome" /></div>
     <StudyTodos :tasks="studyTodos" :failed="!!error" @retry="loadHome" />
     <div v-if="error" class="warning">{{ error }}</div>
-
-    <section
-      v-if="activityState.summary && checkinWeeks.length"
-      class="checkin-ledger"
-      :aria-label="t('Login statistics', '登录统计')"
-    >
-      <div class="checkin-stat">
-        <p class="checkin-kicker"><CalendarCheck2 :size="15" aria-hidden="true" />{{ t('Login streak', '登录统计') }}</p>
-        <div class="checkin-number-row">
-          <strong class="checkin-number">{{ activityState.summary.longest_streak }}</strong>
-          <span class="checkin-number-copy">
-            <b>{{ t(activityState.summary.longest_streak === 1 ? 'day' : 'days', '天') }}</b>
-            <small>{{ t('Longest streak', '最长连续登录') }}</small>
-          </span>
-        </div>
-        <p class="checkin-current">
-          <span>{{ t(`Current streak ${activityState.summary.current_streak} ${activityState.summary.current_streak === 1 ? 'day' : 'days'}`, `当前连续 ${activityState.summary.current_streak} 天`) }}</span>
-          <i aria-hidden="true">·</i>
-          <span>{{ t(`${activityState.summary.total_days} ${activityState.summary.total_days === 1 ? 'day' : 'days'} lit in total`, `累计点亮 ${activityState.summary.total_days} 天`) }}</span>
-        </p>
-      </div>
-      <div class="checkin-calendar">
-        <div class="checkin-calendar-copy">
-          <h3>{{ t('Lit dates', '点亮日期') }}</h3>
-          <p>{{ t(`Checked in on ${activityState.summary.window_days} ${activityState.summary.window_days === 1 ? 'day' : 'days'} in the last ${activityState.summary.weeks} weeks.`, `近 ${activityState.summary.weeks} 周点亮了 ${activityState.summary.window_days} 天。`) }}</p>
-          <div class="checkin-legend" aria-hidden="true">
-            <span><i class="checkin-swatch lit"></i>{{ t('Lit', '已点亮') }}</span>
-            <span><i class="checkin-swatch today"></i>{{ t('Today', '今天') }}</span>
-          </div>
-        </div>
-        <div class="checkin-grid" role="img" :aria-label="checkinAriaLabel">
-          <div class="checkin-weekdays" aria-hidden="true">
-            <span></span>
-            <span v-for="(initial, index) in checkinWeekdayInitials" :key="`weekday-${index}`">{{ initial }}</span>
-          </div>
-          <div class="checkin-weeks">
-            <div
-              class="checkin-months"
-              aria-hidden="true"
-              :style="{ gridTemplateColumns: `repeat(${activityState.summary.weeks}, var(--checkin-cell))` }"
-            >
-              <span v-for="week in checkinWeeks" :key="`month-${week.key}`">{{ week.month }}</span>
-            </div>
-            <div
-              v-for="(weekday, row) in checkinWeekdayInitials"
-              :key="`row-${row}`"
-              class="checkin-week-row"
-              aria-hidden="true"
-              :style="{ gridTemplateColumns: `repeat(${activityState.summary.weeks}, var(--checkin-cell))` }"
-            >
-              <span
-                v-for="week in checkinWeeks"
-                :key="`${week.key}-${row}`"
-                class="checkin-cell"
-                :class="{ lit: week.days[row].active, today: week.days[row].today, future: week.days[row].future }"
-                :title="week.days[row].title"
-              ></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <div v-if="data" class="dashboard-workbench">
       <section class="practice-board">
@@ -465,159 +430,106 @@ async function randomPractice(type: string) {
 </template>
 
 <style scoped>
-.checkin-ledger {
-  --checkin-cell: 13px;
-  --checkin-gap: 4px;
+.masthead-aside {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  width: 250px;
+}
+.checkin-card {
+  --checkin-cell: 16px;
   display: grid;
-  grid-template-columns: minmax(225px, 260px) minmax(0, 1fr);
-  align-items: stretch;
+  width: 100%;
+  padding: 13px 16px 14px;
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   background: var(--surface);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
 }
-.checkin-stat {
+.checkin-head {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 7px;
-  min-width: 0;
-  padding: 15px 22px 14px 24px;
-  border-right: 1px solid var(--line);
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
 }
-.checkin-kicker {
+.checkin-label {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  margin: 0;
+  gap: 6px;
   color: var(--muted);
   font-family: var(--font-ui);
-  font-size: .73rem;
+  font-size: .68rem;
   font-weight: 650;
   line-height: 1.2;
-  letter-spacing: .06em;
+  letter-spacing: .07em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
-.checkin-kicker svg { flex: none; color: var(--primary); }
-.checkin-number-row { display: flex; align-items: flex-end; gap: 10px; }
+.checkin-label svg { flex: none; color: var(--primary); }
+.checkin-range {
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .66rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.checkin-streak { display: flex; align-items: flex-end; gap: 9px; margin-bottom: 11px; }
 .checkin-number {
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 3.35rem;
+  font-size: 2.55rem;
   font-weight: 500;
   line-height: .86;
-  letter-spacing: -.045em;
+  letter-spacing: -.04em;
   font-variant-numeric: tabular-nums;
 }
-.checkin-number-copy { display: grid; gap: 1px; padding-bottom: 2px; }
+.checkin-number-copy { display: grid; gap: 1px; padding-bottom: 1px; }
 .checkin-number-copy b {
   color: var(--ink);
   font-family: var(--font-editorial);
-  font-size: 1rem;
+  font-size: .95rem;
   font-style: italic;
   font-weight: 500;
-  line-height: 1.15;
+  line-height: 1.1;
 }
 .checkin-number-copy small {
   color: var(--muted);
   font-family: var(--font-ui);
-  font-size: .73rem;
-  line-height: 1.35;
+  font-size: .7rem;
+  line-height: 1.3;
   white-space: nowrap;
 }
-.checkin-current {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1px 6px;
-  margin: 0;
-  color: var(--muted);
-  font-family: var(--font-ui);
-  font-size: .73rem;
-  line-height: 1.45;
-}
-.checkin-current i { font-style: normal; opacity: .55; }
-.checkin-calendar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 22px 56px;
-  min-width: 0;
-  padding: 15px 22px 15px 24px;
-}
-.checkin-calendar-copy { display: grid; align-content: center; gap: 5px; min-width: 0; }
-.checkin-calendar-copy h3 {
-  margin: 0;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 540;
-  line-height: 1.2;
-  letter-spacing: -.012em;
-}
-.checkin-calendar-copy p {
-  margin: 0;
-  max-width: 32ch;
-  color: var(--muted);
-  font-family: var(--font-ui);
-  font-size: .77rem;
-  line-height: 1.55;
-  text-wrap: pretty;
-}
-.checkin-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px 14px;
-  margin-top: 3px;
-  color: var(--muted);
-  font-family: var(--font-ui);
-  font-size: .69rem;
-  line-height: 1.3;
-}
-.checkin-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.checkin-swatch { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 3px; }
-.checkin-swatch.lit {
-  background: var(--marker);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 24%, transparent);
-}
-.checkin-swatch.today { background: var(--marker); outline: 1.5px solid var(--ink); outline-offset: 1px; }
-.checkin-grid {
+.checkin-weekdays {
   display: grid;
-  flex: none;
-  grid-template-columns: 12px auto;
-  column-gap: 7px;
-  align-items: start;
-  padding: 1px 3px 1px 1px;
+  grid-template-columns: repeat(7, var(--checkin-cell));
+  justify-content: space-between;
+  margin-bottom: 5px;
 }
-.checkin-weekdays { display: grid; grid-template-rows: 16px repeat(7, var(--checkin-cell)); row-gap: var(--checkin-gap); }
 .checkin-weekdays span {
   display: grid;
   place-items: center;
   color: var(--muted);
   font-family: var(--font-ui);
-  font-size: .61rem;
+  font-size: .6rem;
   font-weight: 600;
   line-height: 1;
 }
-.checkin-weeks { display: grid; row-gap: var(--checkin-gap); }
-.checkin-months { display: grid; align-items: start; height: 16px; column-gap: var(--checkin-gap); }
-.checkin-months span {
-  overflow: visible;
-  color: var(--muted);
-  font-family: var(--font-ui);
-  font-size: .64rem;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: .02em;
-  white-space: nowrap;
+.checkin-grid {
+  display: grid;
+  grid-template-columns: repeat(7, var(--checkin-cell));
+  justify-content: space-between;
+  row-gap: 6px;
 }
-.checkin-week-row { display: grid; height: var(--checkin-cell); column-gap: var(--checkin-gap); }
 .checkin-cell {
   display: block;
   width: var(--checkin-cell);
   height: var(--checkin-cell);
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 4%, transparent);
   transition: background-color .15s ease, box-shadow .15s ease;
 }
@@ -625,15 +537,10 @@ async function randomPractice(type: string) {
   background: var(--marker);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 24%, transparent);
 }
-.checkin-cell.future { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 48%, transparent); }
+.checkin-cell.future { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 50%, transparent); }
 .checkin-cell.today { position: relative; z-index: 1; outline: 1.5px solid var(--ink); outline-offset: 1px; }
-@media (max-width: 1100px) {
-  .checkin-ledger { grid-template-columns: minmax(0, 1fr); }
-  .checkin-stat { padding: 14px 18px 13px; border-right: 0; border-bottom: 1px solid var(--line); }
-  .checkin-calendar { padding: 14px 18px 15px; }
-}
-@media (max-width: 640px) {
-  .checkin-calendar { flex-direction: column; align-items: flex-start; gap: 12px; }
-  .checkin-grid { max-width: 100%; overflow-x: auto; padding-bottom: 4px; }
+@media (max-width: 760px) {
+  .masthead-aside { width: auto; }
+  .checkin-card { display: none; }
 }
 </style>
