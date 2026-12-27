@@ -1,3 +1,4 @@
+import { t } from './uiLanguage'
 export type AdapterId = 'openai-chat' | 'openai-responses' | 'anthropic' | 'google' | 'kiro' | 'command-code'
 export type ReasoningEffort = '' | 'low' | 'medium' | 'high'
 
@@ -59,7 +60,7 @@ function dataImage(value: string) {
 }
 
 function requireText(value: string): string {
-  if (!value.trim()) throw new Error('模型没有返回可显示的正文')
+  if (!value.trim()) throw new Error(t('The model returned no displayable text', '模型没有返回可显示的正文'))
   return value.trim()
 }
 
@@ -156,7 +157,7 @@ function responsesFormat(format: Record<string, unknown>) {
       ...(typeof schema.strict === 'boolean' ? { strict: schema.strict } : {}),
       ...(typeof schema.description === 'string' ? { description: schema.description } : {}) }
   }
-  throw new Error('Responses JSON 格式配置无效，未发送请求')
+  throw new Error(t('Invalid Responses JSON format configuration; no request was sent', 'Responses JSON 格式配置无效，未发送请求'))
 }
 
 const anthropic: AdapterDefinition = {
@@ -170,7 +171,7 @@ const anthropic: AdapterDefinition = {
   headers: apiKey => ({ ...(apiKey ? { 'x-api-key': apiKey } : {}), 'anthropic-version': '2023-06-01' }),
   serialize: (model, messages, options) => {
     if (!Number.isSafeInteger(options.maxTokens) || Number(options.maxTokens) <= 0) {
-      throw new Error('Anthropic Messages 协议要求明确的 max_tokens；当前未取得该模型可靠的输出容量，无法使用服务端默认上限。请改用支持省略上限的协议配置。')
+      throw new Error(t('The Anthropic Messages protocol requires an explicit max_tokens. No reliable output capacity is known for this model, so the server default cannot be used. Use a protocol profile that allows omitting the limit.', 'Anthropic Messages 协议要求明确的 max_tokens；当前未取得该模型可靠的输出容量，无法使用服务端默认上限。请改用支持省略上限的协议配置。'))
     }
     const split = splitSystem(messages)
     return {
@@ -183,7 +184,7 @@ const anthropic: AdapterDefinition = {
           const image = dataImage(part.image_url.url)
           return image
             ? { type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } }
-            : { type: 'text', text: '[不支持的图片格式]' }
+            : { type: 'text', text: '[Unsupported image format]' }
         }),
       })),
     }
@@ -222,7 +223,7 @@ const google: AdapterDefinition = {
         parts: typeof message.content === 'string' ? [{ text: message.content }] : message.content.map(part => {
           if (part.type === 'text') return { text: part.text }
           const image = dataImage(part.image_url.url)
-          return image ? { inlineData: { mimeType: image.mediaType, data: image.data } } : { text: '[不支持的图片格式]' }
+          return image ? { inlineData: { mimeType: image.mediaType, data: image.data } } : { text: '[Unsupported image format]' }
         }),
       })),
       generationConfig: { temperature: options.temperature, ...(options.maxTokens ? { maxOutputTokens: options.maxTokens } : {}) },
@@ -256,9 +257,9 @@ export function parseCommandCodeText(value: unknown): string {
     try {
       const event = object(JSON.parse(line))
       if (event?.type === 'text-delta' && text(event.text)) pieces.push(text(event.text))
-      if (event?.type === 'error') failure = text(object(event.error)?.message) || text(event.message) || 'Command Code 返回错误'
+      if (event?.type === 'error') failure = text(object(event.error)?.message) || text(event.message) || t('Command Code returned an error', 'Command Code 返回错误')
       const reason = text(event?.rawFinishReason) || text(event?.finishReason)
-      if ((event?.type === 'finish' || event?.type === 'finish-step') && reason === 'error') failure = 'Command Code 生成失败'
+      if ((event?.type === 'finish' || event?.type === 'finish-step') && reason === 'error') failure = t('Command Code generation failed', 'Command Code 生成失败')
     } catch { /* Ignore keepalive and unknown non-JSON lines. */ }
   }
   if (failure) throw new Error(failure)
@@ -320,7 +321,7 @@ function kiroPayload(model: string, messages: ChatMessage[], options: ChatOption
   const split = splitSystem(messages)
   const turns = split.messages.map(message => ({ role: message.role, content: contentText(message.content), raw: message.content }))
   const currentIndex = turns.map(turn => turn.role).lastIndexOf('user')
-  if (currentIndex < 0) throw new Error('Kiro 请求必须包含用户消息')
+  if (currentIndex < 0) throw new Error(t('Kiro requests must contain a user message', 'Kiro 请求必须包含用户消息'))
   const wireMessage = (turn: typeof turns[number]) => {
     const images = typeof turn.raw === 'string' ? [] : turn.raw.flatMap(part => {
       if (part.type !== 'image_url') return []
@@ -372,7 +373,7 @@ function eventHeaders(bytes: Uint8Array) {
     const nameLength = view.getUint8(offset++)
     const name = new TextDecoder().decode(bytes.subarray(offset, offset + nameLength)); offset += nameLength
     const type = view.getUint8(offset++)
-    if (type !== 7) throw new Error('Kiro event-stream 包含不受支持的头类型')
+    if (type !== 7) throw new Error(t('Kiro event-stream contains an unsupported header type', 'Kiro event-stream 包含不受支持的头类型'))
     const valueLength = view.getUint16(offset, false); offset += 2
     result[name] = new TextDecoder().decode(bytes.subarray(offset, offset + valueLength)); offset += valueLength
   }
@@ -380,25 +381,25 @@ function eventHeaders(bytes: Uint8Array) {
 }
 
 export function parseKiroText(value: unknown): string {
-  if (!(value instanceof Uint8Array)) throw new Error('Kiro 响应不是 event-stream 二进制数据')
+  if (!(value instanceof Uint8Array)) throw new Error(t('Kiro response is not event-stream binary data', 'Kiro 响应不是 event-stream 二进制数据'))
   const pieces: string[] = []
   let offset = 0
   while (offset < value.length) {
-    if (value.length - offset < 16) throw new Error('Kiro event-stream 帧不完整')
+    if (value.length - offset < 16) throw new Error(t('Kiro event-stream frame is incomplete', 'Kiro event-stream 帧不完整'))
     const view = new DataView(value.buffer, value.byteOffset + offset, value.length - offset)
     const total = view.getUint32(0, false)
     const headersLength = view.getUint32(4, false)
-    if (total < 16 || offset + total > value.length || headersLength > total - 16) throw new Error('Kiro event-stream 帧长度无效')
+    if (total < 16 || offset + total > value.length || headersLength > total - 16) throw new Error(t('Kiro event-stream frame length is invalid', 'Kiro event-stream 帧长度无效'))
     const frame = value.subarray(offset, offset + total)
-    if (crc32(frame.subarray(0, 8)) !== view.getUint32(8, false)) throw new Error('Kiro event-stream prelude CRC 校验失败')
-    if (crc32(frame.subarray(0, total - 4)) !== view.getUint32(total - 4, false)) throw new Error('Kiro event-stream message CRC 校验失败')
+    if (crc32(frame.subarray(0, 8)) !== view.getUint32(8, false)) throw new Error(t('Kiro event-stream prelude CRC check failed', 'Kiro event-stream prelude CRC 校验失败'))
+    if (crc32(frame.subarray(0, total - 4)) !== view.getUint32(total - 4, false)) throw new Error(t('Kiro event-stream message CRC check failed', 'Kiro event-stream message CRC 校验失败'))
     const headers = eventHeaders(frame.subarray(12, 12 + headersLength))
     const payloadText = new TextDecoder().decode(frame.subarray(12 + headersLength, total - 4))
-    if (headers[':message-type'] === 'exception' || headers[':message-type'] === 'error') throw new Error('Kiro 上游返回协议错误')
+    if (headers[':message-type'] === 'exception' || headers[':message-type'] === 'error') throw new Error(t('Kiro upstream returned a protocol error', 'Kiro 上游返回协议错误'))
     if (headers[':event-type'] === 'assistantResponseEvent') {
-      try { pieces.push(text(object(JSON.parse(payloadText))?.content)) } catch { throw new Error('Kiro 正文事件不是有效 JSON') }
+      try { pieces.push(text(object(JSON.parse(payloadText))?.content)) } catch { throw new Error(t('Kiro text event is not valid JSON', 'Kiro 正文事件不是有效 JSON')) }
     }
-    if (headers[':event-type'] === 'invalidStateEvent' || headers[':event-type'] === 'error') throw new Error('Kiro 会话状态无效')
+    if (headers[':event-type'] === 'invalidStateEvent' || headers[':event-type'] === 'error') throw new Error(t('Kiro session state is invalid', 'Kiro 会话状态无效'))
     offset += total
   }
   return requireText(pieces.join(''))

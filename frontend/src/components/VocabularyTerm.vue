@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Star } from 'lucide-vue-next'
+import { useUiLanguage } from '../services/uiLanguage'
+const { t } = useUiLanguage()
 const props = defineProps<{ term: string; frequent?: boolean }>()
 const root = ref<HTMLElement>()
 const text = ref<HTMLElement>()
@@ -26,7 +28,7 @@ onMounted(() => {
 watch(() => [props.term, props.frequent], () => nextTick(schedule))
 onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame); window.removeEventListener('resize', schedule) })
 </script>
-<template><span ref="root" class="vocabulary-term-fit"><span ref="text" class="vocabulary-term-text"><Star v-if="frequent" :size="18" aria-label="高频词" />{{ term }}</span></span></template>
+<template><span ref="root" class="vocabulary-term-fit"><span ref="text" class="vocabulary-term-text"><Star v-if="frequent" :size="18" :aria-label="t('Frequent word', '高频词')" />{{ term }}</span></span></template>
 <style scoped>
 .vocabulary-term-fit { display:block; max-width:100%; min-width:0; overflow-x:auto; }
 .vocabulary-term-text { display:inline-block; white-space:nowrap; line-height:1.25; vertical-align:top; }

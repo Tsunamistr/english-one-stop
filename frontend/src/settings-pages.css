@@ -2139,3 +2139,385 @@ html:root body #app .trash-empty p {
   html:root body #app .remote-banks-panel .catalog-toolbar { align-items: flex-start; flex-direction: column; }
   html:root body #app .package-row { padding: 10px; }
 }
+
+
+/* ---- Backup & restore ---------------------------------------------------- */
+html:root body #app .backup-page {
+  width: min(100%, 1100px);
+  max-width: 1100px;
+  margin-inline: auto;
+}
+html:root body #app .backup-page .settings-subpage-head { margin-bottom: 20px; }
+html:root body #app .backup-page .button {
+  min-height: 38px;
+  padding: 8px 13px;
+  gap: 7px;
+  border-radius: 9px;
+  font-family: var(--font-ui);
+  font-size: .82rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+html:root body #app .backup-page .button.compact {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: .78rem;
+}
+html:root body #app .backup-page .button:hover:not(:disabled) { transform: none; box-shadow: none; }
+html:root body #app .backup-page .warning,
+html:root body #app .backup-page .settings-success {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-family: var(--font-ui);
+  font-size: .82rem;
+  line-height: 1.5;
+}
+html:root body #app .backup-page .settings-success {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--line));
+  background: var(--primary-faint);
+  color: var(--primary);
+}
+html:root body #app .backup-page .card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+html:root body #app .backup-page .count-pill {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+html:root body #app .backup-restore-result {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 18px 20px;
+  border-color: color-mix(in srgb, var(--success) 32%, var(--line)) !important;
+  background: color-mix(in srgb, var(--success) 6%, var(--surface)) !important;
+}
+html:root body #app .backup-restore-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+html:root body #app .backup-restore-icon {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--success);
+}
+html:root body #app .backup-restore-heading > div { flex: 1 1 320px; min-width: 0; }
+html:root body #app .backup-restore-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: .98rem;
+  font-weight: 650;
+  letter-spacing: -.015em;
+}
+html:root body #app .backup-restore-heading p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .8rem;
+  line-height: 1.55;
+}
+html:root body #app .backup-restore-heading .button { flex: none; }
+html:root body #app .backup-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+html:root body #app .backup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+}
+html:root body #app .backup-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+html:root body #app .backup-card-icon {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+html:root body #app .backup-card-head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: .98rem;
+  font-weight: 650;
+  letter-spacing: -.015em;
+  line-height: 1.35;
+}
+html:root body #app .backup-card-head p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .8rem;
+  line-height: 1.55;
+}
+html:root body #app .backup-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+html:root body #app .backup-stats > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg-soft);
+}
+html:root body #app .backup-stats small {
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .7rem;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+html:root body #app .backup-stats strong {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: .88rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+html:root body #app .backup-export-row {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+}
+html:root body #app .backup-export-copy {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-soft);
+}
+html:root body #app .backup-export-copy strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: .82rem;
+  font-weight: 600;
+}
+html:root body #app .backup-export-copy strong svg { color: var(--primary); }
+html:root body #app .backup-export-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .77rem;
+  line-height: 1.55;
+}
+html:root body #app .backup-export-copy .button {
+  justify-self: start;
+  margin-top: 6px;
+  min-height: 36px;
+  padding: 7px 11px;
+  font-size: .8rem;
+}
+html:root body #app .backup-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--primary-faint);
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: .77rem;
+  line-height: 1.55;
+}
+html:root body #app .backup-note svg { flex: none; margin-top: 2px; color: var(--primary); }
+html:root body #app .backup-restore-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+  justify-items: start;
+}
+html:root body #app .backup-restore-actions > span {
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .76rem;
+  line-height: 1.5;
+}
+html:root body #app .backup-feedback {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: .78rem;
+  line-height: 1.55;
+}
+html:root body #app .backup-feedback strong { display: block; margin-bottom: 4px; color: var(--ink); font-weight: 600; }
+html:root body #app .backup-feedback ul { margin: 0; padding-left: 17px; display: grid; gap: 3px; }
+html:root body #app .backup-snapshots { margin-top: 20px; }
+html:root body #app .backup-list-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding: 0 3px;
+}
+html:root body #app .backup-list-head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 650;
+  letter-spacing: -.015em;
+}
+html:root body #app .backup-list-head p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .78rem;
+  line-height: 1.5;
+}
+html:root body #app .snapshot-list { overflow: hidden; }
+html:root body #app .snapshot-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--line);
+}
+html:root body #app .snapshot-row:last-child { border-bottom: 0; }
+html:root body #app .snapshot-kind {
+  justify-self: start;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .69rem;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+html:root body #app .snapshot-kind.kind-auto { background: var(--primary-faint); color: var(--primary); }
+html:root body #app .snapshot-kind.kind-pre-restore,
+html:root body #app .snapshot-kind.kind-pre-import { background: var(--apricot); color: var(--ink-soft); }
+html:root body #app .snapshot-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+html:root body #app .snapshot-copy > strong {
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+html:root body #app .snapshot-copy > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .73rem;
+  line-height: 1.45;
+}
+html:root body #app .snapshot-copy > span > span { display: inline-flex; align-items: center; gap: 4px; }
+html:root body #app .snapshot-copy .snapshot-sensitive { color: var(--primary); }
+html:root body #app .snapshot-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+html:root body #app .snapshot-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 18px;
+  border-style: dashed;
+  background: var(--bg-soft);
+}
+html:root body #app .snapshot-empty-icon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+}
+html:root body #app .snapshot-empty strong {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: .86rem;
+  font-weight: 600;
+}
+html:root body #app .snapshot-empty p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .76rem;
+  line-height: 1.5;
+}
+@media (max-width: 900px) {
+  html:root body #app .backup-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  html:root body #app .backup-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html:root body #app .snapshot-row { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  html:root body #app .snapshot-actions { justify-content: flex-start; }
+  html:root body #app .backup-export-copy .button,
+  html:root body #app .backup-restore-actions .button { width: 100%; justify-content: center; }
+}
+
+html:root body #app .backup-restore-points {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .79rem;
+  line-height: 1.55;
+}

@@ -4,15 +4,17 @@ import json
 import threading
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .api_errors import ApiError, LANGUAGE_HEADER, reset_request_language, set_request_language
 from .config import APP_VARIANT, DATA_DIR, FRONTEND_DIST
 from .database import connect, initialize_database
 from .routers import (
     ai,
+    backup,
     dashboard,
     imports,
     paper_exams,
@@ -30,6 +32,8 @@ from .routers import (
     wrong,
 )
 from .services.ai_client import ensure_ai_model_catalog
+from .services.data_backup import ensure_automatic_snapshot
+from .services.paper_extract import recover_extraction_jobs
 from .services.subjective import recover_stale_grading
 from .services.bundled_banks import install_bundled_question_banks
 from .services.listening import repair_published_listening_assets
@@ -55,6 +59,12 @@ async def lifespan(_: FastAPI):
         recover_stale_grading(connection)
         purge_expired(connection)
         repair_published_listening_assets(connection)
+    recover_extraction_jobs()
+    threading.Thread(
+        target=ensure_automatic_snapshot,
+        name="automatic-backup-snapshot",
+        daemon=True,
+    ).start()
     threading.Thread(
         target=translate_queued_vocabulary,
         name="vocabulary-translation-recovery",
@@ -77,7 +87,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def api_language_context(request: Request, call_next):
+    token = set_request_language(request.headers.get(LANGUAGE_HEADER))
+    try:
+        return await call_next(request)
+    finally:
+        reset_request_language(token)
+
+
+@app.exception_handler(ApiError)
+async def api_error_handler(_: Request, error: ApiError) -> JSONResponse:
+    return JSONResponse(status_code=error.status_code, content={"detail": error.detail()})
+
 app.include_router(dashboard.router, prefix="/api")
+app.include_router(backup.router, prefix="/api")
 app.include_router(papers.router, prefix="/api")
 app.include_router(practice.router, prefix="/api")
 app.include_router(paper_exams.router, prefix="/api")

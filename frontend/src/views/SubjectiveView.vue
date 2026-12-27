@@ -5,7 +5,11 @@ import { del, get, post, put } from '../api'
 import { confirmDialog } from '../platform/dialogs'
 import OptionSheet from '../components/OptionSheet.vue'
 import { formatScore } from '../services/practiceFormat'
+import { apiErrorText } from '../services/apiErrorText'
 import { displayKindLabel, displayPaperTitle, displaySubject, displaySubjectiveTitle } from '../services/displayLabels'
+import { useUiLanguage } from '../services/uiLanguage'
+
+const { t } = useUiLanguage()
 
 type QuestionItem = Record<string, any>
 
@@ -57,7 +61,7 @@ async function load() {
     questions.value = list
     papers.value = paperPayload.papers || []
   } catch (cause) {
-    error.value = String(cause)
+    error.value = apiErrorText(cause)
   } finally {
     loading.value = false
   }
@@ -139,7 +143,7 @@ async function editQuestion(item: QuestionItem) {
     }
     formOpen.value = true
   } catch (cause) {
-    error.value = String(cause)
+    error.value = apiErrorText(cause)
   }
 }
 
@@ -159,11 +163,11 @@ function chooseImage(event: Event) {
   input.value = ''
   if (!file) return
   if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) {
-    formError.value = '仅支持 PNG、JPG、WebP、GIF 图片'
+    formError.value = t('Only PNG, JPG, WebP and GIF images are supported', '仅支持 PNG、JPG、WebP、GIF 图片')
     return
   }
   if (file.size > 5 * 1024 * 1024) {
-    formError.value = '单张图片不能超过 5 MB，请压缩后再试'
+    formError.value = t('Each image must be 5 MB or smaller. Compress it and try again.', '单张图片不能超过 5 MB，请压缩后再试')
     return
   }
   const reader = new FileReader()
@@ -190,7 +194,7 @@ async function saveForm() {
   if (formBusy.value) return
   formError.value = ''
   if (!form.value.title.trim()) {
-    formError.value = '请填写题目标题'
+    formError.value = t('Enter a question title', '请填写题目标题')
     return
   }
   const payload: Record<string, any> = {
@@ -218,7 +222,7 @@ async function saveForm() {
     else await post('/subjective/questions', payload)
     formOpen.value = false
     await load()
-    flash(editingId.value ? '题目已更新' : '题目已新增')
+    flash(editingId.value ? t('Question updated', '题目已更新') : t('Question added', '题目已新增'))
   } catch (cause) {
     formError.value = String(cause)
   } finally {
@@ -228,18 +232,19 @@ async function saveForm() {
 
 async function removeQuestion(item: QuestionItem) {
   const confirmed = await confirmDialog({
-    title: `删除“${item.title}”？`,
-    message: ['该题已有的作答与 AI 评分记录会一并删除，且不能恢复。'],
-    confirmLabel: '删除题目',
+    title: t(`Delete “${item.title}”?`, `删除“${item.title}”？`),
+    message: [t('Existing answers and AI grading records for this question are deleted too and cannot be restored.', '该题已有的作答与 AI 评分记录会一并删除，且不能恢复。')],
+    confirmLabel: t('Delete question', '删除题目'),
+    cancelLabel: t('Cancel', '取消'),
     danger: true,
   })
   if (!confirmed) return
   try {
     await del(`/subjective/questions/${item.id}`)
     await load()
-    flash('题目已删除')
+    flash(t('Question deleted', '题目已删除'))
   } catch (cause) {
-    error.value = String(cause)
+    error.value = apiErrorText(cause)
   }
 }
 
@@ -334,108 +339,108 @@ onMounted(load)
         <header class="app-dialog-head subjective-dialog-head">
           <span class="app-dialog-icon"><PenLine :size="22" /></span>
           <div><h2 id="subjective-form-title">{{ editingId ? 'Edit question' : 'New question' }}</h2></div>
-          <button class="subjective-dialog-close" type="button" aria-label="关闭" @click="closeForm"><X :size="19" /></button>
+          <button class="subjective-dialog-close" type="button" :aria-label="t('Close', '关闭')" @click="closeForm"><X :size="19" /></button>
         </header>
         <div class="app-dialog-body subjective-form">
           <div class="subjective-form-row">
             <div class="subjective-field">
-              <span>题型</span>
-              <div class="subjective-kind-switch" role="group" aria-label="题型">
-                <button type="button" class="button compact" :class="form.kind === 'writing' ? '' : 'secondary'" @click="setKind('writing')">作文</button>
-                <button type="button" class="button compact" :class="form.kind === 'translation' ? '' : 'secondary'" @click="setKind('translation')">翻译</button>
+              <span>{{ t('Question type', '题型') }}</span>
+              <div class="subjective-kind-switch" role="group" :aria-label="t('Question type', '题型')">
+                <button type="button" class="button compact" :class="form.kind === 'writing' ? '' : 'secondary'" @click="setKind('writing')">{{ t('Writing', '作文') }}</button>
+                <button type="button" class="button compact" :class="form.kind === 'translation' ? '' : 'secondary'" @click="setKind('translation')">{{ t('Translation', '翻译') }}</button>
               </div>
             </div>
             <div class="subjective-field">
-              <span>导入编号（选填，用于补全包或重复导入时匹配）</span>
-              <input v-model.trim="form.external_id" maxlength="80" placeholder="例如 2025-en1-writing-b">
+              <span>{{ t('Import key (optional; used to match supplement packages or repeated imports)', '导入编号（选填，用于补全包或重复导入时匹配）') }}</span>
+              <input v-model.trim="form.external_id" maxlength="80" :placeholder="t('e.g. 2025-en1-writing-b', '例如 2025-en1-writing-b')">
             </div>
           </div>
 
           <div class="subjective-form-row">
             <div class="subjective-field">
-              <span>绑定试卷（绑定后会在该套卷子里一起作答）</span>
-              <OptionSheet v-model="form.paper_id" :items="paperOptions" title="选择绑定的试卷" @update:model-value="applyPaperDefaults" />
+              <span>{{ t('Bind to a paper (it will be answered together with that paper)', '绑定试卷（绑定后会在该套卷子里一起作答）') }}</span>
+              <OptionSheet v-model="form.paper_id" :items="paperOptions" :title="t('Choose the paper to bind', '选择绑定的试卷')" @update:model-value="applyPaperDefaults" />
             </div>
             <div class="subjective-form-row two">
               <label class="subjective-field">
-                <span>顺序（数字小的先出现）</span>
+                <span>{{ t('Sequence (smaller numbers appear first)', '顺序（数字小的先出现）') }}</span>
                 <input v-model.number="form.sequence" type="number" min="0" max="1000">
               </label>
               <label class="subjective-field">
-                <span>年份（选填）</span>
-                <input v-model.number="form.year" type="number" min="1990" max="2100" placeholder="例如 2025">
+                <span>{{ t('Year (optional)', '年份（选填）') }}</span>
+                <input v-model.number="form.year" type="number" min="1990" max="2100" :placeholder="t('e.g. 2025', '例如 2025')">
               </label>
             </div>
           </div>
 
           <label class="subjective-field">
-            <span>标题 *</span>
-            <input v-model="form.title" maxlength="200" placeholder="例如 2025 英语一 大作文">
+            <span>{{ t('Title *', '标题 *') }}</span>
+            <input v-model="form.title" maxlength="200" :placeholder="t('e.g. 2025 English I Essay', '例如 2025 英语一 大作文')">
           </label>
 
           <label class="subjective-field">
-            <span>题目材料 / 题干 *</span>
-            <textarea v-model="form.prompt" rows="5" maxlength="12000" placeholder="作文题目要求、材料或翻译原文……"></textarea>
+            <span>{{ t('Prompt / source text *', '题目材料 / 题干 *') }}</span>
+            <textarea v-model="form.prompt" rows="5" maxlength="12000" :placeholder="t('Writing directions, source material or the passage to translate…', '作文题目要求、材料或翻译原文……')"></textarea>
           </label>
 
           <div class="subjective-form-row">
             <label class="subjective-field">
-              <span>作答要求（词数、格式等）</span>
-              <textarea v-model="form.requirements" rows="2" maxlength="4000" placeholder="例如 160–200 words；将画线部分译成汉语"></textarea>
+              <span>{{ t('Answer requirements (word count, format, etc.)', '作答要求（词数、格式等）') }}</span>
+              <textarea v-model="form.requirements" rows="2" maxlength="4000" :placeholder="t('e.g. 160–200 words; translate the underlined part into Chinese', '例如 160–200 words；将画线部分译成汉语')"></textarea>
             </label>
             <div class="subjective-form-row two">
               <label class="subjective-field">
-                <span>满分 *</span>
+                <span>{{ t('Full score *', '满分 *') }}</span>
                 <input v-model.number="form.max_score" type="number" min="1" max="100" step="0.5">
               </label>
               <label class="subjective-field">
-                <span>科目（选填）</span>
-                <input v-model="form.subject" maxlength="60" placeholder="英语一">
+                <span>{{ t('Subject (optional)', '科目（选填）') }}</span>
+                <input v-model="form.subject" maxlength="60" :placeholder="t('English I', '英语一')">
               </label>
               <label class="subjective-field">
-                <span>最少词数</span>
+                <span>{{ t('Minimum words', '最少词数') }}</span>
                 <input v-model.number="form.min_words" type="number" min="0">
               </label>
               <label class="subjective-field">
-                <span>最多词数</span>
+                <span>{{ t('Maximum words', '最多词数') }}</span>
                 <input v-model.number="form.max_words" type="number" min="0">
               </label>
             </div>
           </div>
 
           <div class="subjective-field">
-            <span>题目配图（选填；大作文的漫画 / 图表可以放在这里）</span>
+            <span>{{ t('Question image (optional; put essay cartoons or charts here)', '题目配图（选填；大作文的漫画 / 图表可以放在这里）') }}</span>
             <div class="subjective-image-box">
-              <img v-if="imagePreview" :src="imagePreview" alt="题目配图预览" class="subjective-image-preview">
+              <img v-if="imagePreview" :src="imagePreview" :alt="t('Question image preview', '题目配图预览')" class="subjective-image-preview">
               <div class="subjective-image-actions">
                 <input ref="imageInput" class="subjective-hidden-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" @change="chooseImage">
-                <button class="button secondary compact" type="button" @click="imageInput?.click()"><ImagePlus :size="16" />{{ imagePreview ? '更换图片' : '选择图片' }}</button>
-                <button v-if="imagePreview" class="button ghost danger compact" type="button" @click="removeImage"><Trash2 :size="15" />移除图片</button>
-                <span class="muted">PNG / JPG / WebP / GIF，不超过 5 MB</span>
+                <button class="button secondary compact" type="button" @click="imageInput?.click()"><ImagePlus :size="16" />{{ imagePreview ? t('Replace image', '更换图片') : t('Choose image', '选择图片') }}</button>
+                <button v-if="imagePreview" class="button ghost danger compact" type="button" @click="removeImage"><Trash2 :size="15" />{{ t('Remove image', '移除图片') }}</button>
+                <span class="muted">{{ t('PNG / JPG / WebP / GIF, up to 5 MB', 'PNG / JPG / WebP / GIF，不超过 5 MB') }}</span>
               </div>
             </div>
           </div>
 
           <label class="subjective-field">
-            <span>图片说明（选填，会写进 AI 判题 prompt，也帮助文字模型理解题目）</span>
-            <input v-model="form.image_note" maxlength="2000" placeholder="例如：图画中一位年轻人站在岔路口……">
+            <span>{{ t('Image note (optional; sent to the grading model and helps text models understand the question)', '图片说明（选填，会写进 AI 判题 prompt，也帮助文字模型理解题目）') }}</span>
+            <input v-model="form.image_note" maxlength="2000" :placeholder="t('e.g. A young person stands at a crossroads in the drawing…', '例如：图画中一位年轻人站在岔路口……')">
           </label>
 
           <label class="subjective-field">
-            <span>参考答案 / 参考范文（会写进 AI 判题 prompt，作答时不会显示）</span>
-            <textarea v-model="form.reference_answer" rows="4" maxlength="20000" placeholder="参考译文或参考范文……"></textarea>
+            <span>{{ t('Reference answer / sample essay (sent to the grading model, hidden while answering)', '参考答案 / 参考范文（会写进 AI 判题 prompt，作答时不会显示）') }}</span>
+            <textarea v-model="form.reference_answer" rows="4" maxlength="20000" :placeholder="t('Reference translation or sample essay…', '参考译文或参考范文……')"></textarea>
           </label>
 
           <label class="subjective-field">
-            <span>评分标准（会写进 AI 判题 prompt）</span>
-            <textarea v-model="form.rubric" rows="4" maxlength="20000" placeholder="例如：满分 20 分，按内容、结构、语言、格式分档给分……"></textarea>
+            <span>{{ t('Rubric (sent to the grading model)', '评分标准（会写进 AI 判题 prompt）') }}</span>
+            <textarea v-model="form.rubric" rows="4" maxlength="20000" :placeholder="t('e.g. 20 points total, banded by content, structure, language and format…', '例如：满分 20 分，按内容、结构、语言、格式分档给分……')"></textarea>
           </label>
 
           <p v-if="formError" class="error" role="alert">{{ formError }}</p>
         </div>
         <footer class="app-dialog-actions">
-          <button class="button secondary" type="button" :disabled="formBusy" @click="closeForm">取消</button>
-          <button class="button" type="button" :disabled="formBusy" @click="saveForm">{{ formBusy ? '正在保存…' : '保存题目' }}</button>
+          <button class="button secondary" type="button" :disabled="formBusy" @click="closeForm">{{ t('Cancel', '取消') }}</button>
+          <button class="button" type="button" :disabled="formBusy" @click="saveForm">{{ formBusy ? t('Saving…', '正在保存…') : t('Save question', '保存题目') }}</button>
         </footer>
       </div>
     </section>

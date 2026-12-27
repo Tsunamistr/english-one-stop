@@ -1,11 +1,10 @@
 import { reactive } from 'vue'
+import { t } from './uiLanguage'
 
 export type SpeechAccent = 'us' | 'gb'
 export type SpeechPhase = 'idle' | 'loading' | 'playing' | 'error'
 
 const CHANNEL_NAME = 'english-practice-speech'
-const AUTOPLAY_BLOCKED = '浏览器拦截了播放，请再点一次'
-const FALLBACK_ERROR = '离线发音失败，请稍后重试'
 
 /** Shared playback state so only one word is ever reading aloud at a time. */
 export const speech = reactive({
@@ -103,7 +102,7 @@ export function loadSpeechStatus(): Promise<void> {
       voiceStatus.loaded = true
     } catch {
       voiceStatus.available = false
-      voiceStatus.error = '发音不可用'
+      voiceStatus.error = t('Pronunciation is unavailable', '发音不可用')
     } finally {
       voiceStatus.loading = false
       statusRequest = null
@@ -136,7 +135,7 @@ export async function speak(text: string, accent: SpeechAccent, ownerId: string)
     } catch {
       if (token === serial && speech.ownerId === ownerId) {
         speech.state = 'error'
-        speech.error = AUTOPLAY_BLOCKED
+        speech.error = t('The browser blocked playback. Click again to play.', '浏览器拦截了播放，请再点一次')
       }
     }
     return
@@ -162,7 +161,7 @@ export async function speak(text: string, accent: SpeechAccent, ownerId: string)
       signal: controller.signal,
     })
     if (!response.ok) {
-      let message = FALLBACK_ERROR
+      let message = t('Offline pronunciation failed. Please try again.', '离线发音失败，请稍后重试')
       try {
         const data = await response.json() as { detail?: unknown }
         if (typeof data.detail === 'string' && data.detail.trim()) message = data.detail
@@ -184,7 +183,7 @@ export async function speak(text: string, accent: SpeechAccent, ownerId: string)
     audio.onerror = () => {
       if (speech.ownerId !== ownerId) return
       speech.state = 'error'
-      speech.error = '离线发音播放失败'
+      speech.error = t('Offline audio playback failed', '离线发音播放失败')
     }
     try {
       await audio.play()
@@ -192,7 +191,7 @@ export async function speak(text: string, accent: SpeechAccent, ownerId: string)
     } catch {
       if (token === serial && speech.ownerId === ownerId) {
         speech.state = 'error'
-        speech.error = AUTOPLAY_BLOCKED
+        speech.error = t('The browser blocked playback. Click again to play.', '浏览器拦截了播放，请再点一次')
       }
     }
   } catch (error) {
@@ -200,7 +199,7 @@ export async function speak(text: string, accent: SpeechAccent, ownerId: string)
     if (error instanceof DOMException && error.name === 'AbortError') return
     if (speech.ownerId !== ownerId) return
     speech.state = 'error'
-    speech.error = error instanceof SpeechRequestError ? error.message : FALLBACK_ERROR
+    speech.error = error instanceof SpeechRequestError ? error.message : t('Offline pronunciation failed. Please try again.', '离线发音失败，请稍后重试')
   } finally {
     if (token === serial) controller = null
   }

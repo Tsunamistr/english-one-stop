@@ -3,6 +3,9 @@ import { Award, CheckCircle2, ChevronRight, X } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { formatScore, summarizePaper } from '../services/practiceFormat'
 import { displayKindLabel, displaySubjectiveTitle } from '../services/displayLabels'
+import { useUiLanguage } from '../services/uiLanguage'
+
+const { t } = useUiLanguage()
 
 const props = withDefaults(defineProps<{
   session: any
@@ -101,7 +104,7 @@ const hasPendingUnits = computed(() =>
             Next section<ChevronRight :size="16" />
           </button>
           <button v-else class="button" type="button" @click="emit('close')">
-            完成
+            {{ t('Done', '完成') }}
           </button>
         </div>
       </template>

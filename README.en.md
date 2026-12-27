@@ -375,7 +375,7 @@ backend/data/
 - Basic practice, grading, and local review require no network connection.
 - The project does not currently include analytics, telemetry, or Sentry-style reporting.
 - When AI is enabled, submitted text leaves the computer; provider retention, billing, and privacy policies apply.
-- Close the app before backing up, then copy the entire `backend/data` directory.
+- Close the app before backing up, then copy the entire `backend/data` directory. You can also open Settings → Backup & restore in the app: download a full backup (including the DPAPI-protected API-key file), download a backup without keys, or restore from a backup file. The app creates at most one automatic local snapshot per day and keeps manual, pre-restore and pre-import snapshots; restoring first saves a safety snapshot of current data and resets LAN pairing.
 - Never commit the database, uploaded question banks, API keys, or personal records to GitHub; these paths are ignored by `.gitignore`.
 
 ## Tech stack and architecture

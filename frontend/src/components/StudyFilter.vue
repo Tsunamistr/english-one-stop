@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { Check, ChevronDown } from 'lucide-vue-next'
+import { useUiLanguage } from '../services/uiLanguage'
+const { t } = useUiLanguage()
 
 defineProps<{ value: string }>()
 const emit = defineEmits<{ change: [value: string] }>()
 const open = ref(false), trigger = ref<HTMLButtonElement>(), panel = ref<HTMLElement>()
-const options = [
-  ['new', '新词（尚未学习）'], ['all', '全部单词'], ['review', '每日一背'],
-  ['frequent', '高频词'], ['learning', '学习中'], ['mastered', '已掌握'], ['pending', '等待翻译'],
-] as const
+const options = computed(() => [
+  ['new', t('New words (not studied)', '新词（尚未学习）')], ['all', t('All words', '全部单词')], ['review', t('Daily Study', '每日一背')],
+  ['frequent', t('Frequent words', '高频词')], ['learning', t('Learning', '学习中')], ['mastered', t('Mastered', '已掌握')], ['pending', t('Waiting for translation', '等待翻译')],
+] as const)
 async function toggle() {
   open.value = !open.value
   if (open.value) { await nextTick(); panel.value?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus() }
@@ -28,11 +30,11 @@ function keys(event: KeyboardEvent) {
 <template>
   <div class="study-filter" @keydown="keys" @focusout="event => { if (event.relatedTarget && !(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node)) open = false }">
     <button ref="trigger" class="button ghost study-filter-trigger" type="button" :aria-expanded="open" @click="toggle">
-      <span>筛选：<strong>{{ options.find(option => option[0] === value)?.[1] || value }}</strong></span><ChevronDown :size="16" />
+      <span>{{ t('Filter: ', '筛选：') }}<strong>{{ options.find(option => option[0] === value)?.[1] || value }}</strong></span><ChevronDown :size="16" />
     </button>
     <template v-if="open">
-      <button class="filter-dismiss" tabindex="-1" type="button" aria-label="关闭筛选" @click="close"></button>
-      <div ref="panel" class="study-filter-panel" role="group" aria-label="每日一学单词筛选">
+      <button class="filter-dismiss" tabindex="-1" type="button" :aria-label="t('Close filter', '关闭筛选')" @click="close"></button>
+      <div ref="panel" class="study-filter-panel" role="group" :aria-label="t('Daily Study word filter', '每日一学单词筛选')">
         <button v-for="option in options" :key="option[0]" type="button" :aria-pressed="option[0] === value" @click="choose(option[0])">
           <span>{{ option[1] }}</span><Check v-if="option[0] === value" :size="17" />
         </button>

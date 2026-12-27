@@ -15,6 +15,7 @@ const ImportView = () => import('./views/ImportView.vue')
 const AiAssistant = () => import('./components/AiAssistant.vue')
 const SettingsHubView = () => import('./views/SettingsHubView.vue')
 const SettingsView = () => import('./views/SettingsView.vue')
+const BackupView = () => import('./views/BackupView.vue')
 const VocabularySettingsView = () => import('./views/VocabularySettingsView.vue')
 const SyncSettingsView = () => import('./views/SyncSettingsView.vue')
 const UpdatesSettingsView = () => import('./views/UpdatesSettingsView.vue')
@@ -41,6 +42,7 @@ export default createRouter({
     { path: '/imports', component: ImportView },
     { path: '/assistant', component: AiAssistant },
     { path: '/settings', component: SettingsHubView },
+    { path: '/settings/backup', component: BackupView },
     { path: '/settings/model', component: SettingsView },
     { path: '/settings/vocabulary', component: VocabularySettingsView },
     { path: '/settings/sync', component: SyncSettingsView },

@@ -6,7 +6,11 @@ import { get, post } from '../api'
 import OptionSheet from '../components/OptionSheet.vue'
 import SubjectiveReviewChat from '../components/SubjectiveReviewChat.vue'
 import { formatScore } from '../services/practiceFormat'
+import { apiErrorText } from '../services/apiErrorText'
 import { displaySubjectiveTitle } from '../services/displayLabels'
+import { useUiLanguage } from '../services/uiLanguage'
+
+const { t, uiLanguage } = useUiLanguage()
 
 const route = useRoute()
 const router = useRouter()
@@ -26,18 +30,18 @@ let pollTimer: number | null = null
 const modelOptions = computed(() =>
   models.value.map(model => ({
     value: JSON.stringify([model.profile_id, model.model_id]),
-    label: `${model.display_name || model.model_id}${model.is_default ? '（默认）' : ''}${model.profile_name ? ' · ' + model.profile_name : ''}`,
+    label: `${model.display_name || model.model_id}${model.is_default ? t(' (default)', '（默认）') : ''}${model.profile_name ? ' · ' + model.profile_name : ''}`,
   })),
 )
-const kindLabel = computed(() => question.value?.kind === 'translation' ? '翻译' : '作文')
+const kindLabel = computed(() => question.value?.kind === 'translation' ? t('Translation', '翻译') : t('Writing', '作文'))
 const isGrading = computed(() => attempt.value?.status === 'grading')
 const isFailed = computed(() => attempt.value?.status === 'failed')
 const wordHint = computed(() => {
   if (!question.value) return ''
   const { min_words: min, max_words: max } = question.value
-  if (min != null && max != null) return `${min}–${max} 词`
-  if (min != null) return `不少于 ${min} 词`
-  if (max != null) return `不超过 ${max} 词`
+  if (min != null && max != null) return t(`${min}–${max} words`, `${min}–${max} 词`)
+  if (min != null) return t(`At least ${min} words`, `不少于 ${min} 词`)
+  if (max != null) return t(`At most ${max} words`, `不超过 ${max} 词`)
   return ''
 })
 
@@ -55,7 +59,7 @@ function formatTime(value: unknown) {
   const iso = text.includes('T') ? (/Z$|[+-]\d\d:?\d\d$/.test(text) ? text : `${text}Z`) : `${text.replace(' ', 'T')}Z`
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return text
-  return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+  return date.toLocaleString(uiLanguage.value === 'zh' ? 'zh-CN' : 'en-US', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
 function stopPolling() {
@@ -112,16 +116,16 @@ async function loadReview() {
   try {
     const exam: any = await get(`/paper-exams/sessions/${sessionId.value}`)
     const item = (exam?.subjective?.items || []).find((entry: any) => Number(entry.question?.id) === questionId.value)
-    if (!item) throw new Error('没有找到这道主观题，可能它已从试卷中移除')
+    if (!item) throw new Error(t('This subjective question was not found. It may have been removed from the paper.', '没有找到这道主观题，可能它已从试卷中移除'))
     question.value = item.question
-    if (!item.attempt?.id) throw new Error('这道题还没有提交作答，暂时没有可复盘的评分')
+    if (!item.attempt?.id) throw new Error(t('This question has not been submitted yet, so there is no grading report to review.', '这道题还没有提交作答，暂时没有可复盘的评分'))
     const detail: any = await get(`/subjective/attempts/${item.attempt.id}`)
     attempt.value = detail.attempt
     question.value = { ...item.question, ...detail.question }
     chooseDefaultModel()
     if (detail.attempt.status === 'grading') startPolling()
   } catch (cause) {
-    error.value = String(cause)
+    error.value = apiErrorText(cause)
   } finally {
     loading.value = false
   }
@@ -131,7 +135,7 @@ async function regrade() {
   if (!attempt.value || regrading.value || isGrading.value) return
   const selected = parseModelKey(modelKey.value)
   if (!selected) {
-    regradeError.value = '请先选择一个可用的评分模型'
+    regradeError.value = t('Choose an available grading model first', '请先选择一个可用的评分模型')
     return
   }
   regrading.value = true
@@ -144,7 +148,7 @@ async function regrade() {
     attempt.value = result.attempt
     startPolling()
   } catch (cause) {
-    regradeError.value = String(cause)
+    regradeError.value = apiErrorText(cause)
     regrading.value = false
   }
 }
@@ -164,34 +168,34 @@ onBeforeUnmount(stopPolling)
 <template>
   <div class="subjective-review-page">
     <header class="review-top">
-      <button class="button ghost" type="button" @click="goBack"><ArrowLeft :size="18" />返回整卷</button>
+      <button class="button ghost" type="button" @click="goBack"><ArrowLeft :size="18" />{{ t('Back to paper', '返回整卷') }}</button>
       <div class="review-top-title">
         <span v-if="question" class="subjective-kind" :class="question.kind">{{ kindLabel }}</span>
-        <h1>{{ question ? displaySubjectiveTitle(question.title) : 'Writing review' }}</h1>
+        <h1>{{ question ? displaySubjectiveTitle(question.title) : t('Writing review', '主观题复盘') }}</h1>
       </div>
     </header>
 
-    <div v-if="loading" class="card empty">正在读取作答与评分…</div>
+    <div v-if="loading" class="card empty">{{ t('Loading answer and grading report…', '正在读取作答与评分…') }}</div>
     <div v-else-if="error" class="warning" role="alert">{{ error }}</div>
 
     <div v-else-if="question && attempt" class="review-grid">
       <main class="review-main">
         <section class="card review-question">
           <div class="review-section-head">
-            <h2>题目</h2>
+            <h2>{{ t('Question', '题目') }}</h2>
             <span class="muted">{{ question.paper_title || '' }}<template v-if="question.year"> · {{ question.year }}</template></span>
           </div>
-          <img v-if="question.image_url" :src="question.image_url" class="review-question-image" alt="题目配图">
-          <p v-if="question.image_note" class="review-image-note">图片说明：{{ question.image_note }}</p>
-          <p class="review-prompt">{{ question.prompt || '（无题干文本）' }}</p>
-          <div v-if="question.requirements" class="review-requirement"><strong>作答要求</strong><span>{{ question.requirements }}</span></div>
-          <div class="review-meta"><span>满分 {{ formatScore(question.max_score) }}</span><span v-if="wordHint">{{ wordHint }}</span></div>
+          <img v-if="question.image_url" :src="question.image_url" class="review-question-image" :alt="t('Question image', '题目配图')">
+          <p v-if="question.image_note" class="review-image-note">{{ t('Image note: ', '图片说明：') }}{{ question.image_note }}</p>
+          <p class="review-prompt">{{ question.prompt || t('(No prompt text)', '（无题干文本）') }}</p>
+          <div v-if="question.requirements" class="review-requirement"><strong>{{ t('Requirements', '作答要求') }}</strong><span>{{ question.requirements }}</span></div>
+          <div class="review-meta"><span>{{ t('Full score', '满分') }} {{ formatScore(question.max_score) }}</span><span v-if="wordHint">{{ wordHint }}</span></div>
         </section>
 
         <section class="card review-answer">
           <div class="review-section-head">
-            <h2>我的作答</h2>
-            <span class="muted">{{ attempt.word_count }} {{ question.kind === 'writing' ? '词' : '个中文字符' }}</span>
+            <h2>{{ t('My answer', '我的作答') }}</h2>
+            <span class="muted">{{ attempt.word_count }} {{ question.kind === 'writing' ? t('words', '词') : t('Chinese characters', '个中文字符') }}</span>
           </div>
           <p class="review-answer-text">{{ attempt.answer }}</p>
         </section>
@@ -200,8 +204,8 @@ onBeforeUnmount(stopPolling)
           <template v-if="isGrading">
             <div class="review-report-loading" role="status">
               <LoaderCircle :size="26" class="spinning" />
-              <strong>AI 正在评分…</strong>
-              <p>通常需要十几秒。可以留在本页等待，也可以先返回整卷，评分结果会保留。</p>
+              <strong>{{ t('AI is grading…', 'AI 正在评分…') }}</strong>
+              <p>{{ t('This usually takes ten to twenty seconds. You can wait here or return to the paper; the result is kept.', '通常需要十几秒。可以留在本页等待，也可以先返回整卷，评分结果会保留。') }}</p>
             </div>
           </template>
 
@@ -209,8 +213,8 @@ onBeforeUnmount(stopPolling)
             <div class="review-report-failed" role="alert">
               <span class="review-failed-icon"><CircleAlert :size="22" /></span>
               <div>
-                <strong>本次 AI 评分没有完成</strong>
-                <p>{{ attempt.error || '模型服务暂时不可用，请检查模型配置后重试。' }}</p>
+                <strong>{{ t('AI grading did not finish', '本次 AI 评分没有完成') }}</strong>
+                <p>{{ attempt.error || t('The model service is unavailable. Check the model configuration and try again.', '模型服务暂时不可用，请检查模型配置后重试。') }}</p>
               </div>
             </div>
           </template>
@@ -218,8 +222,8 @@ onBeforeUnmount(stopPolling)
           <template v-else>
             <header class="review-report-head">
               <div>
-                <span class="eyebrow">AI 参考评分</span>
-                <h2>评分报告</h2>
+                <span class="eyebrow">{{ t('AI reference score', 'AI 参考评分') }}</span>
+                <h2>{{ t('Grading report', '评分报告') }}</h2>
               </div>
               <div class="review-score">
                 <strong>{{ formatScore(attempt.score) }}</strong>
@@ -227,7 +231,7 @@ onBeforeUnmount(stopPolling)
                 <span v-if="attempt.band" class="review-band">{{ attempt.band }}</span>
               </div>
             </header>
-            <p class="review-disclaimer">AI 评分仅供参考，不代表官方阅卷成绩。分数和评语都建议结合参考答案自行判断。</p>
+            <p class="review-disclaimer">{{ t('AI grading is a reference only, not an official exam score. Judge the score and comments together with the reference answer yourself.', 'AI 评分仅供参考，不代表官方阅卷成绩。分数和评语都建议结合参考答案自行判断。') }}</p>
             <p v-if="attempt.summary" class="review-summary">{{ attempt.summary }}</p>
 
             <div v-if="attempt.dimensions?.length" class="review-dimensions">
@@ -241,49 +245,49 @@ onBeforeUnmount(stopPolling)
             </div>
 
             <div v-if="attempt.strengths?.length" class="review-strengths">
-              <h3>做得好的地方</h3>
+              <h3>{{ t('What worked well', '做得好的地方') }}</h3>
               <ul><li v-for="(item, index) in attempt.strengths" :key="index">{{ item }}</li></ul>
             </div>
 
             <div v-if="attempt.issues?.length" class="review-issues">
-              <h3>逐句问题与修改</h3>
+              <h3>{{ t('Sentence-level issues and revisions', '逐句问题与修改') }}</h3>
               <div v-for="(issue, index) in attempt.issues" :key="index" class="review-issue">
-                <p v-if="issue.original"><span class="review-label">原文</span><span class="review-original">{{ issue.original }}</span></p>
-                <p v-if="issue.suggestion"><span class="review-label">建议</span><span class="review-suggestion">{{ issue.suggestion }}</span></p>
-                <p v-if="issue.explanation"><span class="review-label">原因</span><span>{{ issue.explanation }}</span></p>
+                <p v-if="issue.original"><span class="review-label">{{ t('Original', '原文') }}</span><span class="review-original">{{ issue.original }}</span></p>
+                <p v-if="issue.suggestion"><span class="review-label">{{ t('Suggestion', '建议') }}</span><span class="review-suggestion">{{ issue.suggestion }}</span></p>
+                <p v-if="issue.explanation"><span class="review-label">{{ t('Reason', '原因') }}</span><span>{{ issue.explanation }}</span></p>
               </div>
             </div>
 
             <div v-if="attempt.polished_excerpt" class="review-excerpt">
-              <h3>重点句修改示例</h3>
+              <h3>{{ t('Key sentence revision example', '重点句修改示例') }}</h3>
               <p>{{ attempt.polished_excerpt }}</p>
             </div>
 
             <details v-if="attempt.reference_answer" class="review-reference">
-              <summary>参考{{ question.kind === 'writing' ? '范文' : '译文' }}</summary>
+              <summary>{{ question.kind === 'writing' ? t('Reference sample essay', '参考范文') : t('Reference translation', '参考译文') }}</summary>
               <p>{{ attempt.reference_answer }}</p>
             </details>
             <details v-if="attempt.rubric" class="review-reference">
-              <summary>评分标准（本次判题使用的 prompt 依据）</summary>
+              <summary>{{ t('Rubric (basis used by this grading run)', '评分标准（本次判题使用的 prompt 依据）') }}</summary>
               <p>{{ attempt.rubric }}</p>
             </details>
-            <p class="review-model-note">本次评分模型：{{ attempt.model_name || attempt.model_id || '未知' }}<template v-if="attempt.graded_at"> · {{ formatTime(attempt.graded_at) }}</template></p>
+            <p class="review-model-note">{{ t('Grading model: ', '本次评分模型：') }}{{ attempt.model_name || attempt.model_id || t('Unknown', '未知') }}<template v-if="attempt.graded_at"> · {{ formatTime(attempt.graded_at) }}</template></p>
           </template>
 
           <div class="review-regrade">
             <div v-if="modelOptions.length" class="review-regrade-model">
-              <span>评分模型（重新评分或换模型时使用）</span>
-              <OptionSheet v-model="modelKey" :items="modelOptions" title="选择评分模型" :disabled="regrading || isGrading" />
+              <span>{{ t('Grading model (used for regrading or switching models)', '评分模型（重新评分或换模型时使用）') }}</span>
+              <OptionSheet v-model="modelKey" :items="modelOptions" :title="t('Choose a grading model', '选择评分模型')" :disabled="regrading || isGrading" />
             </div>
             <p v-else class="review-regrade-warning">
-              还没有可用模型，请先到 <RouterLink to="/settings/model">模型与 API</RouterLink> 配置并启用一个模型。
+              {{ t('No model is available yet. Configure and enable one in ', '还没有可用模型，请先到 ') }}<RouterLink to="/settings/model">{{ t('Models & API', '模型与 API') }}</RouterLink>{{ t(' first.', ' 配置并启用一个模型。') }}
             </p>
             <button
               class="button secondary"
               type="button"
               :disabled="regrading || isGrading || !modelOptions.length"
               @click="regrade"
-            ><RefreshCw :size="16" />{{ regrading ? '正在提交…' : isGrading ? '评分中…' : isFailed ? '重新评分' : '换模型重新评分' }}</button>
+            ><RefreshCw :size="16" />{{ regrading ? t('Submitting…', '正在提交…') : isGrading ? t('Grading…', '评分中…') : isFailed ? t('Regrade', '重新评分') : t('Regrade with another model', '换模型重新评分') }}</button>
           </div>
           <p v-if="regradeError" class="error review-regrade-error" role="alert">{{ regradeError }}</p>
         </section>

@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { Download, FileArchive, FileUp, Info, PackageOpen, Sparkles, X } from 'lucide-vue-next'
+import { Download, FileArchive, FileUp, Info, PackageOpen, RotateCcw, Sparkles, X } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import JSZip from 'jszip'
 import { api, get, post } from '../api'
+import { confirmDialog } from '../platform/dialogs'
+import { apiErrorText } from '../services/apiErrorText'
+import { useUiLanguage } from '../services/uiLanguage'
 import OptionSheet from './OptionSheet.vue'
+
+const { t } = useUiLanguage()
 
 const props = defineProps<{ visible: boolean }>()
 const emit = defineEmits<{ close: []; imported: [result: any] }>()
@@ -53,12 +58,16 @@ const aiFiles = ref<File[]>([])
 const aiAnswerFiles = ref<File[]>([])
 const aiJob = ref<any>(null)
 const aiElapsed = ref(0)
+const aiStarting = ref(false)
+const aiCommandBusy = ref(false)
+const lastReadyJob = ref<any>(null)
+const updateExisting = ref(false)
 let aiPollTimer: number | null = null
 let aiTickTimer: number | null = null
 let aiPolling = false
-const aiRunning = computed(() => ['queued', 'processing'].includes(String(aiJob.value?.status || '')))
-const aiFileNames = computed(() => aiFiles.value.map(file => file.name).join('、'))
-const aiAnswerNames = computed(() => aiAnswerFiles.value.map(file => file.name).join('、'))
+const aiRunning = computed(() => aiStarting.value || ['queued', 'processing'].includes(String(aiJob.value?.status || '')))
+const aiFileNames = computed(() => aiFiles.value.map(file => file.name).join(', '))
+const aiAnswerNames = computed(() => aiAnswerFiles.value.map(file => file.name).join(', '))
 
 const paperOptions = computed(() => [
   { value: 0, label: 'Match an existing paper from the package metadata' },
@@ -79,6 +88,12 @@ function stopAiTimers() {
   aiPolling = false
 }
 
+function startAiTick(job: any) {
+  if (aiTickTimer !== null) window.clearInterval(aiTickTimer)
+  aiElapsed.value = Math.max(0, Math.floor(Number(job?.elapsed_seconds) || 0))
+  aiTickTimer = window.setInterval(() => { aiElapsed.value += 1 }, 1000)
+}
+
 function resetState() {
   stopAiTimers()
   packageName.value = ''
@@ -89,11 +104,15 @@ function resetState() {
   result.value = null
   error.value = ''
   busy.value = false
+  aiStarting.value = false
+  aiCommandBusy.value = false
+  updateExisting.value = false
   overridePaperId.value = 0
   aiFiles.value = []
   aiAnswerFiles.value = []
   aiJob.value = null
   aiElapsed.value = 0
+  lastReadyJob.value = null
   if (fileInput.value) fileInput.value.value = ''
   if (aiFileInput.value) aiFileInput.value.value = ''
   if (aiAnswerInput.value) aiAnswerInput.value.value = ''
@@ -103,6 +122,7 @@ function switchMode(mode: 'ai' | 'package') {
   if (busy.value || aiRunning.value || importMode.value === mode) return
   importMode.value = mode
   resetState()
+  if (mode === 'ai') void reconnectAiJob()
 }
 
 function chooseAiFiles(event: Event) {
@@ -110,9 +130,11 @@ function chooseAiFiles(event: Event) {
   aiFiles.value = Array.from(input.files || [])
   input.value = ''
   aiJob.value = null
+  lastReadyJob.value = null
   error.value = ''
   parseWarnings.value = []
   validateResult.value = null
+  updateExisting.value = false
   result.value = null
   packageDraft.value = null
   previewSections.value = []
@@ -126,21 +148,23 @@ function chooseAiAnswers(event: Event) {
 
 async function finishAiJob(job: any) {
   stopAiTimers()
+  aiJob.value = job
   const extracted = job?.result
   if (!extracted?.manifest) {
-    error.value = 'AI recognition returned no result. Try again.'
+    error.value = t('AI recognition returned no result. Try again.', 'AI 识别没有返回结果，请重试。')
     return
   }
   try {
     const normalized = await normalizeManifest(extracted.manifest)
-    if (!normalized.previews.length) throw new Error('The recognition result has no importable sections')
+    if (!normalized.previews.length) throw new Error(t('The recognition result has no importable sections', '识别结果中没有可导入的 section'))
     packageDraft.value = normalized.draft
     previewSections.value = normalized.previews
+    updateExisting.value = false
     parseWarnings.value = Array.from(new Set<string>([
       ...(Array.isArray(extracted.warnings) ? extracted.warnings : []),
       ...normalized.warnings,
     ]))
-    packageName.value = aiFileNames.value || 'AI result'
+    packageName.value = aiFileNames.value || (Array.isArray(job?.files) ? job.files.join(', ') : '') || t('AI result', 'AI 识别结果')
     validateResult.value = null
     result.value = null
     error.value = ''
@@ -148,42 +172,107 @@ async function finishAiJob(job: any) {
   } catch (cause) {
     packageDraft.value = null
     previewSections.value = []
-    error.value = `Could not read the AI result: ${String(cause)}`
+    error.value = t(`Could not read the AI result: ${apiErrorText(cause)}`, `无法读取 AI 识别结果：${apiErrorText(cause)}`)
+  }
+}
+
+async function refreshAiJob(jobId = aiJob.value?.id) {
+  if (!jobId || aiPolling) return
+  aiPolling = true
+  try {
+    const job: any = await get(`/paper-packages/extractions/${jobId}`)
+    aiJob.value = job
+    error.value = ''
+    if (job.status === 'ready') {
+      await finishAiJob(job)
+    } else if (job.status === 'failed' || job.status === 'cancelled') {
+      stopAiTimers()
+    }
+  } catch (cause) {
+    if ((cause as any)?.code === 'extraction_not_found') {
+      stopAiTimers()
+      aiJob.value = null
+      lastReadyJob.value = null
+      error.value = apiErrorText(cause)
+    } else {
+      // Keep polling through temporary network blips; the job itself is persisted.
+      error.value = apiErrorText(cause)
+    }
+  } finally {
+    aiPolling = false
   }
 }
 
 function pollAiJob(jobId: string) {
   if (aiPollTimer !== null) window.clearInterval(aiPollTimer)
-  aiPollTimer = window.setInterval(async () => {
-    if (aiPolling) return
-    aiPolling = true
-    try {
-      const job: any = await get(`/paper-packages/extractions/${jobId}`)
-      aiJob.value = job
-      if (job.status === 'ready') {
-        await finishAiJob(job)
-      } else if (job.status === 'failed') {
-        stopAiTimers()
-        error.value = `AI recognition failed: ${job.error || 'Unknown error'}`
-      }
-    } catch (cause) {
-      stopAiTimers()
-      error.value = String(cause)
-    } finally {
-      aiPolling = false
+  aiPollTimer = window.setInterval(() => { void refreshAiJob(jobId) }, 2000)
+  void refreshAiJob(jobId)
+}
+
+function beginActiveJob(job: any) {
+  aiJob.value = job
+  startAiTick(job)
+  pollAiJob(job.id)
+}
+
+const AI_CONSUMED_KEY = 'linjian-consumed-extraction-jobs'
+
+function consumedExtractionIds(): Set<string> {
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(AI_CONSUMED_KEY) || '[]')
+    return new Set(Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function markExtractionConsumed(jobId: string) {
+  if (!jobId) return
+  try {
+    const ids = consumedExtractionIds()
+    ids.add(jobId)
+    sessionStorage.setItem(AI_CONSUMED_KEY, JSON.stringify([...ids].slice(-20)))
+  } catch {
+    // Private-mode storage failures only lose this small UI convenience.
+  }
+}
+
+async function reconnectAiJob() {
+  try {
+    const payload: any = await get('/paper-packages/extractions?limit=6')
+    const jobs: any[] = Array.isArray(payload?.jobs) ? payload.jobs : []
+    if (packageDraft.value || aiJob.value) return
+    const active = jobs.find(job => ['queued', 'processing'].includes(String(job.status || '')))
+    if (active) {
+      importMode.value = 'ai'
+      beginActiveJob(active)
+      return
     }
-  }, 2000)
+    const consumed = consumedExtractionIds()
+    const ready = jobs.find(job => job.status === 'ready' && !consumed.has(String(job.id || '')))
+    lastReadyJob.value = ready || null
+    const stopped = jobs.find(job => ['failed', 'cancelled'].includes(String(job.status || '')) && !consumed.has(String(job.id || '')))
+    if (stopped) aiJob.value = stopped
+  } catch {
+    // Reconnecting is best-effort; a fresh upload still works.
+  }
+}
+
+async function loadReadyJob() {
+  if (lastReadyJob.value) await finishAiJob(lastReadyJob.value)
 }
 
 async function startAiExtraction() {
   if (busy.value || aiRunning.value) return
   if (!aiFiles.value.length) {
-    error.value = 'Choose a paper PDF or page images first'
+    error.value = t('Choose a paper PDF or page images first', '请先选择试卷 PDF 或页面图片')
     return
   }
   error.value = ''
   result.value = null
   validateResult.value = null
+  updateExisting.value = false
+  lastReadyJob.value = null
   packageDraft.value = null
   previewSections.value = []
   parseWarnings.value = []
@@ -192,15 +281,47 @@ async function startAiExtraction() {
   const form = new FormData()
   for (const file of aiFiles.value) form.append('files', file)
   for (const file of aiAnswerFiles.value) form.append('answer_files', file)
-  aiTickTimer = window.setInterval(() => { aiElapsed.value += 1 }, 1000)
+  aiStarting.value = true
   try {
     const started: any = await api('/paper-packages/extractions', { method: 'POST', body: form })
+    aiStarting.value = false
     aiJob.value = started
     if (started.status === 'ready') await finishAiJob(started)
-    else pollAiJob(started.id)
+    else beginActiveJob(started)
   } catch (cause) {
+    aiStarting.value = false
     stopAiTimers()
-    error.value = String(cause)
+    error.value = apiErrorText(cause)
+  }
+}
+
+async function retryAiJob() {
+  if (!aiJob.value?.id || aiRunning.value || aiCommandBusy.value) return
+  aiCommandBusy.value = true
+  error.value = ''
+  try {
+    const retried: any = await post(`/paper-packages/extractions/${aiJob.value.id}/retry`, {})
+    aiCommandBusy.value = false
+    if (retried.status === 'ready') await finishAiJob(retried)
+    else beginActiveJob(retried)
+  } catch (cause) {
+    aiCommandBusy.value = false
+    error.value = apiErrorText(cause)
+  }
+}
+
+async function cancelAiJob() {
+  if (!aiJob.value?.id || !aiRunning.value || aiCommandBusy.value) return
+  aiCommandBusy.value = true
+  error.value = ''
+  try {
+    const updated: any = await post(`/paper-packages/extractions/${aiJob.value.id}/cancel`, {})
+    aiJob.value = updated
+    if (['cancelled', 'failed', 'ready'].includes(String(updated.status || ''))) stopAiTimers()
+  } catch (cause) {
+    error.value = apiErrorText(cause)
+  } finally {
+    aiCommandBusy.value = false
   }
 }
 
@@ -220,6 +341,7 @@ watch(() => props.visible, visible => {
     importMode.value = 'ai'
     resetState()
     void loadPapers()
+    void reconnectAiJob()
   } else {
     stopAiTimers()
   }
@@ -287,12 +409,12 @@ async function normalizeManifest(manifest: any, zip?: JSZip) {
     if (!pathRaw) return null
     const path = String(pathRaw).replace(/^\.?\//, '').replace(/^\/+/, '')
     if (!zip) {
-      warnings.push(`${title || 'Untitled question'}: image paths are only readable from a zip package`)
+      warnings.push(t(`${title || 'Untitled question'}: image paths are only readable from a zip package`, `${title || '未命名题目'}：图片路径只能从 zip 格式包读取`))
       return null
     }
     const entry = zip.file(path) || zip.file(path.replace(/^images\//, '')) || zipEntries.find((item: any) => item.name.toLowerCase() === path.toLowerCase() || item.name.split('/').pop() === path.split('/').pop())
     if (!entry) {
-      warnings.push(`${title || 'Untitled question'}: image not found in the package: ${path}`)
+      warnings.push(t(`${title || 'Untitled question'}: image not found in the package: ${path}`, `${title || '未命名题目'}：格式包中未找到图片：${path}`))
       return null
     }
     return `data:${mimeFromPath(path)};base64,${await entry.async('base64')}`
@@ -397,7 +519,12 @@ async function chooseFile(event: Event) {
 function buildPayload() {
   const draft = packageDraft.value
   if (!draft) return null
-  const payload: any = { schema_version: 1, paper: draft.paper, sections: draft.sections }
+  const payload: any = {
+    schema_version: 1,
+    paper: draft.paper,
+    sections: draft.sections,
+    update_existing: Boolean(updateExisting.value && hasObjectiveSections.value),
+  }
   if (overridePaperId.value && !hasObjectiveSections.value) payload.paper_id = Number(overridePaperId.value)
   else if (draft.paper_id) payload.paper_id = Number(draft.paper_id)
   return payload
@@ -406,7 +533,7 @@ function buildPayload() {
 async function validatePackage(showErrors = true) {
   const payload = buildPayload()
   if (!payload) {
-    error.value = 'Choose a whole-paper package first'
+    error.value = t('Choose a whole-paper package first', '请先选择整卷格式包')
     return null
   }
   if (busy.value) return null
@@ -416,37 +543,77 @@ async function validatePackage(showErrors = true) {
   try {
     const checked: any = await post('/paper-packages/validate', payload)
     validateResult.value = checked
-    if (showErrors && checked.errors?.length) error.value = checked.errors[0]
+    if (showErrors && checked.errors?.length && !checked.conflict) error.value = checked.errors[0]
     return checked
   } catch (cause) {
     validateResult.value = null
-    error.value = String(cause)
+    error.value = apiErrorText(cause)
     return null
   } finally {
     busy.value = false
   }
 }
 
+async function reviewUpdate() {
+  updateExisting.value = true
+  validateResult.value = null
+  error.value = ''
+  await validatePackage(false)
+}
+
+async function cancelUpdate() {
+  updateExisting.value = false
+  validateResult.value = null
+  error.value = ''
+  await validatePackage(false)
+}
+
 async function importPackage() {
   const checked = validateResult.value || await validatePackage(false)
   if (!checked) return
   if (checked.errors?.length) {
-    error.value = checked.errors.join('；')
+    error.value = checked.errors.join(t('; ', '；'))
     return
+  }
+  if (updateExisting.value && checked.summary?.mode === 'update') {
+    const summary = checked.diff?.summary
+    const detail = summary
+      ? t(
+          `Units: +${summary.units_added} added, ${summary.units_updated} updated, ${summary.units_removed} removed. Questions: +${summary.questions_added} added, ${summary.questions_updated} updated, ${summary.questions_removed} removed.`,
+          `单元：新增 ${summary.units_added}、更新 ${summary.units_updated}、移除 ${summary.units_removed}；题目：新增 ${summary.questions_added}、更新 ${summary.questions_updated}、移除 ${summary.questions_removed}。`,
+        )
+      : ''
+    const confirmed = await confirmDialog({
+      title: t('Update this existing paper?', '更新这套已有试卷？'),
+      message: [
+        t(`“${checked.summary.paper?.title || ''}” already exists in the current question bank.`, `当前题库中已存在「${checked.summary.paper?.title || ''}」。`),
+        detail,
+        t('Matching units and questions keep their internal IDs and practice history. Removed questions lose their practice and mistake records.', '匹配的单元与题目会保留内部 ID 与练习记录；被移除的题目会连同练习与错题记录一并删除。'),
+        t('A safety snapshot is saved to Local snapshots before the update so you can restore the previous state.', '更新前会自动在「本地快照」保存一份安全快照，可随时恢复更新前的状态。'),
+      ],
+      confirmLabel: t('Update existing paper', '更新已有试卷'),
+      cancelLabel: t('Cancel', '取消'),
+      danger: true,
+    })
+    if (!confirmed) return
   }
   busy.value = true
   error.value = ''
   try {
     const payload = buildPayload()
     const imported: any = await post('/paper-packages/import', payload)
+    if (aiJob.value?.id && ['ready', 'failed', 'cancelled'].includes(String(aiJob.value.status || ''))) {
+      markExtractionConsumed(String(aiJob.value.id))
+    }
     result.value = imported
     emit('imported', imported)
     validateResult.value = null
     packageDraft.value = null
     previewSections.value = []
     packageName.value = ''
+    updateExisting.value = false
   } catch (cause) {
-    error.value = String(cause)
+    error.value = apiErrorText(cause)
   } finally {
     busy.value = false
   }
@@ -502,157 +669,227 @@ function downloadExample() {
     <div class="app-dialog whole-package-dialog">
       <header class="app-dialog-head whole-package-head">
         <span class="app-dialog-icon"><PackageOpen :size="23" /></span>
-        <div><h2 id="whole-package-title">Import a whole paper</h2><p>AI recognition or direct package import — one preview, one publish</p></div>
-        <button class="whole-package-close" type="button" aria-label="Close whole-paper import" :disabled="busy" @click="close"><X :size="19" /></button>
+        <div><h2 id="whole-package-title">{{ t('Import a whole paper', '整卷导入') }}</h2><p>{{ t('AI recognition or direct package import — one preview, one publish', 'AI 识图识别或格式包直接导入，统一预览与确认发布') }}</p></div>
+        <button class="whole-package-close" type="button" :aria-label="t('Close whole-paper import', '关闭整卷导入')" :disabled="busy" @click="close"><X :size="19" /></button>
       </header>
 
       <div class="app-dialog-body whole-package-body">
-        <div class="whole-package-mode-switch" role="tablist" aria-label="Import method">
+        <div class="whole-package-mode-switch" role="tablist" :aria-label="t('Import method', '导入方式')">
           <button
             class="whole-package-mode" :class="{ active: importMode === 'ai' }" type="button" role="tab"
             :aria-selected="importMode === 'ai'" :disabled="busy || aiRunning" @click="switchMode('ai')"
           >
             <Sparkles :size="18" />
-            <span><strong>AI recognition</strong><small>PDF / page images → model reads the paper</small></span>
+            <span><strong>{{ t('AI recognition', 'AI 识图识别') }}</strong><small>{{ t('PDF / page images → model reads the paper', 'PDF / 页面图片 → 模型识别整卷') }}</small></span>
           </button>
           <button
             class="whole-package-mode" :class="{ active: importMode === 'package' }" type="button" role="tab"
             :aria-selected="importMode === 'package'" :disabled="busy || aiRunning" @click="switchMode('package')"
           >
             <FileArchive :size="18" />
-            <span><strong>Direct package import</strong><small>Parsed JSON / zip or a project export</small></span>
+            <span><strong>{{ t('Direct package import', '格式包直接导入') }}</strong><small>{{ t('Parsed JSON / zip or a project export', 'JSON / zip 或项目导出的格式包') }}</small></span>
           </button>
         </div>
 
         <p v-if="importMode === 'ai'" class="whole-package-note">
-          Upload a paper <strong>PDF</strong> or page images (answer files optional). AI reads every page in the background and builds a standard package draft, then validates it. Nothing is published until you confirm the preview.
+          {{ t('Upload a paper PDF or page images (answer files optional). AI reads every page in the background and builds a standard package draft, then validates it. Progress is saved on this computer, so refreshing or reopening this dialog can reconnect. Nothing is published until you confirm the preview.', '上传试卷 PDF 或页面图片（答案文件可选）。AI 会在后台读取每一页并生成标准格式包，再进行校验。任务进度保存在本机，刷新或重新打开本窗口可继续连接。确认预览前不会写入正式题库。') }}
         </p>
         <p v-else class="whole-package-note">
-          Upload a structured <strong>zip</strong> (<code>manifest.json</code> + <code>images/</code>) or <strong>json</strong> package. Sections may contain both <code>kind: "objective"</code> (Cloze, Reading, Part B…) and <code>kind: "subjective"</code> (Translation, Writing). A whole-paper package creates a new paper; a subjective-only package attaches to an existing paper.
+          {{ t('Upload a structured zip (manifest.json + images/) or JSON package. Sections may contain objective types (Cloze, Reading, Part B…) and subjective types (Translation, Writing). A whole-paper package creates a new paper by default, or can be reviewed as an explicit update to an existing paper; a subjective-only package attaches to an existing paper.', '上传结构化 zip（manifest.json + images/）或 JSON 格式包。sections 可同时包含客观题（完形、阅读、Part B 等）与主观题（翻译、作文）。整卷默认新建试卷，也可在预览中明确更新已有试卷；仅含主观题的包会绑定已有试卷。') }}
         </p>
 
         <template v-if="importMode === 'ai' && !result">
           <div v-if="!packageDraft" class="whole-package-ai-upload">
             <div class="whole-package-ai-row">
               <input ref="aiFileInput" class="whole-package-hidden-input whole-package-ai-input" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,application/pdf,image/png,image/jpeg,image/webp,image/gif" @change="chooseAiFiles">
-              <button class="button secondary" type="button" :disabled="busy || aiRunning" @click="aiFileInput?.click()"><FileUp :size="16" />Choose paper PDF / images</button>
-              <span class="whole-package-file-name">{{ aiFileNames || 'No paper file selected' }}</span>
+              <button class="button secondary" type="button" :disabled="busy || aiRunning" @click="aiFileInput?.click()"><FileUp :size="16" />{{ t('Choose paper PDF / images', '选择试卷 PDF / 图片') }}</button>
+              <span class="whole-package-file-name">{{ aiFileNames || t('No paper file selected', '尚未选择试卷文件') }}</span>
             </div>
             <div class="whole-package-ai-row">
               <input ref="aiAnswerInput" class="whole-package-hidden-input whole-package-ai-answer-input" type="file" multiple accept=".pdf,.doc,.docx,.txt,application/pdf,text/plain" @change="chooseAiAnswers">
-              <button class="button ghost compact" type="button" :disabled="busy || aiRunning" @click="aiAnswerInput?.click()"><FileUp :size="15" />Add answer files (optional)</button>
-              <span class="whole-package-file-name">{{ aiAnswerNames || 'No answer file: answers are AI-inferred — review carefully' }}</span>
-              <button class="button whole-package-ai-start" type="button" :disabled="!aiFiles.length || busy || aiRunning" @click="startAiExtraction"><Sparkles :size="16" />{{ aiRunning ? 'Recognising…' : (aiJob?.status === 'failed' ? 'Try again' : 'Start AI recognition') }}</button>
+              <button class="button ghost compact" type="button" :disabled="busy || aiRunning" @click="aiAnswerInput?.click()"><FileUp :size="15" />{{ t('Add answer files (optional)', '添加答案文件（可选）') }}</button>
+              <span class="whole-package-file-name">{{ aiAnswerNames || t('No answer file: answers are AI-inferred — review carefully', '未提供答案文件：答案由 AI 推断，请重点核对') }}</span>
+              <button class="button whole-package-ai-start" type="button" :disabled="!aiFiles.length || busy || aiRunning" @click="startAiExtraction"><Sparkles :size="16" />{{ aiRunning ? t('Recognising…', '识别中…') : t('Start AI recognition', '开始 AI 识别') }}</button>
             </div>
-            <p class="whole-package-ai-hint">Supports text or scanned PDFs plus page images, up to 30 pages / 80 MB. Select multiple images in page order. Answer files: PDF, DOC, DOCX, TXT. Usually takes 1–5 minutes.</p>
+            <p class="whole-package-ai-hint">{{ t('Supports text or scanned PDFs plus page images, up to 30 pages / 80 MB. Select multiple images in page order. Answer files: PDF, DOC, DOCX, TXT. Usually takes 1–5 minutes. If the page is refreshed or the service restarts, the saved job can reconnect or resume.', '支持文字型或扫描版 PDF 及页面图片，最多 30 页 / 80 MB；多张图片请按页面顺序选择。答案文件支持 PDF、DOC、DOCX、TXT。通常需要 1–5 分钟。刷新页面或服务重启后，已保存的任务可重新连接或继续识别。') }}</p>
           </div>
-          <div v-if="aiRunning || (aiJob && aiJob.status === 'failed')" class="whole-package-ai-progress" :class="{ failed: aiJob?.status === 'failed' }" role="status" aria-live="polite">
+
+          <div v-if="lastReadyJob && !aiJob && !packageDraft" class="whole-package-ai-resume" role="status">
+            <div>
+              <strong>{{ t('A saved recognition result is ready', '有一份已保存的识别结果可用') }}</strong>
+              <small>{{ t(`${(lastReadyJob.files || []).join(', ') || 'Saved job'} · ${lastReadyJob.model_name || ''} · ${lastReadyJob.stage || ''}`, `${(lastReadyJob.files || []).join('、') || '已保存任务'} · ${lastReadyJob.model_name || ''} · ${lastReadyJob.stage || ''}`) }}</small>
+            </div>
+            <div class="whole-package-ai-progress-actions">
+              <button class="button secondary compact" type="button" :disabled="busy" @click="loadReadyJob"><RotateCcw :size="15" />{{ t('Load result', '载入结果') }}</button>
+            </div>
+          </div>
+
+          <div v-if="aiRunning || ['failed', 'cancelled'].includes(String(aiJob?.status || ''))" class="whole-package-ai-progress" :class="{ failed: aiJob?.status === 'failed', cancelled: aiJob?.status === 'cancelled' }" role="status" aria-live="polite">
             <template v-if="aiRunning">
               <span class="whole-package-ai-spinner" aria-hidden="true"></span>
-              <div><strong>AI is reading: {{ aiJob?.stage || 'Preparing' }}</strong><small>{{ aiElapsed }}s elapsed · {{ aiJob?.profile_name }} / {{ aiJob?.model_name }} · Keep this page open</small></div>
+              <div>
+                <strong>{{ aiJob?.cancel_requested ? t('Cancelling…', '正在取消…') : t(`AI is reading: ${aiJob?.stage || t('Preparing', '准备中')}`, `AI 正在识别：${aiJob?.stage || '准备中'}`) }}</strong>
+                <small>{{ t(`${aiElapsed}s elapsed · ${aiJob?.profile_name || ''} / ${aiJob?.model_name || ''} · ${aiJob?.cancel_requested ? 'Finishing the current request before stopping.' : 'Progress is saved; you can refresh or reopen this dialog and reconnect.'}`, `已用 ${aiElapsed} 秒 · ${aiJob?.profile_name || ''} / ${aiJob?.model_name || ''} · ${aiJob?.cancel_requested ? '正在等待当前请求结束' : '进度已保存，可刷新或重新打开窗口继续连接'}`) }}</small>
+              </div>
+              <div class="whole-package-ai-progress-actions">
+                <button class="button secondary compact" type="button" :disabled="aiCommandBusy || aiJob?.cancel_requested" @click="cancelAiJob"><X :size="15" />{{ aiJob?.cancel_requested ? t('Cancelling…', '正在取消…') : t('Cancel recognition', '取消识别') }}</button>
+              </div>
             </template>
             <template v-else>
-              <div><strong>Last recognition failed</strong><small>{{ aiJob?.error || 'Unknown error' }}</small></div>
+              <div>
+                <strong>{{ aiJob?.status === 'cancelled' ? t('Recognition cancelled', '识别已取消') : t('Last recognition failed', '上一次识别失败') }}</strong>
+                <small>{{ aiJob?.error || t('Unknown error', '未知错误') }}</small>
+              </div>
+              <div class="whole-package-ai-progress-actions">
+                <button class="button secondary compact" type="button" :disabled="aiCommandBusy || busy" @click="retryAiJob"><RotateCcw :size="15" />{{ t('Retry recognition', '重新识别') }}</button>
+              </div>
             </template>
           </div>
         </template>
+
         <div v-if="importMode === 'package' && !result" class="whole-package-toolbar">
           <input ref="fileInput" class="whole-package-hidden-input whole-package-package-input" type="file" accept=".json,.zip,application/json,application/zip" @change="chooseFile">
-          <button class="button secondary" type="button" :disabled="busy" @click="fileInput?.click()"><FileArchive :size="16" />Choose JSON / zip package</button>
-          <span class="whole-package-file-name">{{ packageName || 'No package selected' }}</span>
-          <button class="button ghost compact" type="button" :disabled="busy" @click="downloadExample"><Download :size="15" />Download example</button>
+          <button class="button secondary" type="button" :disabled="busy" @click="fileInput?.click()"><FileArchive :size="16" />{{ t('Choose JSON / zip package', '选择 JSON / zip 格式包') }}</button>
+          <span class="whole-package-file-name">{{ packageName || t('No package selected', '尚未选择格式包') }}</span>
+          <button class="button ghost compact" type="button" :disabled="busy" @click="downloadExample"><Download :size="15" />{{ t('Download example', '下载示例') }}</button>
         </div>
 
         <div v-if="parseWarnings.length" class="whole-package-warnings" role="status">
-          <strong>Notes</strong>
+          <strong>{{ t('Notes', '说明') }}</strong>
           <ul><li v-for="(item, index) in parseWarnings" :key="'pw' + index">{{ item }}</li></ul>
         </div>
 
         <template v-if="packageDraft && !result">
           <div class="whole-package-preview">
             <div class="whole-package-target">
-              <span class="whole-package-target-label">Package paper</span>
-              <span>{{ packageDraft.paper?.year ?? '—' }} · {{ packageDraft.paper?.subject ?? '—' }} · {{ packageDraft.paper?.title || 'No title (subjective-only packages match by year + subject)' }}</span>
+              <span class="whole-package-target-label">{{ t('Package paper', '格式包试卷') }}</span>
+              <span>{{ packageDraft.paper?.year ?? '—' }} · {{ packageDraft.paper?.subject ?? '—' }} · {{ packageDraft.paper?.title || t('No title (subjective-only packages match by year + subject)', '未填写标题（仅主观题包按年份 + 科目匹配）') }}</span>
             </div>
             <div v-if="!hasObjectiveSections" class="whole-package-paper-row">
-              <span>Attach to an existing paper</span>
-              <OptionSheet v-model="overridePaperId" :items="paperOptions" title="Choose the paper for this subjective package" :disabled="busy" @update:model-value="validateResult = null" />
+              <span>{{ t('Attach to an existing paper', '绑定已有试卷') }}</span>
+              <OptionSheet v-model="overridePaperId" :items="paperOptions" :title="t('Choose the paper for this subjective package', '选择该主观题包绑定的试卷')" :disabled="busy" @update:model-value="validateResult = null" />
             </div>
-            <p v-else class="whole-package-mode-hint">Contains objective sections: this will publish as a <strong>new paper</strong> (objective + subjective in one import). To add subjective questions to an existing paper, remove the objective sections first.</p>
+            <div v-else class="whole-package-mode-hint-row">
+              <p class="whole-package-mode-hint">
+                {{ updateExisting
+                  ? t('Review the changes below. Updating keeps matching unit and question IDs and preserves their practice history; removed items are deleted.', '请查看下方变更。更新会保留匹配单元与题目的内部 ID 及练习记录；被移除的条目会删除。')
+                  : t('Contains objective sections: by default this publishes as a new paper (objective + subjective in one import). If a matching paper already exists, you can review an explicit update instead.', '包含客观题 section：默认作为新试卷发布（客观题与主观题一次导入）。如果已存在相同试卷，可在校验后明确选择更新已有试卷。') }}
+              </p>
+              <button v-if="updateExisting" class="button ghost compact" type="button" :disabled="busy" @click="cancelUpdate">{{ t('Cancel update', '取消更新') }}</button>
+            </div>
 
             <div class="whole-package-section-list">
               <div v-for="(section, index) in previewSections" :key="'sec' + index" class="whole-package-section-row">
-                <img v-if="section.imageDataUrl" :src="section.imageDataUrl" alt="Package image preview">
-                <span class="whole-package-kind" :class="section.kind">{{ section.kind === 'objective' ? 'Objective' : section.kind === 'subjective' ? 'Subjective' : 'Unknown' }}</span>
+                <img v-if="section.imageDataUrl" :src="section.imageDataUrl" :alt="t('Package image preview', '格式包图片预览')">
+                <span class="whole-package-kind" :class="section.kind">{{ section.kind === 'objective' ? t('Objective', '客观题') : section.kind === 'subjective' ? t('Subjective', '主观题') : t('Unknown', '未知') }}</span>
                 <strong>{{ section.title }}</strong>
                 <small>
                   {{ section.label }}
-                  <template v-if="section.kind === 'objective'"> · {{ section.questionCount ?? 0 }} questions</template>
-                  <template v-else-if="section.kind === 'subjective'"> · {{ section.maxScore ?? '—' }} pts · {{ section.hasReference ? 'reference answer' : 'no reference answer' }} · {{ section.hasRubric ? 'rubric' : 'no rubric' }}{{ section.hasImage ? ' · image / note' : ' · no image' }}</template>
+                  <template v-if="section.kind === 'objective'"> · {{ t(`${section.questionCount ?? 0} questions`, `${section.questionCount ?? 0} 题`) }}</template>
+                  <template v-else-if="section.kind === 'subjective'"> · {{ section.maxScore ?? '—' }} {{ t('pts', '分') }} · {{ section.hasReference ? t('reference answer', '有参考答案') : t('no reference answer', '无参考答案') }} · {{ section.hasRubric ? t('rubric', '有评分标准') : t('no rubric', '无评分标准') }}{{ section.hasImage ? t(' · image / note', ' · 有配图/说明') : t(' · no image', ' · 无配图') }}</template>
                 </small>
               </div>
             </div>
 
+            <div v-if="validateResult?.conflict && validateResult.errors?.length && !updateExisting" class="whole-package-conflict" role="status">
+              <div>
+                <strong>{{ t('This paper already exists', '该试卷已存在') }}</strong>
+                <p>{{ validateResult.conflict.existing?.year }} · {{ validateResult.conflict.existing?.subject }} · {{ validateResult.conflict.existing?.title }}</p>
+                <small>{{ t('Review the differences and update it explicitly; matching question IDs and practice history are preserved. Importing as a new paper requires a different paper title in the package.', '可查看差异并明确更新已有试卷，匹配的题目 ID 与练习记录会保留。如需作为新试卷导入，请在格式包中修改 paper.title。') }}</small>
+              </div>
+              <button class="button secondary" type="button" :disabled="busy || !validateResult.conflict.can_update" @click="reviewUpdate">{{ t('Review update', '查看更新差异') }}</button>
+            </div>
+
             <div v-if="validateResult" class="whole-package-validation" :class="{ 'has-errors': validateResult.errors?.length }" role="status">
               <template v-if="validateResult.errors?.length">
-                <strong>Validation failed ({{ validateResult.errors.length }})</strong>
+                <strong>{{ t(`Validation failed (${validateResult.errors.length})`, `校验未通过（${validateResult.errors.length}）`) }}</strong>
                 <ul><li v-for="(item, index) in validateResult.errors" :key="'err' + index">{{ item }}</li></ul>
               </template>
               <template v-else>
                 <p class="whole-package-validation-title">
-                  <strong>Validation passed</strong> · {{ validateResult.summary.mode === 'new' ? 'New whole-paper import' : 'Subjective questions attached to an existing paper' }}
+                  <strong>{{ t('Validation passed', '校验通过') }}</strong> · {{ validateResult.summary.mode === 'update' ? t('Update the existing paper', '更新已有试卷') : validateResult.summary.mode === 'new' ? t('New whole-paper import', '新试卷整卷导入') : t('Subjective questions attached to an existing paper', '主观题绑定到已有试卷') }}
                 </p>
                 <p v-if="validateResult.summary.paper" class="whole-package-validation-paper">
                   {{ validateResult.summary.paper.year }} · {{ validateResult.summary.paper.subject }} · {{ validateResult.summary.paper.title }}
                 </p>
                 <div class="whole-package-summary-grid">
-                  <span><strong>{{ validateResult.summary.objective_units }}</strong> objective units / <strong>{{ validateResult.summary.objective_questions }}</strong> objective questions</span>
-                  <span><strong>{{ validateResult.summary.subjective_total }}</strong> subjective ({{ validateResult.summary.translations }} translation · {{ validateResult.summary.writing }} writing)</span>
-                  <span v-if="validateResult.summary.mode === 'attach'">Subjective: {{ validateResult.summary.new_subjective }} new · {{ validateResult.summary.update_subjective }} updated</span>
+                  <span><strong>{{ validateResult.summary.objective_units }}</strong> {{ t('objective units', '个客观题单元') }} / <strong>{{ validateResult.summary.objective_questions }}</strong> {{ t('objective questions', '道客观题') }}</span>
+                  <span><strong>{{ validateResult.summary.subjective_total }}</strong> {{ t(`subjective (${validateResult.summary.translations} translation · ${validateResult.summary.writing} writing)`, `道主观题（翻译 ${validateResult.summary.translations} · 作文 ${validateResult.summary.writing}）`) }}</span>
+                  <span v-if="validateResult.summary.mode === 'attach'">{{ t(`Subjective: ${validateResult.summary.new_subjective} new · ${validateResult.summary.update_subjective} updated`, `主观题：新增 ${validateResult.summary.new_subjective} · 更新 ${validateResult.summary.update_subjective}`) }}</span>
+                  <span v-if="validateResult.summary.mode === 'update'">{{ t(`Subjective: +${validateResult.summary.new_subjective} · updated ${validateResult.summary.update_subjective}`, `主观题：新增 ${validateResult.summary.new_subjective} · 更新 ${validateResult.summary.update_subjective}`) }}</span>
                 </div>
               </template>
               <div v-if="validateResult.warnings?.length" class="whole-package-warnings">
-                <strong>Notes</strong>
+                <strong>{{ t('Notes', '说明') }}</strong>
                 <ul><li v-for="(item, index) in validateResult.warnings" :key="'vw' + index">{{ item }}</li></ul>
               </div>
             </div>
 
+            <div v-if="validateResult?.diff" class="whole-package-diff" role="status">
+              <div class="whole-package-diff-head">
+                <strong>{{ t('Changes to the existing paper', '已有试卷的变更') }}</strong>
+                <span class="whole-package-diff-state" :class="{ changed: validateResult.diff.has_changes }">{{ validateResult.diff.has_changes ? t('Changes detected', '检测到变更') : t('No content changes', '内容无变化') }}</span>
+              </div>
+              <p v-if="!validateResult.diff.has_changes" class="whole-package-diff-empty">{{ t('The package matches the current paper. Importing will update timestamps only.', '格式包内容与当前试卷一致，导入只会刷新更新时间。') }}</p>
+              <template v-else>
+                <p class="whole-package-diff-summary">
+                  {{ t(`Units: +${validateResult.diff.summary.units_added} / updated ${validateResult.diff.summary.units_updated} / removed ${validateResult.diff.summary.units_removed} · Questions: +${validateResult.diff.summary.questions_added} / updated ${validateResult.diff.summary.questions_updated} / removed ${validateResult.diff.summary.questions_removed} · Subjective: +${validateResult.diff.subjective.new} / updated ${validateResult.diff.subjective.updated}`, `单元：新增 ${validateResult.diff.summary.units_added} / 更新 ${validateResult.diff.summary.units_updated} / 移除 ${validateResult.diff.summary.units_removed} · 题目：新增 ${validateResult.diff.summary.questions_added} / 更新 ${validateResult.diff.summary.questions_updated} / 移除 ${validateResult.diff.summary.questions_removed} · 主观题：新增 ${validateResult.diff.subjective.new} / 更新 ${validateResult.diff.subjective.updated}`) }}
+                </p>
+                <div class="whole-package-diff-units">
+                  <div v-for="unit in validateResult.diff.units" :key="'du' + unit.sequence" class="whole-package-diff-unit" :class="`change-${unit.change}`">
+                    <span class="whole-package-diff-badge">{{ unit.change === 'added' ? t('Added', '新增') : unit.change === 'removed' ? t('Removed', '移除') : unit.change === 'updated' ? t('Updated', '更新') : t('Unchanged', '未变化') }}</span>
+                    <strong>{{ unit.sequence }}. {{ unit.title }}</strong>
+                    <small v-if="unit.change !== 'unchanged'">
+                      {{ t(`Questions: +${unit.questions.added} / updated ${unit.questions.updated} / removed ${unit.questions.removed}`, `题目：新增 ${unit.questions.added} / 更新 ${unit.questions.updated} / 移除 ${unit.questions.removed}`) }}
+                      <template v-if="unit.fields.length"> · {{ t('changed fields', '变化字段') }}: {{ unit.fields.join(', ') }}</template>
+                    </small>
+                  </div>
+                </div>
+              </template>
+            </div>
+
             <div class="whole-package-actions">
-              <button class="button secondary" type="button" :disabled="busy" @click="validatePackage(true)">{{ busy ? 'Validating…' : 'Validate preview' }}</button>
+              <button class="button secondary" type="button" :disabled="busy" @click="validatePackage(true)">{{ busy ? t('Validating…', '校验中…') : t('Validate preview', '校验预览') }}</button>
               <button class="button" type="button" :disabled="busy || !validateResult || !!validateResult.errors?.length" @click="importPackage">
-                {{ busy ? 'Importing…' : `Confirm import${validateResult?.summary ? ' (' + validateResult.summary.objective_units + ' objective units / ' + validateResult.summary.subjective_total + ' subjective)' : ''}` }}
+                {{ busy ? t('Importing…', '导入中…') : validateResult?.summary?.mode === 'update' ? t('Update existing paper', '更新已有试卷') : t(`Confirm import${validateResult?.summary ? ' (' + validateResult.summary.objective_units + ' objective units / ' + validateResult.summary.subjective_total + ' subjective)' : ''}`, `确认导入${validateResult?.summary ? '（客观题 ' + validateResult.summary.objective_units + ' 个单元 / 主观题 ' + validateResult.summary.subjective_total + ' 道）' : ''}`) }}
               </button>
             </div>
           </div>
         </template>
 
         <div v-if="result" class="whole-package-result" role="status">
-          <strong>Imported: {{ result.paper?.title }}</strong>
-          <p>
-            {{ result.mode === 'new' ? 'Created a new paper: ' : 'Attached to the existing paper: ' }}
-            <template v-if="result.objective_units || result.objective_questions">objective {{ result.objective_units }} units / {{ result.objective_questions }} questions; </template>
-            Subjective added: {{ result.subjective_created ?? result.created ?? 0 }}<template v-if="result.subjective_updated ?? result.updated">, updated {{ result.subjective_updated ?? result.updated }}</template>.
+          <strong>{{ result.mode === 'update' ? t(`Updated: ${result.paper?.title}`, `已更新：${result.paper?.title}`) : t(`Imported: ${result.paper?.title}`, `已导入：${result.paper?.title}`) }}</strong>
+          <p v-if="result.mode === 'update'">
+            {{ t(`Updated the existing paper in place. Questions: +${result.diff?.summary?.questions_added ?? 0} added / ${result.diff?.summary?.questions_updated ?? 0} updated / ${result.diff?.summary?.questions_removed ?? 0} removed. Subjective added: ${result.subjective_created ?? 0}, updated: ${result.subjective_updated ?? 0}.`, `已原地更新现有试卷。题目：新增 ${result.diff?.summary?.questions_added ?? 0} / 更新 ${result.diff?.summary?.questions_updated ?? 0} / 移除 ${result.diff?.summary?.questions_removed ?? 0}。主观题新增 ${result.subjective_created ?? 0} 道，更新 ${result.subjective_updated ?? 0} 道。`) }}
+          </p>
+          <p v-else>
+            {{ result.mode === 'new' ? t('Created a new paper: ', '已新建试卷：') : t('Attached to the existing paper: ', '已绑定到已有试卷：') }}
+            <template v-if="result.objective_units || result.objective_questions">{{ t(`objective ${result.objective_units} units / ${result.objective_questions} questions; `, `客观题 ${result.objective_units} 个单元 / ${result.objective_questions} 道题；`) }}</template>
+            {{ t(`Subjective added: ${result.subjective_created ?? result.created ?? 0}`, `主观题新增：${result.subjective_created ?? result.created ?? 0}`) }}<template v-if="result.subjective_updated ?? result.updated">{{ t(`, updated ${result.subjective_updated ?? result.updated}`, `，更新 ${result.subjective_updated ?? result.updated}`) }}</template>{{ t('.', '。') }}
+          </p>
+          <p v-if="result.safety_backup" class="whole-package-safety">
+            {{ t(`Safety snapshot saved as ${result.safety_backup}.`, `安全快照已保存为 ${result.safety_backup}。`) }}
           </p>
           <ul v-if="result.warnings?.length" class="whole-package-warnings-list">
             <li v-for="(item, index) in result.warnings" :key="'rw' + index">{{ item }}</li>
           </ul>
           <div class="whole-package-result-actions">
-            <button class="button secondary" type="button" @click="resetState()">Import another</button>
-            <button class="button" type="button" @click="close">Done</button>
+            <button class="button secondary" type="button" @click="resetState()">{{ t('Import another', '继续导入') }}</button>
+            <button class="button" type="button" @click="close">{{ t('Done', '完成') }}</button>
           </div>
         </div>
 
         <p v-if="error" class="error whole-package-error" role="alert">{{ error }}</p>
 
         <details class="whole-package-help">
-          <summary><Info :size="15" />Format guide</summary>
-          <p>Each item in <code>sections</code> needs <code>kind</code> (objective / subjective) and <code>type</code>. Objective types: <code>cloze / reading / part_b / word_bank / paragraph_matching / listening</code>; each question needs <code>number</code>, <code>options</code>, <code>answer</code> and optional <code>score</code>. Shared-candidate sections (e.g. Part B ordering/matching) put <code>options</code> at section level. Subjective types are <code>writing / translation</code> and may include <code>prompt / requirements / reference_answer / rubric / max_score / min_words / max_words / image / image_note</code>.</p>
-          <p>Zip layout: root <code>manifest.json</code> + <code>images/</code>. Subjective <code>image</code> is a relative path such as <code>images/writing.png</code>. Reference answers and rubrics may be left blank and updated later with a subjective-only package using the same <code>external_id</code> or title.</p>
+          <summary><Info :size="15" />{{ t('Format guide', '格式说明') }}</summary>
+          <p>{{ t('Each item in sections needs kind (objective / subjective) and type. Objective types: cloze / reading / part_b / word_bank / paragraph_matching / listening; each question needs number, options, answer and optional score. Shared-candidate sections (e.g. Part B ordering/matching) put options at section level. Subjective types are writing / translation and may include prompt / requirements / reference_answer / rubric / max_score / min_words / max_words / image / image_note.', 'sections 中每一项都需要 kind（objective / subjective）与 type。客观题类型：cloze / reading / part_b / word_bank / paragraph_matching / listening；每题需要 number、options、answer，可选 score。共享候选题型（如 Part B 排序/匹配）把 options 放在 section 级。主观题类型为 writing / translation，可包含 prompt / requirements / reference_answer / rubric / max_score / min_words / max_words / image / image_note。') }}</p>
+          <p>{{ t('Zip layout: root manifest.json + images/. Subjective image is a relative path such as images/writing.png. Reference answers and rubrics may be left blank and updated later with a subjective-only package using the same external_id or title.', 'zip 结构：根目录 manifest.json + images/。主观题 image 使用相对路径（如 images/writing.png）。参考答案与评分标准可留空，之后用以相同 external_id 或标题的主观题包更新。') }}</p>
         </details>
       </div>
 
       <footer class="app-dialog-actions whole-package-footer">
-        <button class="button secondary" type="button" :disabled="busy" @click="close">Close</button>
+        <button class="button secondary" type="button" :disabled="busy" @click="close">{{ t('Close', '关闭') }}</button>
       </footer>
     </div>
   </section>
@@ -726,6 +963,7 @@ function downloadExample() {
 .whole-package-result > strong { color: var(--ink); font-family: var(--font-display); font-size: 1.08rem; font-weight: 600; }
 .whole-package-result p { margin: 0; color: var(--ink-soft); }
 .whole-package-warnings-list { color: var(--muted); font-size: .78rem; }
+.whole-package-safety { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink-soft); font-size: .78rem; overflow-wrap: anywhere; }
 .whole-package-result-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 2px; }
 .whole-package-result-actions .button { min-height: 42px; padding: 8px 15px; font-size: .84rem; }
 .whole-package-error { margin: 0; color: var(--danger); font-size: .84rem; line-height: 1.65; }
@@ -744,4 +982,38 @@ function downloadExample() {
   .whole-package-toolbar .button, .whole-package-actions .button, .whole-package-result-actions .button { transition: none; }
   .whole-package-ai-spinner { animation: none; }
 }
+
+.whole-package-ai-resume { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--primary-faint); font-size: .84rem; line-height: 1.55; }
+.whole-package-ai-resume > div:first-child { flex: 1 1 280px; min-width: 0; display: grid; gap: 2px; }
+.whole-package-ai-resume strong { color: var(--ink); font-weight: 600; }
+.whole-package-ai-resume small { color: var(--muted); font-size: .77rem; overflow-wrap: anywhere; }
+.whole-package-ai-progress { align-items: center; flex-wrap: wrap; }
+.whole-package-ai-progress.cancelled { border-color: var(--line-strong); background: var(--bg-soft); }
+.whole-package-ai-progress-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.whole-package-ai-progress .button.compact { min-height: 36px; padding: 6px 11px; font-size: .8rem; }
+.whole-package-ai-progress.failed .button.secondary { color: var(--ink); background: var(--surface); border-color: var(--line-strong); }
+.whole-package-mode-hint-row { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.whole-package-mode-hint-row .whole-package-mode-hint { flex: 1 1 320px; }
+.whole-package-mode-hint-row .button { flex: none; min-height: 32px; padding: 5px 9px; font-size: .78rem; }
+.whole-package-conflict { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; padding: 12px 13px; border: 1px solid color-mix(in srgb, var(--danger) 32%, var(--line)); border-radius: 10px; background: var(--danger-soft); font-size: .84rem; line-height: 1.55; }
+.whole-package-conflict > div { flex: 1 1 360px; min-width: 0; display: grid; gap: 3px; }
+.whole-package-conflict strong { color: var(--ink); font-weight: 600; }
+.whole-package-conflict p { margin: 0; color: var(--ink-soft); font-weight: 550; overflow-wrap: anywhere; }
+.whole-package-conflict small { color: var(--muted); font-size: .78rem; line-height: 1.55; }
+.whole-package-conflict .button { flex: none; min-height: 36px; padding: 7px 12px; font-size: .8rem; }
+.whole-package-diff { display: grid; gap: 9px; padding: 12px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); font-size: .84rem; line-height: 1.55; }
+.whole-package-diff-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.whole-package-diff-head strong { color: var(--ink); font-weight: 600; }
+.whole-package-diff-state { padding: 3px 9px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-size: .72rem; font-weight: 600; white-space: nowrap; }
+.whole-package-diff-state.changed { background: var(--primary-faint); border-color: color-mix(in srgb, var(--primary) 24%, var(--line)); color: var(--primary); }
+.whole-package-diff-empty, .whole-package-diff-summary { margin: 0; color: var(--ink-soft); font-size: .8rem; overflow-wrap: anywhere; }
+.whole-package-diff-units { display: grid; gap: 6px; }
+.whole-package-diff-unit { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.whole-package-diff-unit > strong { color: var(--ink); font-size: .82rem; font-weight: 600; }
+.whole-package-diff-unit > small { flex-basis: 100%; color: var(--muted); font-size: .75rem; line-height: 1.5; overflow-wrap: anywhere; }
+.whole-package-diff-badge { padding: 2px 8px; border-radius: 999px; background: var(--bg-soft); color: var(--muted); font-size: .7rem; font-weight: 600; white-space: nowrap; }
+.whole-package-diff-unit.change-added .whole-package-diff-badge { background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); }
+.whole-package-diff-unit.change-updated .whole-package-diff-badge { background: var(--primary-faint); color: var(--primary); }
+.whole-package-diff-unit.change-removed .whole-package-diff-badge { background: var(--danger-soft); color: var(--danger); }
+.whole-package-diff-unit.change-removed > strong { color: var(--muted); text-decoration: line-through; }
 </style>

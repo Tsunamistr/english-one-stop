@@ -17,6 +17,8 @@ import {
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, del, get } from '../api'
+import { apiErrorText } from '../services/apiErrorText'
+import { useUiLanguage } from '../services/uiLanguage'
 import OptionSheet from './OptionSheet.vue'
 import { assistantSession } from '../services/assistantSession'
 import { agentInstructions, createDocument, documentStorage, outputName, runDocumentAgent } from '../services/documentAgent'
@@ -58,8 +60,9 @@ type Attachment = {
 
 
 const router = useRouter()
+const { t } = useUiLanguage()
 const { document: currentDocument, progress, messages, conversationId, input, loading, loadingData, attachments, reasoningEffort, models, conversations, error } = assistantSession
-const inputPlaceholder = '输入问题，Enter 发送，Shift + Enter 换行'
+const inputPlaceholder = computed(() => t('Ask a question — Enter to send, Shift + Enter for a new line', '输入问题，Enter 发送，Shift + Enter 换行'))
 
 
 const selectedModel = ref(localStorage.getItem('linjian-ai-model') || '')
@@ -161,12 +164,12 @@ const modelOptions = computed(() => models.value.map(model => ({
   hint: model.profile_name,
 })))
 
-const reasoningOptions = [
-  { value: '', label: '跟随配置' },
-  { value: 'low', label: '推理：低' },
-  { value: 'medium', label: '推理：中' },
-  { value: 'high', label: '推理：高' },
-]
+const reasoningOptions = computed(() => [
+  { value: '', label: t('Follow profile default', '跟随配置') },
+  { value: 'low', label: t('Reasoning: low', '推理：低') },
+  { value: 'medium', label: t('Reasoning: medium', '推理：中') },
+  { value: 'high', label: t('Reasoning: high', '推理：高') },
+])
 
 async function scrollToBottom() {
   await nextTick()
@@ -217,10 +220,10 @@ async function refreshModels() {
         })
       error.value = models.value.length
         ? ''
-        : '没有可用于对话的模型，请在“模型与 API”中检查本地模型服务，或添加一个 API 配置并选择要显示的模型。'
+        : t('No models are available for chat. Check the local model service in Models & API, or add an API profile and choose a visible model.', '没有可用于对话的模型，请在“模型与 API”中检查本地模型服务，或添加一个 API 配置并选择要显示的模型。')
     } catch {
       models.value = []
-      error.value = '暂时无法读取本机保存的模型配置，请稍后重新进入 AI 学习助手。'
+      error.value = t('Could not read the locally saved model profiles. Reopen AI Tutor in a moment.', '暂时无法读取本机保存的模型配置，请稍后重新进入 AI 学习助手。')
     }
   }
   if (!models.value.some(item => modelValue(item) === selectedModel.value)) {
@@ -278,7 +281,7 @@ async function openConversation(id: number) {
     if (window.innerWidth <= 820) historyOpen.value = false
     await scrollToBottom()
   } catch (cause) {
-    error.value = String(cause)
+    error.value = apiErrorText(cause)
   } finally {
     loadingData.value = false
   }
@@ -306,7 +309,7 @@ async function sendMessage() {
 
   messages.value.push({
     role: 'user',
-    content: text || '(图片)',
+    content: text || t('(image)', '(图片)'),
     ...(currentAttachments.length
       ? { attachments: currentAttachments.map(({ name, dataUrl }) => ({ name, dataUrl })) }
       : {}),
@@ -342,21 +345,21 @@ async function sendMessage() {
     if (requestController.signal.aborted || cause?.name === 'AbortError') {
       messages.value.push({
         role: 'assistant',
-        content: '已停止等待本次回答。你可以调整问题后重新发送。',
+        content: t('Stopped waiting for this reply. Adjust the question and send it again.', '已停止等待本次回答。你可以调整问题后重新发送。'),
         error: true,
       })
     } else {
       const description = String(cause?.message || cause)
       if (attachmentPayload.length && VISION_ERROR_PATTERN.test(description)) {
         noVisionModels.value.add(modelIdentity(selection))
-        visionError.value = '当前模型不支持视觉识别，请更换模型后再次尝试。'
+        visionError.value = t('This model does not support image input. Choose another model and try again.', '当前模型不支持视觉识别，请更换模型后再次尝试。')
         input.value = text
         attachments.value = currentAttachments
         messages.value.pop()
       } else {
         messages.value.push({
           role: 'assistant',
-          content: `暂时无法回答：${String(cause)}`,
+          content: t(`Could not answer right now: ${apiErrorText(cause)}`, `暂时无法回答：${apiErrorText(cause)}`),
           error: true,
         })
       }
@@ -426,9 +429,9 @@ async function sendDocumentMessage() {
     messages.value.push({ role: 'assistant', content: answer })
     await refreshConversations()
   } catch (cause) {
-    const description = abort.signal.aborted ? '已停止任务；已执行的修改保留在工作副本。' : String(cause)
+    const description = abort.signal.aborted ? t('Task stopped. Changes already made remain in the working copy.', '已停止任务；已执行的修改保留在工作副本。') : apiErrorText(cause)
     messages.value.push({ role: 'assistant', content: description, error: true })
-    try { await documentStorage(id, doc) } catch { error.value = '工作副本未能保存到本机，请在离开应用前下载。' }
+    try { await documentStorage(id, doc) } catch { error.value = t('The working copy could not be saved locally. Download it before leaving the app.', '工作副本未能保存到本机，请在离开应用前下载。') }
   } finally {
     loading.value = false
     assistantSession.controller = null
@@ -478,24 +481,24 @@ onBeforeUnmount(() => {
         <h1>AI Tutor</h1>
       </div>
       <button class="button secondary" type="button" @click="openSettings">
-        <Settings :size="17" />模型与 API
+        <Settings :size="17" />{{ t('Models & API', '模型与 API') }}
       </button>
     </header>
 
-    <section class="ai-workspace card" :class="{ 'history-closed': !historyOpen }" aria-label="AI 学习助手工作区">
-      <aside class="ai-conversation-sidebar" :class="{ open: historyOpen }" aria-label="历史对话">
+    <section class="ai-workspace card" :class="{ 'history-closed': !historyOpen }" :aria-label="t('AI Tutor workspace', 'AI 学习助手工作区')">
+      <aside class="ai-conversation-sidebar" :class="{ open: historyOpen }" :aria-label="t('Conversation history', '历史对话')">
         <header class="ai-conversation-head">
           <div>
             <span class="ai-assistant-icon"><History :size="19" /></span>
-            <span><strong>历史对话</strong><small>{{ conversations.length }} 个本地会话</small></span>
+            <span><strong>{{ t('History', '历史对话') }}</strong><small>{{ t(`${conversations.length} local conversation${conversations.length === 1 ? '' : 's'}`, `${conversations.length} 个本地会话`) }}</small></span>
           </div>
-          <button type="button" aria-label="收起历史对话" @click="historyOpen=false">
+          <button type="button" :aria-label="t('Collapse history', '收起历史对话')" @click="historyOpen=false">
             <PanelLeftClose :size="19" />
           </button>
         </header>
 
         <button class="ai-new-chat" :class="{ secondary: !models.length && !loadingData }" type="button" @click="startNewConversation">
-          <Plus :size="17" />新对话
+          <Plus :size="17" />{{ t('New chat', '新对话') }}
         </button>
 
         <div v-if="conversations.length" class="ai-history-list">
@@ -506,21 +509,21 @@ onBeforeUnmount(() => {
             :class="{ active: conversationId === item.id }"
           >
             <button type="button" @click="openConversation(item.id)">
-              <span>{{ item.title }}</span><small>{{ item.message_count }} 条消息</small>
+              <span>{{ item.title }}</span><small>{{ t(`${item.message_count} message${item.message_count === 1 ? '' : 's'}`, `${item.message_count} 条消息`) }}</small>
             </button>
-            <button type="button" aria-label="删除此对话" @click="removeConversation(item.id)">
+            <button type="button" :aria-label="t('Delete this conversation', '删除此对话')" @click="removeConversation(item.id)">
               <Trash2 :size="15" />
             </button>
           </div>
         </div>
-        <div v-else class="ai-history-empty">还没有保存的对话</div>
+        <div v-else class="ai-history-empty">{{ t('No saved conversations yet', '还没有保存的对话') }}</div>
       </aside>
 
       <button
         v-if="historyOpen"
         class="ai-history-dismiss-area"
         type="button"
-        aria-label="返回当前对话"
+        :aria-label="t('Back to current conversation', '返回当前对话')"
         @click="historyOpen=false"
       />
 
@@ -530,27 +533,27 @@ onBeforeUnmount(() => {
             <button
               v-if="!historyOpen"
               type="button"
-              title="显示历史对话"
-              aria-label="显示历史对话"
+              :title="t('Show conversation history', '显示历史对话')"
+              :aria-label="t('Show conversation history', '显示历史对话')"
               @click="historyOpen=true"
             >
               <PanelLeftOpen :size="19" />
             </button>
-            <span><strong>{{ conversationId ? '继续对话' : '新的学习对话' }}</strong></span>
+            <span><strong>{{ conversationId ? t('Continue conversation', '继续对话') : t('New study conversation', '新的学习对话') }}</strong></span>
           </div>
         </header>
 
         <div ref="messageList" class="ai-messages" aria-live="polite">
           <div v-if="!models.length && !loadingData" class="ai-empty-state">
             <span><Settings :size="23" /></span>
-            <strong>还没有可用的模型</strong>
-            <p>请在「模型与 API」中确认本地模型服务已启动，或添加 API 配置并选择要显示的模型。</p>
-            <button class="button compact" type="button" @click="openSettings">配置模型与 API</button>
+            <strong>{{ t('No model available yet', '还没有可用的模型') }}</strong>
+            <p>{{ t('Check that your local model service is running in Models & API, or add an API profile and select a visible model.', '请在「模型与 API」中确认本地模型服务已启动，或添加 API 配置并选择要显示的模型。') }}</p>
+            <button class="button compact" type="button" @click="openSettings">{{ t('Configure Models & API', '配置模型与 API') }}</button>
           </div>
           <div v-else-if="!messages.length" class="ai-empty-state">
             <span><Bot :size="23" /></span>
-            <strong>把疑问留在这里</strong>
-            <p>可以询问长难句、选项差异、词义和学习方法。切换模型不会改动全局默认配置。</p>
+            <strong>{{ t('Leave your questions here', '把疑问留在这里') }}</strong>
+            <p>{{ t('Ask about long sentences, option differences, word meanings and study methods. Switching models does not change the global default profile.', '可以询问长难句、选项差异、词义和学习方法。切换模型不会改动全局默认配置。') }}</p>
           </div>
           <article
             v-for="(message, index) in messages"
@@ -576,7 +579,7 @@ onBeforeUnmount(() => {
           </article>
           <article v-if="loading" class="ai-message assistant">
             <span class="ai-message-avatar"><Bot :size="15" /></span>
-            <div class="ai-thinking"><LoaderCircle :size="16" class="spinning" />{{ progress.at(-1) || '等待模型回答…' }}</div>
+            <div class="ai-thinking"><LoaderCircle :size="16" class="spinning" />{{ progress.at(-1) || t('Waiting for the model…', '等待模型回答…') }}</div>
           </article>
         </div>
 
@@ -584,15 +587,15 @@ onBeforeUnmount(() => {
 
         <form v-if="models.length || loadingData" class="ai-composer" @submit.prevent="sendMessage">
           <div v-if="currentDocument" class="ai-document-bar">
-            <span>{{ currentDocument.name }} · 工作副本 v{{ currentDocument.revision }}</span>
-            <button type="button" class="button secondary compact" :disabled="loading" @click="downloadDocument">下载副本</button>
+            <span>{{ currentDocument.name }} · {{ t('Working copy', '工作副本') }} v{{ currentDocument.revision }}</span>
+            <button type="button" class="button secondary compact" :disabled="loading" @click="downloadDocument">{{ t('Download copy', '下载副本') }}</button>
           </div>
           <details v-if="progress.length" class="ai-tool-progress">
-            <summary>任务进度 · {{ progress.at(-1) }}</summary>
+            <summary>{{ t('Task progress', '任务进度') }} · {{ progress.at(-1) }}</summary>
             <ol><li v-for="(step, index) in progress" :key="index">{{ step }}</li></ol>
           </details>
           <input ref="documentInput" class="ai-file-input" type="file" accept=".docx" @change="chooseDocument">
-          <button type="button" class="button secondary compact" :disabled="loading || loadingData" @click="documentInput?.click()">添加 Word</button>
+          <button type="button" class="button secondary compact" :disabled="loading || loadingData" @click="documentInput?.click()">{{ t('Add Word', '添加 Word') }}</button>
           <div v-if="attachments.length" class="ai-attachment-strip">
             <span v-for="item in attachments" :key="item.id" class="ai-attachment-chip">
               <img :src="item.dataUrl" alt="">
@@ -600,7 +603,7 @@ onBeforeUnmount(() => {
                 <strong>{{ item.name }}</strong>
                 <small>{{ formatSize(item.size) }}</small>
               </span>
-              <button type="button" aria-label="移除附件" @click="removeAttachment(item.id)">
+              <button type="button" :aria-label="t('Remove attachment', '移除附件')" @click="removeAttachment(item.id)">
                 <X :size="14" />
               </button>
             </span>
@@ -611,7 +614,7 @@ onBeforeUnmount(() => {
             maxlength="20000"
             :disabled="!models.length"
             :placeholder="inputPlaceholder"
-            aria-label="向 AI 学习助手提问"
+            :aria-label="t('Ask AI Tutor a question', '向 AI 学习助手提问')"
             @keydown="handleInputKey"
           />
           <input
@@ -627,8 +630,8 @@ onBeforeUnmount(() => {
               class="ai-attach-button"
               type="button"
               :disabled="loading || attachDisabled || !!currentDocument"
-              :title="attachDisabled ? '该模型此前拒绝图片输入，请更换模型后再上传' : '添加图片'"
-              aria-label="添加图片"
+              :title="attachDisabled ? t('This model previously rejected image input. Choose another model before uploading.', '该模型此前拒绝图片输入，请更换模型后再上传') : t('Add image', '添加图片')"
+              :aria-label="t('Add image', '添加图片')"
               @click="triggerAttach"
             >
               <Plus :size="18" />
@@ -637,9 +640,9 @@ onBeforeUnmount(() => {
               <OptionSheet
                 v-model="selectedModel"
                 :items="modelOptions"
-                title="切换对话模型"
+                :title="t('Switch chat model', '切换对话模型')"
                 searchable
-                :placeholder="models.length ? '选择对话模型' : '暂无可用模型'"
+                :placeholder="models.length ? t('Choose a chat model', '选择对话模型') : t('No models available', '暂无可用模型')"
                 :disabled="!models.length || loading"
               />
             </div>
@@ -647,8 +650,8 @@ onBeforeUnmount(() => {
               <OptionSheet
                 v-model="reasoningEffort"
                 :items="reasoningOptions"
-                title="本次对话推理强度"
-                :placeholder="reasoningEffort ? '' : '跟随配置'"
+                :title="t('Reasoning effort for this chat', '本次对话推理强度')"
+                :placeholder="reasoningEffort ? '' : t('Follow profile default', '跟随配置')"
                 :disabled="loading"
               />
             </div>
@@ -656,7 +659,7 @@ onBeforeUnmount(() => {
               v-if="loading"
               class="ai-send-button stop"
               type="button"
-              aria-label="停止等待回答"
+              :aria-label="t('Stop waiting for the reply', '停止等待回答')"
               @click="stopMessage"
             >
               <Square :size="16" />
@@ -665,7 +668,7 @@ onBeforeUnmount(() => {
               v-else
               class="ai-send-button"
               type="submit"
-              aria-label="发送问题"
+              :aria-label="t('Send question', '发送问题')"
               :disabled="(!input.trim() && !attachments.length) || !activeModel"
             >
               <Send :size="17" />
@@ -684,8 +687,8 @@ onBeforeUnmount(() => {
         <div class="ai-vision-dialog card">
           <span class="ai-vision-dialog-icon"><ImageOff :size="22" /></span>
           <strong>{{ visionError }}</strong>
-          <p>换一个支持图片输入的模型后，重新发送即可。</p>
-          <button class="button" type="button" @click="visionError = ''">知道了</button>
+          <p>{{ t('Switch to a model that supports image input, then send again.', '换一个支持图片输入的模型后，重新发送即可。') }}</p>
+          <button class="button" type="button" @click="visionError = ''">{{ t('Got it', '知道了') }}</button>
         </div>
       </div>
     </section>

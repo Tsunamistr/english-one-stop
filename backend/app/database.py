@@ -601,6 +601,35 @@ CREATE INDEX IF NOT EXISTS idx_question_bank_assets_lookup
     ON question_bank_assets(package_id, content_version, asset_id);
 CREATE INDEX IF NOT EXISTS idx_question_bank_revisions_paper
     ON question_bank_revisions(paper_external_key, created_at DESC);
+
+/* AI whole-paper extraction jobs survive page refreshes and process restarts. */
+CREATE TABLE IF NOT EXISTS paper_extraction_jobs (
+    id TEXT PRIMARY KEY,
+    status TEXT NOT NULL DEFAULT 'queued',
+    stage TEXT NOT NULL DEFAULT '',
+    stage_code TEXT NOT NULL DEFAULT '',
+    stage_params TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    started_at TEXT,
+    finished_at TEXT,
+    error TEXT NOT NULL DEFAULT '',
+    error_code TEXT NOT NULL DEFAULT '',
+    error_en TEXT NOT NULL DEFAULT '',
+    error_zh TEXT NOT NULL DEFAULT '',
+    warnings TEXT NOT NULL DEFAULT '[]',
+    result TEXT,
+    input_files TEXT NOT NULL DEFAULT '[]',
+    answer_files TEXT NOT NULL DEFAULT '[]',
+    profile_id INTEGER,
+    profile_name TEXT NOT NULL DEFAULT '',
+    model_id TEXT NOT NULL DEFAULT '',
+    model_name TEXT NOT NULL DEFAULT '',
+    cancel_requested INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_paper_extraction_jobs_status
+    ON paper_extraction_jobs(status, updated_at DESC);
 """
 
 

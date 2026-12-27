@@ -16,6 +16,8 @@ import {
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { get, post } from '../api'
+import { apiErrorText } from '../services/apiErrorText'
+import { useUiLanguage } from '../services/uiLanguage'
 import { confirmDialog } from '../platform/dialogs'
 import { wrongListReturn } from '../services/wrongListReturn'
 
@@ -59,6 +61,7 @@ type AnalysisStatus = {
   aggregate: AnalysisAggregate | null
 }
 
+const { t, uiLanguage } = useUiLanguage()
 const router = useRouter()
 const landscape = ref(true)
 const view = ref<'current' | 'mastered' | 'all' | 'frequent'>(useRoute().query.view === 'frequent' ? 'frequent' : 'current')
@@ -168,7 +171,7 @@ function leaveSelection() {
 function dateLabel(value: string) {
   const normalized = String(value || '').replace(' ', 'T')
   const date = new Date(normalized.endsWith('Z') ? normalized : `${normalized}Z`)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(uiLanguage.value === 'zh' ? 'zh-CN' : 'en-US', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
 async function retryUnit(unit: WrongUnit) {
@@ -184,7 +187,7 @@ async function retryUnit(unit: WrongUnit) {
     })
     router.push(`/practice/${session.id}`)
   } catch (cause) {
-    error.value = `${unit.unit_title}重做启动失败：${String(cause)}`
+    error.value = t(`${unit.unit_title} redo could not start: ${apiErrorText(cause)}`, `${unit.unit_title}重做启动失败：${apiErrorText(cause)}`)
   } finally {
     startingKey.value = ''
   }
@@ -202,7 +205,7 @@ async function retryRound(unit: WrongUnit, retry: RetryRound) {
     })
     router.push(`/practice/${session.id}`)
   } catch (cause) {
-    error.value = `${unit.unit_title}记录打开失败：${String(cause)}`
+    error.value = t(`Could not open the ${unit.unit_title} record: ${apiErrorText(cause)}`, `${unit.unit_title}记录打开失败：${apiErrorText(cause)}`)
   } finally {
     startingKey.value = ''
   }
@@ -216,13 +219,13 @@ async function analyzeUnit(unit: WrongUnit) {
     return
   }
   const status = analysisStatuses.value[unit.unit_id]
-  const title = `${unit.year} 年${unit.unit_title}`
+  const title = t(`${unit.year} · ${unit.unit_title}`, `${unit.year} 年 ${unit.unit_title}`)
   if (status?.locked) {
     scrollPositionBeforeAnalysis = window.scrollY
     analysisTitle.value = title
     analysis.value = status.report
     analysisAggregate.value = status.aggregate || null
-    analysisNote.value = '以上是上次分析结果的本地缓存。完成这篇错题的下一次正式重做后，才能重新分析。'
+    analysisNote.value = t('The above is the cached result of the previous analysis. Complete the next formal redo of this mistake set before analyzing again.', '以上是上次分析结果的本地缓存。完成这篇错题的下一次正式重做后，才能重新分析。')
     await nextTick()
     analysisReport.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     return
@@ -233,17 +236,17 @@ async function analyzeUnit(unit: WrongUnit) {
   try {
     const result: any = await post('/ai/analyze-wrong', {
       question_ids: unit.current_question_ids,
-      focus: `只分析${title}范围内的错题，概括薄弱能力、干扰项倾向和下一步练习建议。`,
+      focus: t(`Analyze only the mistakes in ${title}, summarizing weak skills, distractor tendencies and next practice suggestions.`, `只分析${title}范围内的错题，概括薄弱能力、干扰项倾向和下一步练习建议。`),
       scope_title: title,
     })
     const content = String(result?.analysis || '').trim()
-    if (!content) throw new Error('模型没有返回可显示的分析内容')
+    if (!content) throw new Error(t('The model returned no analysis content to display', '模型没有返回可显示的分析内容'))
     analysisTitle.value = title
     analysis.value = content
     analysisAggregate.value = result.aggregate || null
     analysisNote.value = result.cached
-      ? '以上是上次分析结果的本地缓存。完成下一次正式重做后才能重新分析。'
-      : '分析结果已保存到本地；完成下一次正式重做后，可再次分析并对比作答。'
+      ? t('The above is the cached result of the previous analysis. Complete the next formal redo before analyzing again.', '以上是上次分析结果的本地缓存。完成下一次正式重做后才能重新分析。')
+      : t('The analysis was saved locally. After the next formal redo, you can analyze again and compare answers.', '分析结果已保存到本地；完成下一次正式重做后，可再次分析并对比作答。')
     analysisStatuses.value = {
       ...analysisStatuses.value,
       [unit.unit_id]: { unit_id: unit.unit_id, report_id: Number(result.report_id || 0), locked: true, report: content, aggregate: result.aggregate || null },
@@ -251,7 +254,7 @@ async function analyzeUnit(unit: WrongUnit) {
     await nextTick()
     analysisReport.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   } catch (cause) {
-    error.value = `${title}分析失败：${String(cause)}`
+    error.value = t(`Analysis for ${title} failed: ${apiErrorText(cause)}`, `${title}分析失败：${apiErrorText(cause)}`)
   } finally {
     analyzingKey.value = ''
   }
@@ -266,9 +269,9 @@ function closeAnalysis() {
 
 function analysisLabel(unit: WrongUnit) {
   const status = analysisStatuses.value[unit.unit_id]
-  if (landscape.value && status?.report_id) return '查看分析'
-  if (status?.locked) return '查看分析'
-  return status ? '重新分析' : '分析'
+  if (landscape.value && status?.report_id) return t('View analysis', '查看分析')
+  if (status?.locked) return t('View analysis', '查看分析')
+  return status ? t('Analyze again', '重新分析') : t('Analyze', '分析')
 }
 
 async function archive(unitIds: number[]) {
@@ -276,12 +279,13 @@ async function archive(unitIds: number[]) {
   if (!ids.length) return
   moreMenuFor.value = null
   const confirmed = await confirmDialog({
-    title: `删除 ${ids.length} 个篇目的错题记录？`,
+    title: t(`Delete mistake records for ${ids.length} section${ids.length === 1 ? '' : 's'}?`, `删除 ${ids.length} 个篇目的错题记录？`),
     message: [
-      `将删除${ids.length > 1 ? '这些篇目' : '该篇目'}的全部当前错题和重做记录。`,
-      '内容将在回收站保留七天，期间可以恢复。',
+      t(`All current mistakes and redo history for ${ids.length > 1 ? 'these sections' : 'this section'} will be deleted.`, `将删除${ids.length > 1 ? '这些篇目' : '该篇目'}的全部当前错题和重做记录。`),
+      t('They stay in Trash for seven days and can be restored during that time.', '内容将在回收站保留七天，期间可以恢复。'),
     ],
-    confirmLabel: '移入回收站',
+    confirmLabel: t('Move to Trash', '移入回收站'),
+    cancelLabel: t('Cancel', '取消'),
     danger: true,
   })
   if (!confirmed) return
@@ -291,7 +295,7 @@ async function archive(unitIds: number[]) {
     leaveSelection()
     await load()
   } catch (cause) {
-    error.value = `删除失败：${String(cause)}`
+    error.value = t(`Delete failed: ${apiErrorText(cause)}`, `删除失败：${apiErrorText(cause)}`)
   }
 }
 </script>
@@ -311,15 +315,15 @@ async function archive(unitIds: number[]) {
     </div>
 
     <div class="wrong-view-switch" role="group" aria-label="Filter mistakes">
-      <label v-for="item in [{ key: 'current', label: 'To redo' }, { key: 'frequent', label: 'Frequent' }, { key: 'mastered', label: 'Mastered' }, { key: 'all', label: 'All records' }]" :key="item.key" class="selection-option" :class="{ active: view === item.key }"><input v-model="view" type="radio" name="wrong-filter" :value="item.key"><Check v-if="view === item.key" :size="14" aria-hidden="true" /><span>{{ item.label }}</span></label>
+      <label v-for="item in [{ key: 'current', label: t('To redo', '待重做') }, { key: 'frequent', label: t('Frequent', '高频') }, { key: 'mastered', label: t('Mastered', '已掌握') }, { key: 'all', label: t('All records', '全部记录') }]" :key="item.key" class="selection-option" :class="{ active: view === item.key }"><input v-model="view" type="radio" name="wrong-filter" :value="item.key"><Check v-if="view === item.key" :size="14" aria-hidden="true" /><span>{{ item.label }}</span></label>
     </div>
 
     <div v-if="error" class="warning">{{ error }}</div>
     <section v-if="analysis" ref="analysisReport" class="card ai-report" tabindex="-1" aria-live="polite">
-      <div class="section-title wrong-report-title"><div><h3>{{ analysisTitle }}分析</h3></div><button class="button ghost compact" @click="closeAnalysis">收起</button></div>
+      <div class="section-title wrong-report-title"><div><h3>{{ t(`${analysisTitle} analysis`, `${analysisTitle}分析`) }}</h3></div><button class="button ghost compact" @click="closeAnalysis">{{ t('Hide', '收起') }}</button></div>
       <div v-if="analysisAggregate" class="wrong-analysis-summary">
-        <strong>{{ analysisAggregate.question_count }} 道错题参与本次匿名诊断</strong>
-        <div v-for="category in analysisAggregate.categories" :key="category.code" class="wrong-analysis-category"><span>{{ category.label }}</span><span>{{ category.count }} 道 · {{ category.percentage }}%</span></div>
+        <strong>{{ t(`${analysisAggregate.question_count} mistakes in this anonymous diagnosis`, `${analysisAggregate.question_count} 道错题参与本次匿名诊断`) }}</strong>
+        <div v-for="category in analysisAggregate.categories" :key="category.code" class="wrong-analysis-category"><span>{{ category.label }}</span><span>{{ t(`${category.count} questions · ${category.percentage}%`, `${category.count} 道 · ${category.percentage}%`) }}</span></div>
       </div>
       <div class="wrong-analysis-copy">{{ analysis }}</div>
       <p v-if="analysisNote" class="wrong-analysis-cache-note">{{ analysisNote }}</p>
@@ -332,7 +336,7 @@ async function archive(unitIds: number[]) {
     <div v-if="grouped.length" class="wrong-tree">
       <section v-for="group in grouped" :key="group.year" class="wrong-year card">
         <div class="wrong-level-row wrong-year-row">
-          <label v-if="selecting" class="wrong-select" @click.stop><input type="checkbox" :checked="yearSelection(group).checked" :indeterminate="yearSelection(group).indeterminate" :aria-label="`选择 ${group.year} 年全部篇目`" @change="toggleYearSelection(group)"></label>
+          <label v-if="selecting" class="wrong-select" @click.stop><input type="checkbox" :checked="yearSelection(group).checked" :indeterminate="yearSelection(group).indeterminate" :aria-label="t(`Select all sections for ${group.year}`, `选择 ${group.year} 年全部篇目`)" @change="toggleYearSelection(group)"></label>
           <button class="wrong-expand-button" type="button" :aria-expanded="openYears.has(group.year)" @click="toggleYear(group.year)">
             <span class="wrong-level-icon"><BookOpenText :size="20" /></span><span class="wrong-level-copy"><strong>{{ group.year }}</strong><span>{{ group.units.length }} units</span></span><ChevronDown :size="19" class="wrong-chevron" :class="{ open: openYears.has(group.year) }" />
           </button>
@@ -340,32 +344,32 @@ async function archive(unitIds: number[]) {
         <div v-show="openYears.has(group.year)" class="wrong-units">
           <article v-for="unit in group.units" :key="unit.unit_id" class="wrong-unit-block">
             <div class="wrong-unit-row" :class="{ selectable: selecting }">
-              <label v-if="selecting" class="wrong-select"><input type="checkbox" :checked="selected.has(unit.unit_id)" :aria-label="`选择 ${unit.unit_title}`" readonly tabindex="-1"></label>
+              <label v-if="selecting" class="wrong-select"><input type="checkbox" :checked="selected.has(unit.unit_id)" :aria-label="t(`Select ${unit.unit_title}`, `选择 ${unit.unit_title}`)" readonly tabindex="-1"></label>
               <button
                 class="wrong-unit-expand"
                 type="button"
                 :aria-expanded="selecting ? undefined : openUnits.has(unit.unit_id)"
                 @click="selecting ? toggleSelected(unit.unit_id) : toggleUnit(unit.unit_id)"
               >
-                <span class="wrong-level-icon unit"><FileText :size="17" /></span><span class="wrong-level-copy"><strong>{{ unit.unit_title }}</strong><small v-if="unit.content_revision">Question text updated; old answers and stats kept</small><span>重做 {{ unit.retry_count }} 次 · 剩余 {{ unit.current_count }} 道</span></span><ChevronDown v-if="!selecting" :size="18" class="wrong-chevron" :class="{ open: openUnits.has(unit.unit_id) }" />
+                <span class="wrong-level-icon unit"><FileText :size="17" /></span><span class="wrong-level-copy"><strong>{{ unit.unit_title }}</strong><small v-if="unit.content_revision">Question text updated; old answers and stats kept</small><span>{{ t(`Redone ${unit.retry_count} times · ${unit.current_count} remaining`, `重做 ${unit.retry_count} 次 · 剩余 ${unit.current_count} 道`) }}</span></span><ChevronDown v-if="!selecting" :size="18" class="wrong-chevron" :class="{ open: openUnits.has(unit.unit_id) }" />
               </button>
               <div v-if="!selecting" class="wrong-scope-actions">
-                <button class="button compact wrong-retry-button" type="button" :disabled="!unit.current_count || Boolean(startingKey)" @click="retryUnit(unit)"><Play :size="14" />{{ startingKey === `unit-${unit.unit_id}` ? 'Starting…' : 'Redo' }}</button>
+                <button class="button compact wrong-retry-button" type="button" :disabled="!unit.current_count || Boolean(startingKey)" @click="retryUnit(unit)"><Play :size="14" />{{ startingKey === `unit-${unit.unit_id}` ? t('Starting…', '启动中…') : t('Redo', '重做') }}</button>
                 <button v-if="landscape" class="button compact wrong-analysis-button" type="button" :disabled="!unit.current_count && !analysisStatuses[unit.unit_id]?.report_id" @click="analyzeUnit(unit)"><Sparkles :size="14" /><span>{{ analysisLabel(unit) }}</span></button>
                 <button class="button compact danger-text wrong-delete-button" type="button" @click="archive([unit.unit_id])"><Trash2 :size="14" />Delete</button>
                 <div v-if="!landscape" class="wrong-more">
-                  <button class="icon-button" type="button" :aria-label="`${unit.unit_title} 更多操作`" :aria-expanded="moreMenuFor === unit.unit_id" @click="moreMenuFor = moreMenuFor === unit.unit_id ? null : unit.unit_id">
+                  <button class="icon-button" type="button" :aria-label="t(`${unit.unit_title} more actions`, `${unit.unit_title} 更多操作`)" :aria-expanded="moreMenuFor === unit.unit_id" @click="moreMenuFor = moreMenuFor === unit.unit_id ? null : unit.unit_id">
                     <MoreHorizontal :size="17" />
                   </button>
                   <div v-if="moreMenuFor === unit.unit_id" class="wrong-more-menu" role="menu">
-                    <button class="wrong-more-item" role="menuitem" type="button" :disabled="!unit.current_count || Boolean(analyzingKey)" @click="analyzeUnit(unit)"><Sparkles :size="14" />{{ analyzingKey === `unit-${unit.unit_id}` ? '分析中…' : analysisLabel(unit) }}</button>
+                    <button class="wrong-more-item" role="menuitem" type="button" :disabled="!unit.current_count || Boolean(analyzingKey)" @click="analyzeUnit(unit)"><Sparkles :size="14" />{{ analyzingKey === `unit-${unit.unit_id}` ? t('Analyzing…', '分析中…') : analysisLabel(unit) }}</button>
                   </div>
                 </div>
               </div>
             </div>
             <div v-show="openUnits.has(unit.unit_id)" class="wrong-round-list">
               <button v-for="retry in unit.rounds" :key="retry.id" class="wrong-round-row" type="button" :disabled="!retry.remaining_question_ids.length || Boolean(startingKey)" @click="retryRound(unit, retry)">
-                <Clock3 :size="15" /><span>{{ dateLabel(retry.submitted_at) }}</span><strong>Accuracy {{ retry.accuracy }}%</strong><span>{{ retry.wrong_count }} left</span><Play v-if="retry.remaining_question_ids.length" :size="14" />
+                <Clock3 :size="15" /><span>{{ dateLabel(retry.submitted_at) }}</span><strong>{{ t(`Accuracy ${retry.accuracy}%`, `正确率 ${retry.accuracy}%`) }}</strong><span>{{ t(`${retry.wrong_count} left`, `剩余 ${retry.wrong_count} 道`) }}</span><Play v-if="retry.remaining_question_ids.length" :size="14" />
               </button>
               <div v-if="!unit.rounds.length" class="wrong-round-empty">No redo attempts yet</div>
             </div>

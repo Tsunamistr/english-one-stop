@@ -7,9 +7,11 @@ standalone subjective tables and is bound to the new/existing paper.
 """
 from __future__ import annotations
 
+import json
 import sqlite3
 from typing import Any
 
+from ..api_errors import ApiError
 from ..database import get_active_profile_id
 from . import subjective
 from .docx_parser import publish_draft
@@ -220,9 +222,266 @@ def _find_paper(connection: sqlite3.Connection, year: int, subject: str, title: 
     return rows
 
 
+def _canonical_json(value: Any) -> str:
+    try:
+        return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    except Exception:
+        return str(value)
+
+
+def _shared_subset_equal(existing: dict[str, Any], incoming: dict[str, Any]) -> bool:
+    return all(_canonical_json(existing.get(key)) == _canonical_json(value) for key, value in incoming.items())
+
+
+def _question_change_fields(
+    existing_row: Any,
+    existing_options: list[Any],
+    incoming: dict[str, Any],
+) -> list[str]:
+    fields: list[str] = []
+    if str(existing_row["stem"] or "") != str(incoming.get("stem") or ""):
+        fields.append("stem")
+    if str(existing_row["answer"] or "").upper() != str(incoming.get("answer") or "").upper():
+        fields.append("answer")
+    try:
+        if abs(float(existing_row["score"] or 0) - float(incoming.get("score") or 0)) > 1e-9:
+            fields.append("score")
+    except (TypeError, ValueError):
+        if existing_row["score"] != incoming.get("score"):
+            fields.append("score")
+    existing_pairs = [(str(row["stable_key"]), str(row["content"] or "")) for row in existing_options]
+    incoming_pairs = [(str(option["key"]), str(option["content"] or "")) for option in incoming.get("options") or []]
+    if existing_pairs != incoming_pairs:
+        fields.append("options")
+    try:
+        existing_meta = json.loads(existing_row["metadata"] or "{}")
+    except Exception:
+        existing_meta = {}
+    if _canonical_json(existing_meta) != _canonical_json(incoming.get("metadata") or {}):
+        fields.append("metadata")
+    return fields
+
+
+def _build_update_diff(
+    connection: sqlite3.Connection,
+    target: dict[str, Any],
+    paper_info: dict[str, Any],
+    objective_sections: list[dict[str, Any]],
+    subjective_normalized: list[dict[str, Any]],
+) -> dict[str, Any]:
+    paper_id = int(target["id"])
+    existing_paper = connection.execute(
+        "SELECT id, year, subject, title, profile_id FROM papers WHERE id = ?", (paper_id,)
+    ).fetchone()
+    paper_changes: list[str] = []
+    if existing_paper is not None:
+        for field, incoming in (
+            ("year", target.get("year")),
+            ("subject", target.get("subject")),
+            ("title", target.get("title")),
+        ):
+            if incoming not in (None, "") and str(existing_paper[field]) != str(incoming):
+                paper_changes.append(field)
+
+    existing_units = connection.execute(
+        "SELECT id, unit_type, subtype, title, sequence, passage, shared_data FROM units WHERE paper_id = ? ORDER BY sequence, id",
+        (paper_id,),
+    ).fetchall()
+    existing_by_sequence = {int(row["sequence"]): row for row in existing_units}
+    incoming_by_sequence = {int(unit["sequence"]): unit for unit in objective_sections}
+
+    unit_diffs: list[dict[str, Any]] = []
+    summary = {
+        "units_added": 0, "units_updated": 0, "units_unchanged": 0, "units_removed": 0,
+        "questions_added": 0, "questions_updated": 0, "questions_unchanged": 0, "questions_removed": 0,
+    }
+
+    def existing_questions(unit_id: int) -> dict[int, Any]:
+        rows = connection.execute(
+            "SELECT id, number, stem, answer, score, metadata FROM questions WHERE unit_id = ? ORDER BY number",
+            (unit_id,),
+        ).fetchall()
+        return {int(row["number"]): row for row in rows}
+
+    def options_for(question_id: int) -> list[Any]:
+        return connection.execute(
+            "SELECT stable_key, content FROM options WHERE question_id = ? ORDER BY sequence, id",
+            (question_id,),
+        ).fetchall()
+
+    for sequence in sorted(set(existing_by_sequence) | set(incoming_by_sequence)):
+        unit = incoming_by_sequence.get(sequence)
+        old_unit = existing_by_sequence.get(sequence)
+        if unit is None and old_unit is not None:
+            old_questions = existing_questions(int(old_unit["id"]))
+            removed = len(old_questions)
+            summary["units_removed"] += 1
+            summary["questions_removed"] += removed
+            unit_diffs.append({
+                "sequence": sequence,
+                "title": old_unit["title"],
+                "existing_title": old_unit["title"],
+                "change": "removed",
+                "fields": [],
+                "questions": {"added": 0, "updated": 0, "unchanged": 0, "removed": removed},
+            })
+            continue
+        if unit is not None and old_unit is None:
+            q_total = len(unit["questions"])
+            summary["units_added"] += 1
+            summary["questions_added"] += q_total
+            unit_diffs.append({
+                "sequence": sequence,
+                "title": unit["title"],
+                "existing_title": "",
+                "change": "added",
+                "fields": ["unit", "questions"],
+                "questions": {"added": q_total, "updated": 0, "unchanged": 0, "removed": 0},
+            })
+            continue
+
+        assert unit is not None and old_unit is not None
+        fields: list[str] = []
+        if str(old_unit["unit_type"] or "") != str(unit["unit_type"] or ""):
+            fields.append("type")
+        if str(old_unit["subtype"] or "") != str(unit.get("subtype") or ""):
+            fields.append("subtype")
+        if str(old_unit["title"] or "") != str(unit["title"] or ""):
+            fields.append("title")
+        if str(old_unit["passage"] or "") != str(unit.get("passage") or ""):
+            fields.append("passage")
+        try:
+            old_shared = json.loads(old_unit["shared_data"] or "{}")
+        except Exception:
+            old_shared = {}
+        if not isinstance(old_shared, dict) or not _shared_subset_equal(old_shared, unit.get("shared_data") or {}):
+            fields.append("shared_data")
+        old_questions = existing_questions(int(old_unit["id"]))
+        incoming_questions = {int(question["number"]): question for question in unit["questions"]}
+        added = updated = unchanged = 0
+        for number, incoming_question in incoming_questions.items():
+            old_question = old_questions.get(number)
+            if old_question is None:
+                added += 1
+                continue
+            changed_fields = _question_change_fields(
+                old_question,
+                options_for(int(old_question["id"])),
+                incoming_question,
+            )
+            if changed_fields:
+                updated += 1
+            else:
+                unchanged += 1
+        removed = sum(1 for number in old_questions if number not in incoming_questions)
+        question_changes = {"added": added, "updated": updated, "unchanged": unchanged, "removed": removed}
+        summary["questions_added"] += added
+        summary["questions_updated"] += updated
+        summary["questions_unchanged"] += unchanged
+        summary["questions_removed"] += removed
+        if added or updated or removed:
+            fields.append("questions")
+        changed = bool(fields)
+        if changed:
+            summary["units_updated"] += 1
+        else:
+            summary["units_unchanged"] += 1
+        unit_diffs.append({
+            "sequence": sequence,
+            "title": unit["title"],
+            "existing_title": old_unit["title"],
+            "change": "updated" if changed else "unchanged",
+            "fields": fields,
+            "questions": question_changes,
+        })
+
+    existing_subjective = connection.execute(
+        """
+        SELECT id, external_id, kind, title, prompt, requirements, reference_answer,
+               rubric, max_score, min_words, max_words, image_note
+        FROM subjective_questions WHERE paper_id = ?
+        """,
+        (paper_id,),
+    ).fetchall()
+    existing_ext = {str(row["external_id"]): row for row in existing_subjective if row["external_id"]}
+    existing_title = {(str(row["kind"]), str(row["title"])): row for row in existing_subjective}
+    matched_ids: set[int] = set()
+    subjective_new = subjective_updated = subjective_unchanged = 0
+    for item in subjective_normalized:
+        existing_row = None
+        if item.get("external_id"):
+            existing_row = existing_ext.get(str(item["external_id"]))
+        if existing_row is None:
+            existing_row = existing_title.get((str(item["kind"]), str(item["title"])))
+        if existing_row is None:
+            subjective_new += 1
+            continue
+        matched_ids.add(int(existing_row["id"]))
+        changed = False
+        for field in ("prompt", "requirements", "reference_answer", "rubric", "image_note"):
+            if str(existing_row[field] or "") != str(item.get(field) or ""):
+                changed = True
+                break
+        if not changed:
+            try:
+                if abs(float(existing_row["max_score"] or 0) - float(item.get("max_score") or 0)) > 1e-9:
+                    changed = True
+            except (TypeError, ValueError):
+                changed = True
+        if not changed:
+            for field in ("min_words", "max_words"):
+                old_value = existing_row[field]
+                new_value = item.get(field)
+                if (old_value is None) != (new_value is None) or (old_value is not None and int(old_value) != int(new_value)):
+                    changed = True
+                    break
+        if changed:
+            subjective_updated += 1
+        else:
+            subjective_unchanged += 1
+    subjective_kept = sum(1 for row in existing_subjective if int(row["id"]) not in matched_ids)
+
+    has_changes = (
+        bool(paper_changes)
+        or summary["units_added"] > 0
+        or summary["units_removed"] > 0
+        or summary["questions_added"] > 0
+        or summary["questions_updated"] > 0
+        or summary["questions_removed"] > 0
+        or any(unit["change"] == "updated" for unit in unit_diffs)
+        or subjective_new > 0
+        or subjective_updated > 0
+    )
+    return {
+        "paper": {
+            "id": paper_id,
+            "year": target.get("year"),
+            "subject": target.get("subject"),
+            "title": target.get("title"),
+        },
+        "paper_changes": paper_changes,
+        "units": unit_diffs,
+        "subjective": {
+            "new": subjective_new,
+            "updated": subjective_updated,
+            "unchanged": subjective_unchanged,
+            "kept_existing": subjective_kept,
+        },
+        "summary": {
+            **summary,
+            "subjective_new": subjective_new,
+            "subjective_updated": subjective_updated,
+            "subjective_unchanged": subjective_unchanged,
+            "subjective_kept": subjective_kept,
+        },
+        "has_changes": has_changes,
+    }
+
+
 def validate_whole_package(connection: sqlite3.Connection, paper_id: Any = None,
                            paper: dict[str, Any] | None = None,
-                           sections: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+                           sections: list[dict[str, Any]] | None = None,
+                           *, update_existing: bool = False) -> dict[str, Any]:
     paper_info = paper if isinstance(paper, dict) else {}
     raw_sections = sections if isinstance(sections, list) else []
     errors: list[str] = []
@@ -299,6 +558,7 @@ def validate_whole_package(connection: sqlite3.Connection, paper_id: Any = None,
     # Resolve target paper / mode.
     mode = ""
     target: dict[str, Any] | None = None
+    conflict: dict[str, Any] | None = None
     profile_id = get_active_profile_id(connection)
     explicit_paper_id = paper_id or paper_info.get("paper_id")
     year = _int(paper_info.get("year"), "paper.year", low=1990, high=2100)
@@ -322,7 +582,28 @@ def validate_whole_package(connection: sqlite3.Connection, paper_id: Any = None,
         if has_objective:
             if matches:
                 existing = matches[0]
-                errors.append(f"已存在试卷「{existing['title']}」（{existing['year']} · {existing['subject']}）；如需补充主观题请移除客观题 sections 作为补全包，或为全新试卷填写不同的 paper.title")
+                conflict = {
+                    "code": "paper_exists",
+                    "existing": {
+                        "id": int(existing["id"]),
+                        "year": existing["year"],
+                        "subject": existing["subject"],
+                        "title": existing["title"],
+                    },
+                    "can_update": bool(update_existing or len(matches) == 1 or title),
+                }
+                if update_existing and (len(matches) == 1 or title):
+                    mode = "update"
+                    target = {
+                        "id": int(existing["id"]),
+                        "year": existing["year"],
+                        "subject": existing["subject"],
+                        "title": title or existing["title"],
+                    }
+                elif len(matches) > 1 and not title:
+                    errors.append("匹配到多套试卷，请填写 paper.title 或 paper_id 精确绑定")
+                else:
+                    errors.append(f"已存在试卷「{existing['title']}」（{existing['year']} · {existing['subject']}）；如需补充主观题请移除客观题 sections 作为补全包，或为全新试卷填写不同的 paper.title")
             elif not title:
                 errors.append("新建整卷时必须填写 paper.title（试卷标题）")
             else:
@@ -342,10 +623,10 @@ def validate_whole_package(connection: sqlite3.Connection, paper_id: Any = None,
     if not objective_sections and not subjective_normalized and not errors:
         errors.append("格式包没有可导入的 sections")
 
-    # Count matching existing subjective items for attach summaries.
+    # Count matching existing subjective items for attach/update summaries.
     new_subjective = len(subjective_normalized)
     update_subjective = 0
-    if mode == "attach" and target and target.get("id"):
+    if mode in {"attach", "update"} and target and target.get("id"):
         existing_subj = connection.execute(
             "SELECT external_id, kind, title FROM subjective_questions WHERE paper_id = ?", (int(target["id"]),)
         ).fetchall()
@@ -356,6 +637,12 @@ def validate_whole_package(connection: sqlite3.Connection, paper_id: Any = None,
             if (item["external_id"] and item["external_id"] in by_ext) or (item["kind"], item["title"]) in by_title:
                 update_subjective += 1
         new_subjective = len(subjective_normalized) - update_subjective
+
+    diff: dict[str, Any] | None = None
+    if mode == "update" and target and target.get("id"):
+        diff = _build_update_diff(connection, target, paper_info, objective_sections, subjective_normalized)
+        new_subjective = diff["subjective"]["new"]
+        update_subjective = diff["subjective"]["updated"]
 
     for unit in objective_sections:
         if unit["unit_type"] in {"listening"}:
@@ -376,6 +663,8 @@ def validate_whole_package(connection: sqlite3.Connection, paper_id: Any = None,
         "summary": summary,
         "warnings": warnings,
         "errors": errors,
+        "conflict": conflict,
+        "diff": diff,
         "objective_sections": objective_sections,
         "subjective_sections": subjective_raw,
         "subjective_item_keys": [(item["kind"], item["title"]) for item in subjective_normalized],
@@ -384,8 +673,9 @@ def validate_whole_package(connection: sqlite3.Connection, paper_id: Any = None,
 
 def import_whole_package(connection: sqlite3.Connection, paper_id: Any = None,
                          paper: dict[str, Any] | None = None,
-                         sections: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    checked = validate_whole_package(connection, paper_id, paper, sections)
+                         sections: list[dict[str, Any]] | None = None,
+                         *, update_existing: bool = False) -> dict[str, Any]:
+    checked = validate_whole_package(connection, paper_id, paper, sections, update_existing=update_existing)
     if checked["errors"]:
         raise ValueError("；".join(checked["errors"][:6]))
     summary = checked["summary"]
@@ -405,6 +695,8 @@ def import_whole_package(connection: sqlite3.Connection, paper_id: Any = None,
             "subjective_updated": result.get("updated", 0),
             "warnings": checked["warnings"] + (result.get("warnings") or []),
         }
+    if summary["mode"] == "update":
+        return _update_existing_paper(connection, checked, paper if isinstance(paper, dict) else {})
     if summary["mode"] != "new":
         raise ValueError("无法确定整卷导入模式")
     paper_info = paper if isinstance(paper, dict) else {}
@@ -414,7 +706,12 @@ def import_whole_package(connection: sqlite3.Connection, paper_id: Any = None,
         "SELECT id, title FROM papers WHERE external_key = ? AND deleted_at IS NULL LIMIT 1", (external_key,)
     ).fetchone()
     if duplicate_key:
-        raise ValueError(f"试卷标识 {external_key} 已被「{duplicate_key['title']}」使用，请更改 paper.external_key 或移除该字段")
+        raise ApiError(
+            "paper_package_external_key_conflict",
+            f"The paper key {external_key} is already used by “{duplicate_key['title']}”. Change paper.external_key or remove it.",
+            f"试卷标识 {external_key} 已被「{duplicate_key['title']}」使用，请更改 paper.external_key 或移除该字段。",
+            params={"external_key": external_key, "title": str(duplicate_key["title"])},
+        )
     draft_units = []
     answers: dict[str, str] = {}
     for unit in checked["objective_sections"]:
@@ -475,5 +772,252 @@ def import_whole_package(connection: sqlite3.Connection, paper_id: Any = None,
         "updated": subj_result.get("updated", 0),
         "subjective_created": subj_result.get("created", 0),
         "subjective_updated": subj_result.get("updated", 0),
+        "warnings": checked["warnings"] + (subj_result.get("warnings") or []),
+    }
+
+def _update_existing_paper(
+    connection: sqlite3.Connection,
+    checked: dict[str, Any],
+    paper_info: dict[str, Any],
+) -> dict[str, Any]:
+    """Update an existing paper in place while preserving unit/question ids."""
+    summary = checked["summary"]
+    target = summary["paper"]
+    paper_id = int(target["id"])
+    existing_paper = connection.execute(
+        "SELECT * FROM papers WHERE id = ? AND deleted_at IS NULL", (paper_id,)
+    ).fetchone()
+    if existing_paper is None:
+        raise ApiError(
+            "paper_package_target_missing",
+            "The paper to update no longer exists or was moved to Trash.",
+            "要更新的试卷不存在或已移入回收站。",
+            status_code=404,
+        )
+    existing_key = str(existing_paper["external_key"] or "")
+    external_key = _text(paper_info.get("external_key"), 120) or existing_key or f"package:{target['year']}:{target['subject']}:{target['title']}"
+    if external_key != existing_key:
+        duplicate_key = connection.execute(
+            "SELECT id, title FROM papers WHERE external_key = ? AND id <> ? AND deleted_at IS NULL LIMIT 1",
+            (external_key, paper_id),
+        ).fetchone()
+        if duplicate_key:
+            raise ApiError(
+                "paper_package_external_key_conflict",
+                f"The paper key {external_key} is already used by “{duplicate_key['title']}”. Change paper.external_key or remove it.",
+                f"试卷标识 {external_key} 已被「{duplicate_key['title']}」使用，请更改 paper.external_key 或移除该字段。",
+                params={"external_key": external_key, "title": str(duplicate_key["title"])},
+            )
+
+    try:
+        from . import data_backup
+        safety = data_backup.create_local_snapshot(kind="pre-import", include_keys=True)
+    except Exception as error:
+        raise ApiError(
+            "paper_package_safety_snapshot_failed",
+            f"Could not create a safety snapshot before updating the paper: {error}",
+            f"更新试卷前无法创建安全快照：{error}",
+            status_code=500,
+        ) from error
+    kept_unit_ids: set[int] = set()
+    try:
+        connection.execute(
+            """
+            UPDATE papers
+            SET year = ?, subject = ?, title = ?, source_file = ?, status = 'published',
+                external_key = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+            (
+                target["year"],
+                target["subject"],
+                target["title"],
+                "paper-package",
+                external_key,
+                paper_id,
+            ),
+        )
+        existing_units = connection.execute(
+            "SELECT id, sequence FROM units WHERE paper_id = ? ORDER BY sequence, id", (paper_id,)
+        ).fetchall()
+        unit_by_sequence = {int(row["sequence"]): row for row in existing_units}
+        for unit in checked["objective_sections"]:
+            sequence = int(unit["sequence"])
+            shared_data = dict(unit.get("shared_data") or {})
+            old_unit = unit_by_sequence.get(sequence)
+            if old_unit is not None:
+                unit_id = int(old_unit["id"])
+                try:
+                    old_shared = json.loads(
+                        connection.execute(
+                            "SELECT shared_data FROM units WHERE id = ?", (unit_id,)
+                        ).fetchone()["shared_data"] or "{}"
+                    )
+                except Exception:
+                    old_shared = {}
+                if (
+                    isinstance(old_shared, dict)
+                    and "label_review_versions" in old_shared
+                    and "label_review_versions" not in shared_data
+                ):
+                    shared_data["label_review_versions"] = old_shared["label_review_versions"]
+                connection.execute(
+                    """
+                    UPDATE units
+                    SET unit_type = ?, subtype = ?, title = ?, sequence = ?, passage = ?,
+                        shared_data = ?, updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                    """,
+                    (
+                        unit["unit_type"],
+                        unit.get("subtype"),
+                        unit["title"],
+                        sequence,
+                        unit.get("passage", ""),
+                        json.dumps(shared_data, ensure_ascii=False),
+                        unit_id,
+                    ),
+                )
+            else:
+                cursor = connection.execute(
+                    """
+                    INSERT INTO units
+                        (paper_id, unit_type, subtype, title, sequence, passage, shared_data)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        paper_id,
+                        unit["unit_type"],
+                        unit.get("subtype"),
+                        unit["title"],
+                        sequence,
+                        unit.get("passage", ""),
+                        json.dumps(shared_data, ensure_ascii=False),
+                    ),
+                )
+                unit_id = int(cursor.lastrowid)
+            kept_unit_ids.add(unit_id)
+
+            old_questions = connection.execute(
+                "SELECT id, number FROM questions WHERE unit_id = ?", (unit_id,)
+            ).fetchall()
+            question_by_number = {int(row["number"]): row for row in old_questions}
+            kept_question_ids: set[int] = set()
+            for question_sequence, question in enumerate(unit["questions"], 1):
+                old_question = question_by_number.get(int(question["number"]))
+                if old_question is not None:
+                    question_id = int(old_question["id"])
+                    connection.execute(
+                        """
+                        UPDATE questions
+                        SET number = ?, stem = ?, question_type = ?, answer = ?,
+                            score = ?, sequence = ?, metadata = ?
+                        WHERE id = ?
+                        """,
+                        (
+                            question["number"],
+                            question.get("stem", ""),
+                            "single_choice",
+                            question["answer"],
+                            question["score"],
+                            question_sequence,
+                            json.dumps(question.get("metadata") or {}, ensure_ascii=False),
+                            question_id,
+                        ),
+                    )
+                else:
+                    cursor = connection.execute(
+                        """
+                        INSERT INTO questions
+                            (unit_id, number, stem, question_type, answer, score, sequence, metadata)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            unit_id,
+                            question["number"],
+                            question.get("stem", ""),
+                            "single_choice",
+                            question["answer"],
+                            question["score"],
+                            question_sequence,
+                            json.dumps(question.get("metadata") or {}, ensure_ascii=False),
+                        ),
+                    )
+                    question_id = int(cursor.lastrowid)
+                kept_question_ids.add(question_id)
+
+                old_options = connection.execute(
+                    "SELECT id, stable_key FROM options WHERE question_id = ?", (question_id,)
+                ).fetchall()
+                option_id_by_key = {str(row["stable_key"]): int(row["id"]) for row in old_options}
+                incoming_keys: list[str] = []
+                for option_sequence, option in enumerate(question.get("options") or [], 1):
+                    key = str(option["key"])
+                    incoming_keys.append(key)
+                    if key in option_id_by_key:
+                        connection.execute(
+                            """
+                            UPDATE options
+                            SET original_label = ?, content = ?, sequence = ?
+                            WHERE id = ?
+                            """,
+                            (key, option["content"], option_sequence, option_id_by_key[key]),
+                        )
+                    else:
+                        connection.execute(
+                            """
+                            INSERT INTO options
+                                (question_id, stable_key, original_label, content, sequence)
+                            VALUES (?, ?, ?, ?, ?)
+                            """,
+                            (question_id, key, key, option["content"], option_sequence),
+                        )
+                if incoming_keys:
+                    connection.execute(
+                        f"DELETE FROM options WHERE question_id = ? AND stable_key NOT IN ({','.join('?' for _ in incoming_keys)})",
+                        (question_id, *incoming_keys),
+                    )
+                else:
+                    connection.execute("DELETE FROM options WHERE question_id = ?", (question_id,))
+
+            if kept_question_ids:
+                connection.execute(
+                    f"DELETE FROM questions WHERE unit_id = ? AND id NOT IN ({','.join('?' for _ in kept_question_ids)})",
+                    (unit_id, *kept_question_ids),
+                )
+            else:
+                connection.execute("DELETE FROM questions WHERE unit_id = ?", (unit_id,))
+
+        if kept_unit_ids:
+            connection.execute(
+                f"DELETE FROM units WHERE paper_id = ? AND id NOT IN ({','.join('?' for _ in kept_unit_ids)})",
+                (paper_id, *kept_unit_ids),
+            )
+        else:
+            connection.execute("DELETE FROM units WHERE paper_id = ?", (paper_id,))
+
+        subj_result: dict[str, Any] = {"created": 0, "updated": 0, "warnings": []}
+        if checked["subjective_sections"]:
+            subj_result = subjective.import_paper_package(
+                connection,
+                paper_id=paper_id,
+                sections=checked["subjective_sections"],
+                commit=False,
+            )
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    return {
+        "mode": "update",
+        "paper": target,
+        "objective_units": summary["objective_units"],
+        "objective_questions": summary["objective_questions"],
+        "created": subj_result.get("created", 0),
+        "updated": subj_result.get("updated", 0),
+        "subjective_created": subj_result.get("created", 0),
+        "subjective_updated": subj_result.get("updated", 0),
+        "diff": checked.get("diff"),
+        "safety_backup": safety["name"],
         "warnings": checked["warnings"] + (subj_result.get("warnings") or []),
     }

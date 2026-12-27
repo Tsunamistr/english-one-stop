@@ -1,4 +1,5 @@
 const API_ROOT = '/api'
+import { uiLanguage } from './services/uiLanguage'
 
 function diagnosticContext(path: string, options: RequestInit) {
   const pathname = new URL(path, 'https://local.english-practice.invalid').pathname
@@ -17,6 +18,7 @@ function diagnosticContext(path: string, options: RequestInit) {
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers)
+  headers.set('X-UI-Language', uiLanguage.value)
   if (!(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
   }
@@ -34,18 +36,36 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   if (!response.ok) {
     let message = `${response.status} ${response.statusText}`
     let detail: unknown = null
+    let code: string | undefined
+    let params: Record<string, unknown> | undefined
     try {
       const data = await response.json()
       detail = data.detail
-      message = typeof detail === 'string'
-        ? detail
-        : (detail as any)?.message || JSON.stringify(detail)
+      if (detail && typeof detail === 'object' && !Array.isArray(detail)) {
+        const payload = detail as Record<string, unknown>
+        if (typeof payload.code === 'string') code = payload.code
+        if (payload.params && typeof payload.params === 'object' && !Array.isArray(payload.params)) {
+          params = payload.params as Record<string, unknown>
+        }
+        message = typeof payload.message === 'string' && payload.message
+          ? payload.message
+          : JSON.stringify(detail)
+      } else {
+        message = typeof detail === 'string' ? detail : JSON.stringify(detail)
+      }
     } catch {
       // Keep status text.
     }
-    const error = new Error(message) as Error & { status?: number, detail?: unknown }
+    const error = new Error(message) as Error & {
+      status?: number
+      detail?: unknown
+      code?: string
+      params?: Record<string, unknown>
+    }
     error.status = response.status
     error.detail = detail
+    error.code = code
+    error.params = params
     const diagnostic = diagnosticContext(path, options)
     if (diagnostic) {
       const { recordDiagnosticError } = await import('./platform/diagnostics')

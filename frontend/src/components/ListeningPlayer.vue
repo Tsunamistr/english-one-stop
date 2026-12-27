@@ -11,6 +11,8 @@ import {
   Volume2,
 } from 'lucide-vue-next'
 import { computed, nextTick, ref, watch } from 'vue'
+import { useUiLanguage } from '../services/uiLanguage'
+const { t } = useUiLanguage()
 
 type AudioTrack = {
   asset_id?: string
@@ -229,23 +231,23 @@ defineExpose({ pause })
       <span class="listening-icon" aria-hidden="true"><Headphones :size="28" /></span>
       <div>
         <span class="eyebrow">Listening practice</span>
-        <h1>Listening</h1>
-        <p>不显示听力原文，请按照完整音频完成本段题目。</p>
+        <h1>{{ t('Listening', '听力') }}</h1>
+        <p>{{ t('The transcript is hidden. Listen to the complete audio and answer this section.', '不显示听力原文，请按照完整音频完成本段题目。') }}</p>
       </div>
     </div>
 
     <div v-if="!tracks.length" class="listening-empty" role="status">
       <Volume2 :size="26" />
-      <strong>这套题还没有可播放的音频</strong>
-      <span>请返回题库，重新导入试卷并在听力音频框中选择文件。</span>
+      <strong>{{ t('This paper has no playable audio yet', '这套题还没有可播放的音频') }}</strong>
+      <span>{{ t('Return to the Library and re-import the paper, choosing an audio file in the listening audio field.', '请返回题库，重新导入试卷并在听力音频框中选择文件。') }}</span>
     </div>
 
     <template v-else>
       <label v-if="tracks.length > 1" class="track-picker">
-        <span>音频曲目</span>
+        <span>{{ t('Audio track', '音频曲目') }}</span>
         <select v-model.number="selectedIndex">
           <option v-for="(track, index) in tracks" :key="track.asset_id || track.url" :value="index">
-            {{ track.label || `听力音频 ${index + 1}` }}
+            {{ track.label || t(`Listening audio ${index + 1}`, `听力音频 ${index + 1}`) }}
           </option>
         </select>
       </label>
@@ -270,13 +272,13 @@ defineExpose({ pause })
           @seeking="preventTimedSeeking"
           @error="failed=true;loading=false;playing=false"
         />
-        <div class="listening-question-status" aria-live="polite"><div><span>当前进度</span><strong>{{ currentQuestionNumber ? `第 ${currentQuestionNumber} 题` : '等待开始' }}</strong><small>{{ answeredCount }} / {{ questionCount }} 已完成</small></div><button type="button" :disabled="!currentQuestionNumber" @click="emit('locateQuestion')"><LocateFixed :size="18" /><span>定位题目</span></button></div>
+        <div class="listening-question-status" aria-live="polite"><div><span>{{ t('Current progress', '当前进度') }}</span><strong>{{ currentQuestionNumber ? t(`Question ${currentQuestionNumber}`, `第 ${currentQuestionNumber} 题`) : t('Waiting to start', '等待开始') }}</strong><small>{{ t(`${answeredCount} / ${questionCount} completed`, `${answeredCount} / ${questionCount} 已完成`) }}</small></div><button type="button" :disabled="!currentQuestionNumber" @click="emit('locateQuestion')"><LocateFixed :size="18" /><span>{{ t('Locate question', '定位题目') }}</span></button></div>
 
         <button
           class="main-play-button"
           type="button"
           :disabled="failed"
-          :aria-label="playing ? '暂停听力音频' : '播放听力音频'"
+          :aria-label="playing ? t('Pause listening audio', '暂停听力音频') : t('Play listening audio', '播放听力音频')"
           @click="togglePlayback"
         >
           <Pause v-if="playing" :size="31" fill="currentColor" />
@@ -286,7 +288,7 @@ defineExpose({ pause })
         <div class="timeline">
           <div class="time-row">
             <span>{{ formatTime(currentTime) }}</span>
-            <span>{{ loading ? '正在载入音频…' : formatTime(duration) }}</span>
+            <span>{{ loading ? t('Loading audio…', '正在载入音频…') : formatTime(duration) }}</span>
           </div>
           <input
             class="audio-progress"
@@ -296,29 +298,29 @@ defineExpose({ pause })
             step="0.1"
             :value="currentTime"
             :disabled="!seekable || failed"
-            :aria-label="seekable ? '听力音频播放进度' : '计时模式下播放进度已锁定'"
+            :aria-label="seekable ? t('Listening audio progress', '听力音频播放进度') : t('Seeking is locked in timed mode', '计时模式下播放进度已锁定')"
             @input="seek"
           />
         </div>
 
         <div class="secondary-controls">
-          <button type="button" :disabled="!seekable || failed" aria-label="后退十秒" @click="skip(-10)">
-            <Rewind :size="20" /><span>10 秒</span>
+          <button type="button" :disabled="!seekable || failed" :aria-label="t('Back 10 seconds', '后退十秒')" @click="skip(-10)">
+            <Rewind :size="20" /><span>{{ t('10 sec', '10 秒') }}</span>
           </button>
-          <button type="button" :disabled="!seekable || failed" aria-label="回到开头" @click="restart">
-            <RotateCcw :size="20" /><span>回到开头</span>
+          <button type="button" :disabled="!seekable || failed" :aria-label="t('Back to start', '回到开头')" @click="restart">
+            <RotateCcw :size="20" /><span>{{ t('Start over', '回到开头') }}</span>
           </button>
-          <button type="button" :disabled="!seekable || failed" aria-label="前进十秒" @click="skip(10)">
-            <FastForward :size="20" /><span>10 秒</span>
+          <button type="button" :disabled="!seekable || failed" :aria-label="t('Forward 10 seconds', '前进十秒')" @click="skip(10)">
+            <FastForward :size="20" /><span>{{ t('10 sec', '10 秒') }}</span>
           </button>
         </div>
 
         <div v-if="!seekable" class="seek-lock-note" role="status">
           <LockKeyhole :size="18" />
-          <span>计时模式已锁定进度，音频会正常连续播放，但不能快进、后退或拖动。</span>
+          <span>{{ t('Timed mode locks seeking. Audio plays continuously, but you cannot skip, rewind or drag the progress bar.', '计时模式已锁定进度，音频会正常连续播放，但不能快进、后退或拖动。') }}</span>
         </div>
         <div v-if="failed" class="audio-error" role="alert">
-          音频加载失败。请确认文件仍在题库中，或重新导入该套试题。
+          {{ t('Audio failed to load. Check that the file is still in the question bank, or re-import the paper.', '音频加载失败。请确认文件仍在题库中，或重新导入该套试题。') }}
         </div>
       </div>
     </template>

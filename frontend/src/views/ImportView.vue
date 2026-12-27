@@ -23,6 +23,7 @@ import {
 import { computed, nextTick, onMounted, onUnmounted, onActivated, onDeactivated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, del, get, patch, post, put } from '../api'
+import { apiErrorText } from '../services/apiErrorText'
 import { confirmDialog, promptDialog } from '../platform/dialogs'
 import QuestionBankSwitcher from '../components/QuestionBankSwitcher.vue'
 import PaperPackageImportDialog from '../components/PaperPackageImportDialog.vue'
@@ -110,7 +111,12 @@ const error = ref('')
 const notice = ref('')
 const packageImportOpen = ref(false)
 function onPaperPackageImported(result: any) {
-  const title = result?.paper?.title || '试卷'
+  const title = result?.paper?.title || t('Paper', '试卷')
+  if (result?.mode === 'update') {
+    const summary = result?.diff?.summary || {}
+    notice.value = t(`Updated existing paper “${title}”: +${summary.questions_added ?? 0} added / ${summary.questions_updated ?? 0} updated / ${summary.questions_removed ?? 0} removed questions; subjective added ${result?.subjective_created ?? 0}, updated ${result?.subjective_updated ?? 0}.`, `已更新已有试卷「${title}」：题目新增 ${summary.questions_added ?? 0} / 更新 ${summary.questions_updated ?? 0} / 移除 ${summary.questions_removed ?? 0}；主观题新建 ${result?.subjective_created ?? 0} 题、更新 ${result?.subjective_updated ?? 0} 题。`)
+    return
+  }
   notice.value = t(`Whole paper “${title}” imported: ${result?.objective_units || 0} objective units / ${result?.objective_questions || 0} questions; ${result?.subjective_created ?? 0} subjective questions added${result?.subjective_updated ? `, ${result.subjective_updated} updated` : ''}.`, `整卷「${title}」导入完成：客观题 ${result?.objective_units || 0} 个单元 / ${result?.objective_questions || 0} 题；主观题新建 ${result?.subjective_created ?? 0} 题${result?.subjective_updated ? `，更新 ${result.subjective_updated} 题` : ''}。`)
 }
 const aiInstructions = ref('')
@@ -148,7 +154,7 @@ let deferredLabelScope: LabelScope | null = null
 onDeactivated(() => { importPageActive.value = false })
 const labelLaterButton = ref<HTMLButtonElement | null>(null)
 const targetProfileId = ref(0)
-const esqDestinationName = computed(() => questionBankProfilesState.items.find(profile => Number(profile.id) === Number(esqCurrent.value?.profile_id))?.name || '未识别题库')
+const esqDestinationName = computed(() => questionBankProfilesState.items.find(profile => Number(profile.id) === Number(esqCurrent.value?.profile_id))?.name || t('Unrecognized bank', '未识别题库'))
 async function refreshImports() {
   try { await Promise.all([loadJobs(), loadEsqJobs(), loadStagedEsqTasks()]) }
   catch (cause) { error.value = String(cause) }
@@ -158,7 +164,12 @@ const recentImports = computed(() => [
   ...esqJobs.value.map(job => ({ kind: 'esq', job })),
 ].sort((a, b) => String(b.job.created_at || '').localeCompare(String(a.job.created_at || '')) || Number(b.job.id) - Number(a.job.id)))
 function importStatusText(status: string) {
-  return ({ published: '已入库', draft: '待校对', preview: '待发布', failed: '失败', processing: '处理中', ready: '待校对' } as Record<string, string>)[status] || status || '待校对'
+  if (status === 'published') return t('Published', '已入库')
+  if (status === 'draft' || status === 'ready') return t('Needs review', '待校对')
+  if (status === 'preview') return t('Ready to publish', '待发布')
+  if (status === 'failed') return t('Failed', '失败')
+  if (status === 'processing') return t('Processing', '处理中')
+  return status || t('Needs review', '待校对')
 }
 const draftReadOnly = computed(() => busy.value || current.value?.status === 'published')
 const answerUnits = computed(() => current.value?.draft?.units || [])
@@ -170,6 +181,29 @@ const answerProgress = computed(() => {
   }
 })
 
+
+function answerSourceLabel(value: unknown) {
+  const raw = String(value ?? '').trim()
+  if (!raw) return t('Not set', '未设置')
+  const labels: Record<string, [string, string]> = {
+    '模型辅助': ['Model-assisted', '模型辅助'],
+    '人工录入': ['Manual entry', '人工录入'],
+    'manual': ['Manual entry', '人工录入'],
+    '未提供': ['Not provided', '未提供'],
+    '试卷 Word 内置答案': ['Built into the paper Word file', '试卷 Word 内置答案'],
+    '自动识别': ['Auto-recognized', '自动识别'],
+  }
+  const pair = labels[raw]
+  return pair ? t(pair[0], pair[1]) : raw
+}
+
+function answerStatusText(draft: any) {
+  const status = draft?.answer_status?.status
+  if (status === 'confirmed') return t('Standard answers are confirmed', '标准答案已确认')
+  if (status === 'parsed') return t('Answers were recognized — review and confirm them below', '已识别答案，请在下方校对并确认')
+  return t('No reliable standard answers yet — fill them in below', '尚未识别到可靠答案，请在下方校对并补全')
+}
+
 async function loadJobs() { jobs.value = await get('/imports') }
 function stagedTaskSize(bytes: number) {
   const value = Number(bytes || 0)
@@ -178,11 +212,11 @@ function stagedTaskSize(bytes: number) {
   return Math.max(1, Math.round(value / 1024)) + ' KiB'
 }
 function stagedTaskPhase(task: any) {
-  if (task.phase === 'incomplete') return '上传未完成，请重新选择原文件'
-  if (task.phase === 'parsing') return '正在解析'
-  if (task.phase === 'failed') return '上次解析失败，未自动重试'
-  if (task.ready) return '已解析完成，可继续建立草稿'
-  return '解析未完成'
+  if (task.phase === 'incomplete') return t('Upload incomplete. Choose the original file again.', '上传未完成，请重新选择原文件')
+  if (task.phase === 'parsing') return t('Parsing', '正在解析')
+  if (task.phase === 'failed') return t('The previous parse failed and was not retried automatically.', '上次解析失败，未自动重试')
+  if (task.ready) return t('Parsed successfully. You can continue creating the draft.', '已解析完成，可继续建立草稿')
+  return t('Parsing incomplete', '解析未完成')
 }
 async function loadStagedEsqTasks() {
   try {
@@ -200,7 +234,7 @@ async function resumeStagedTask(task: any) {
     await loadQuestionBankProfiles()
     esqCurrent.value = await get(`/question-banks/imports/${result.id}`)
     esqResolutions.value = {}
-    notice.value = '已继续解析该题库包，请在下方预览中确认发布'
+    notice.value = t('Continued parsing the bank package. Review the preview below before publishing.', '已继续解析该题库包，请在下方预览中确认发布')
     await Promise.all([loadEsqJobs(), loadStagedEsqTasks()])
   } catch (cause) { error.value = String(cause) }
   finally { busy.value = false }
@@ -208,12 +242,13 @@ async function resumeStagedTask(task: any) {
 async function discardStagedTask(task: any) {
   if (busy.value) return
   const confirmed = await confirmDialog({
-    title: `删除未完成的暂存任务“${task.filename || ''}”？`,
+    title: t(`Delete the incomplete staged task “${task.filename || ''}”?`, `删除未完成的暂存任务“${task.filename || ''}”？`),
     message: [
-      `将删除该题库包在本机的暂存副本（${stagedTaskSize(task.archive_bytes)}）。`,
-      '已经导入的题库、单词本和做题记录都不受影响。',
+      t(`This removes the local staged copy of this bank package (${stagedTaskSize(task.archive_bytes)}).`, `将删除该题库包在本机的暂存副本（${stagedTaskSize(task.archive_bytes)}）。`),
+      t('Already imported banks, vocabulary and practice history are unaffected.', '已经导入的题库、单词本和做题记录都不受影响。'),
     ],
-    confirmLabel: '删除暂存副本',
+    confirmLabel: t('Delete staged copy', '删除暂存副本'),
+    cancelLabel: t('Cancel', '取消'),
     danger: true,
   })
   if (!confirmed) return
@@ -221,7 +256,7 @@ async function discardStagedTask(task: any) {
   error.value = ''
   try {
     await post('/question-banks/imports/staged/discard', { stage_id: task.stage_id })
-    notice.value = '已删除该暂存副本'
+    notice.value = t('Staged copy deleted', '已删除该暂存副本')
     await loadStagedEsqTasks()
   } catch (cause) { error.value = String(cause) }
   finally { busy.value = false }
@@ -230,7 +265,7 @@ async function discardStagedTask(task: any) {
 async function loadEsqJobs() { esqJobs.value = await get('/question-banks/imports') }
 
 function allLabelScope(): LabelScope {
-  return { kind: 'all', title: '全部题库', year: null, paperIds: [], questionBankProfileId: questionBankProfilesState.activeId }
+  return { kind: 'all', title: t('All question banks', '全部题库'), year: null, paperIds: [], questionBankProfileId: questionBankProfilesState.activeId }
 }
 
 function selectedLabelScope(): LabelScope {
@@ -239,7 +274,7 @@ function selectedLabelScope(): LabelScope {
   }
   if (labelScopeMode.value.startsWith('year:')) {
     const year = Number(labelScopeMode.value.slice(5))
-    return { kind: 'year', title: `${year} 年题库`, year, paperIds: [], questionBankProfileId: questionBankProfilesState.activeId }
+    return { kind: 'year', title: t(`${year} question bank`, `${year} 年题库`), year, paperIds: [], questionBankProfileId: questionBankProfilesState.activeId }
   }
   return allLabelScope()
 }
@@ -256,7 +291,7 @@ async function loadSelectedLabelStatus() {
   try {
     await loadQuestionLabelingStatus(selectedLabelScope())
   } catch (cause) {
-    questionLabelingState.error = `读取标注进度失败：${String(cause)}`
+    questionLabelingState.error = t(`Could not load labeling progress: ${apiErrorText(cause)}`, `读取标注进度失败：${apiErrorText(cause)}`)
   }
 }
 
@@ -268,7 +303,7 @@ function setImportLabelScope(scope: LabelScope) {
 async function prepareLabelPrompt(scope: LabelScope) {
   if (!importPageActive.value) { deferredLabelScope = scope; return }
   if (questionLabelingState.isRunning || questionLabelingState.isPausing) {
-    notice.value = `“${questionLabelingState.scope?.title || '当前题库'}”正在智能标注，请等待完成或暂停后再启动其他范围。`
+    notice.value = t(`“${questionLabelingState.scope?.title || 'current bank'}” is being labeled. Wait for it to finish or pause before starting another range.`, `“${questionLabelingState.scope?.title || '当前题库'}”正在智能标注，请等待完成或暂停后再启动其他范围。`)
     return
   }
   setImportLabelScope(scope)
@@ -309,7 +344,7 @@ async function beginPromptedLabeling() {
   }
   if (!labelPromptStatus.value?.remaining && !overwriteUnlocked.value) {
     labelPromptOpen.value = false
-    notice.value = `${scope.title}已有完整智能标签，无需重复调用模型`
+    notice.value = t(`${scope.title} already has complete smart labels; no need to call the model again.`, `${scope.title}已有完整智能标签，无需重复调用模型`)
     return
   }
   labelPromptOpen.value = false
@@ -331,7 +366,7 @@ async function promptLabelingForJob(job: any) {
   if (!paperIds.length) return
   await prepareLabelPrompt({
     kind: 'papers',
-    title: job.published_scope_title || job.filename || '本次导入题库',
+    title: job.published_scope_title || job.filename || t('Imported question bank', '本次导入题库'),
     year: null,
     paperIds,
     questionBankProfileId: Number(job.profile_id || questionBankProfilesState.activeId),
@@ -380,7 +415,7 @@ async function saveQuestionLabel() {
       confidence: row.confidence,
       locked: row.locked,
     })
-    questionLabelingState.message = `已保存并${row.locked ? '锁定' : '解除锁定'} ${row.year} 年第 ${row.number} 题标签`
+    questionLabelingState.message = row.locked ? t(`Saved and locked the label for ${row.year} question ${row.number}`, `已保存并锁定 ${row.year} 年第 ${row.number} 题标签`) : t(`Saved and unlocked the label for ${row.year} question ${row.number}`, `已保存并解除锁定 ${row.year} 年第 ${row.number} 题标签`)
     editingLabel.value = null
     await Promise.all([loadQuestionLabels(), loadSelectedLabelStatus()])
   } catch (cause) {
@@ -450,7 +485,7 @@ async function handleProfileChanged() {
 }
 
 function suggestedProfileName(file: File) {
-  return file.name.replace(/\.[^.]+$/, '').trim().slice(0, 80) || '新题库'
+  return file.name.replace(/\.[^.]+$/, '').trim().slice(0, 80) || t('New question bank', '新题库')
 }
 
 function chooseImportDestination(kind: 'document' | 'esq') {
@@ -469,12 +504,12 @@ async function confirmImportDestination() {
   let profileId = existingProfileId.value
   if (importDestinationMode.value === 'new_profile') {
     const name = importProfileName.value.trim()
-    if (!name) { importDestinationError.value = '请输入新题库配置名称'; return }
+    if (!name) { importDestinationError.value = t('Enter a name for the new question-bank profile', '请输入新题库配置名称'); return }
     const duplicate = questionBankProfilesState.items.find(
       profile => String(profile.name).trim().toLocaleLowerCase() === name.toLocaleLowerCase(),
     )
     if (duplicate) {
-      importDestinationError.value = '已经存在同名题库配置，请选择“导入已有题库配置”或修改名称。'
+      importDestinationError.value = t('A question-bank profile with this name already exists. Choose “Import into an existing profile” or change the name.', '已经存在同名题库配置，请选择“导入已有题库配置”或修改名称。')
       existingProfileId.value = Number(duplicate.id)
       return
     }
@@ -485,7 +520,7 @@ async function confirmImportDestination() {
     } catch (cause) { importDestinationError.value = String(cause); return }
   }
   if (!questionBankProfilesState.items.some(profile => Number(profile.id) === profileId)) {
-    importDestinationError.value = '请选择要导入的已有题库配置'
+    importDestinationError.value = t('Choose an existing question-bank profile to import into', '请选择要导入的已有题库配置')
     return
   }
   targetProfileId.value = profileId
@@ -500,7 +535,7 @@ async function performDocumentUpload(profileId: number) {
   if (busy.value || !selectedFile.value) return
   importConfirmOpen.value = false
   busy.value = true; error.value = ''; notice.value = ''
-  uploadStage.value = '正在上传并解析 Word 与答案附件'
+  uploadStage.value = t('Uploading and parsing the Word file and answer attachments', '正在上传并解析 Word 与答案附件')
   uploadElapsedSeconds.value = 0
   uploadTimer = window.setInterval(() => { uploadElapsedSeconds.value += 1 }, 1000)
   const form = new FormData(); form.append('file', selectedFile.value)
@@ -520,8 +555,8 @@ async function performDocumentUpload(profileId: number) {
       for (const job of splitJobs) {
         if (job.has_objective_questions === false) continue
         uploadStage.value = splitJobs.length > 1
-          ? `已拆分 ${splitJobs.length} 套，正在校对第 ${job.paper_index || completed + 1} 套`
-          : '本地草稿已建立，正在调用模型辅助校对'
+          ? t(`Split into ${splitJobs.length} papers; checking paper ${job.paper_index || completed + 1}`, `已拆分 ${splitJobs.length} 套，正在校对第 ${job.paper_index || completed + 1} 套`)
+          : t('Local draft created; calling model-assisted checking', '本地草稿已建立，正在调用模型辅助校对')
         const result: any = await post(`/imports/${job.id}/model-assist`, {
           profile_id: null,
           model: '',
@@ -540,18 +575,18 @@ async function performDocumentUpload(profileId: number) {
       }
     }
     if (assist?.status === 'failed') {
-      assistError.value = assist.error || '未知错误'
+      assistError.value = assist.error || t('Unknown error', '未知错误')
       assistDialogOpen.value = true
       showModelSelector.value = false
     } else if (assist?.status === 'applied') {
       const firstPaperNotice = current.value.ignored_paper_count > 0
-        ? `文档共检测到 ${current.value.detected_paper_count} 套，仅导入第 1 套，其余 ${current.value.ignored_paper_count} 套已忽略。`
+        ? t(`The document contains ${current.value.detected_paper_count} papers. Only paper 1 is imported; the other ${current.value.ignored_paper_count} are ignored. `, `文档共检测到 ${current.value.detected_paper_count} 套，仅导入第 1 套，其余 ${current.value.ignored_paper_count} 套已忽略。`)
         : ''
-      notice.value = `${firstPaperNotice}模型辅助解析完成：核对 ${assist.applied_answers} 道答案，发现 ${assist.issue_count} 个结构问题，请核对后发布`
+      notice.value = t(`${firstPaperNotice}Model-assisted parsing finished: checked ${assist.applied_answers} answers and found ${assist.issue_count} structural issues. Review before publishing.`, `${firstPaperNotice}模型辅助解析完成：核对 ${assist.applied_answers} 道答案，发现 ${assist.issue_count} 个结构问题，请核对后发布`)
     } else {
       notice.value = current.value.ignored_paper_count > 0
-        ? `文档共检测到 ${current.value.detected_paper_count} 套；本地仅生成第 1 套草稿，其余 ${current.value.ignored_paper_count} 套已忽略`
-        : '本地解析完成；本次未请求模型辅助校对'
+        ? t(`The document contains ${current.value.detected_paper_count} papers; only a draft for paper 1 was created locally, and the other ${current.value.ignored_paper_count} were ignored.`, `文档共检测到 ${current.value.detected_paper_count} 套；本地仅生成第 1 套草稿，其余 ${current.value.ignored_paper_count} 套已忽略`)
+        : t('Local parsing finished; no model-assisted checking was requested.', '本地解析完成；本次未请求模型辅助校对')
     }
     bulkAnswers.value = {}
     await loadJobs()
@@ -585,13 +620,13 @@ async function retryAssist() {
       correct_structure: modelAssistRewrite.value,
     })
     if (result.model_assist?.status === 'failed') {
-      assistError.value = result.model_assist.error || '重试失败'
+      assistError.value = result.model_assist.error || t('Retry failed', '重试失败')
       return
     }
     current.value.draft = result.draft
     current.value.warnings = result.warnings
     assistDialogOpen.value = false
-    notice.value = `模型辅助解析完成：应用 ${result.model_assist.applied_answers} 道答案，请核对后发布`
+    notice.value = t(`Model-assisted parsing finished: applied ${result.model_assist.applied_answers} answers. Review before publishing.`, `模型辅助解析完成：应用 ${result.model_assist.applied_answers} 道答案，请核对后发布`)
   } catch (e) { error.value = String(e) }
   finally { assistBusy.value = false }
 }
@@ -611,7 +646,7 @@ async function openJob(id: number) {
 // The caller holds busy while saving and performing any following action.
 async function persistDraft(job: any) {
   const result: any = await put(`/imports/${job.id}`, { draft_data: job.draft, reason: '用户编辑' })
-  if (!result?.draft) throw new Error('保存草稿失败：服务器未返回校验后的草稿')
+  if (!result?.draft) throw new Error(t('Could not save the draft: the server did not return a validated draft.', '保存草稿失败：服务器未返回校验后的草稿'))
   job.draft = result.draft
   job.warnings = result.warnings || result.draft.warnings || []
 }
@@ -621,7 +656,7 @@ async function saveDraft() {
   busy.value = true; error.value = ''
   try {
     await persistDraft(current.value)
-    notice.value = '草稿已保存'
+    notice.value = t('Draft saved', '草稿已保存')
   } catch (cause) { error.value = String(cause) }
   finally { busy.value = false }
 }
@@ -630,11 +665,11 @@ function updateDraftJson(value: string) {
   try {
     const draft = JSON.parse(value)
     if (!draft || typeof draft !== 'object' || !Array.isArray(draft.units) || !draft.answers || typeof draft.answers !== 'object') {
-      throw new Error('草稿需要 units 数组和 answers 对象')
+      throw new Error(t('The draft needs a units array and an answers object', '草稿需要 units 数组和 answers 对象'))
     }
     current.value.draft = draft
     error.value = ''
-  } catch (cause) { error.value = `JSON 草稿无效，已保留原草稿：${String(cause)}` }
+  } catch (cause) { error.value = t(`Invalid JSON draft; the original draft was kept: ${apiErrorText(cause)}`, `JSON 草稿无效，已保留原草稿：${apiErrorText(cause)}`) }
 }
 
 function setAnswer(question: any, answer: string) {
@@ -643,7 +678,7 @@ function setAnswer(question: any, answer: string) {
   current.value.draft.answer_sources ||= {}
   current.value.draft.answers[String(question.number)] = answer
   question.answer = answer
-  if (answer) current.value.draft.answer_sources[String(question.number)] = '人工录入'
+  if (answer) current.value.draft.answer_sources[String(question.number)] = 'manual'
   else delete current.value.draft.answer_sources[String(question.number)]
 }
 
@@ -687,12 +722,12 @@ function updateCandidate(unit: any, key: string, value: string) {
 function applyBulkAnswers(unit: any) {
   const letters = String(bulkAnswers.value[unit.title] || '').toUpperCase().match(/[A-OT]/g) || []
   if (letters.length !== unit.questions.length) {
-    error.value = `${unit.title} 需要输入 ${unit.questions.length} 个答案，当前识别到 ${letters.length} 个`
+    error.value = t(`${unit.title} needs ${unit.questions.length} answers; ${letters.length} were found.`, `${unit.title} 需要输入 ${unit.questions.length} 个答案，当前识别到 ${letters.length} 个`)
     return
   }
   unit.questions.forEach((question: any, index: number) => setAnswer(question, letters[index]))
   error.value = ''
-  notice.value = `${unit.title} 的答案已填入草稿，点击“保存答案”后生效`
+  notice.value = t(`Answers for ${unit.title} were filled into the draft. Click “Save answers” to apply them.`, `${unit.title} 的答案已填入草稿，点击“保存答案”后生效`)
 }
 
 async function saveAnswers() {
@@ -705,7 +740,7 @@ async function saveAnswers() {
       reason: '答案校对面板人工录入',
     })
     current.value.draft = result.draft
-    notice.value = `标准答案已保存（${answerProgress.value.completed}/${answerProgress.value.total}）`
+    notice.value = t(`Standard answers saved (${answerProgress.value.completed}/${answerProgress.value.total})`, `标准答案已保存（${answerProgress.value.completed}/${answerProgress.value.total}）`)
   } catch (e) { error.value = String(e) }
   finally { busy.value = false }
 }
@@ -725,18 +760,19 @@ async function acceptAi() {
   try {
     if (aiSuggestion.value.requires_answer_confirmation) {
       const changes = aiSuggestion.value.answer_changes
-        .map((change: any) => `第${change.number}题：${change.old} → ${change.new}`)
+        .map((change: any) => t(`Question ${change.number}: ${change.old} → ${change.new}`, `第 ${change.number} 题：${change.old} → ${change.new}`))
+      const confirmationText = t('CONFIRM ANSWER CHANGES', '确认修改答案')
       const typed = await promptDialog({
-        title: '确认修改标准答案',
-        message: [...changes, '答案修改会影响判分。逐项核对后，请输入“确认修改答案”。'],
-        confirmLabel: '应用并保存', input: { label: '确认文字', required: true },
+        title: t('Confirm standard-answer changes', '确认修改标准答案'),
+        message: [...changes, t(`Changing answers affects grading. Check each item, then type “${confirmationText}”.`, `答案修改会影响判分。逐项核对后，请输入“${confirmationText}”。`)],
+        confirmLabel: t('Apply and save', '应用并保存'), cancelLabel: t('Cancel', '取消'), input: { label: t('Confirmation text', '确认文字'), required: true },
       })
-      if (typed !== '确认修改答案') return
+      if (typed !== confirmationText) return
     }
     current.value.draft = aiSuggestion.value.suggested_draft
     await persistDraft(current.value)
     aiSuggestion.value = null
-    notice.value = '校正建议已保存到草稿'
+    notice.value = t('Correction suggestions saved to the draft', '校正建议已保存到草稿')
   } catch (cause) { error.value = String(cause) }
   finally { busy.value = false }
 }
@@ -760,24 +796,25 @@ async function publish() {
   try {
     await persistDraft(job)
     if (job.draft.warnings?.length || job.warnings?.length) {
-      error.value = '草稿已保存，请先处理校验问题后再批准入库。'
+      error.value = t('The draft was saved. Resolve validation issues before approving it into the bank.', '草稿已保存，请先处理校验问题后再批准入库。')
       return
     }
     if (!await confirmDialog({
-      title: '批准题库入库',
-      message: `确认发布 ${job.draft.year} 年题库吗？发布后模型不能直接修改正式题库。`,
-      confirmLabel: '批准入库',
+      title: t('Approve into the question bank?', '批准题库入库'),
+      message: t(`Publish the ${job.draft.year} question bank? After publishing, models cannot modify the official bank directly.`, `确认发布 ${job.draft.year} 年题库吗？发布后模型不能直接修改正式题库。`),
+      confirmLabel: t('Approve', '批准入库'),
+      cancelLabel: t('Cancel', '取消'),
     })) return
-    beginPublishProgress('正在发布题库')
+    beginPublishProgress(t('Publishing question bank', '正在发布题库'))
     const result: any = await post(`/imports/${job.id}/publish`)
     job.status = 'published'
-    notice.value = '题库已正式发布'
+    notice.value = t('The question bank is now published', '题库已正式发布')
     await loadJobs()
     const paperIds = result.paper_ids || (result.paper_id ? [result.paper_id] : [])
     job.published_paper_ids = paperIds
     if (paperIds.length) {
       await prepareLabelPrompt({
-        kind: 'papers', title: result.scope_title || job.draft.title || `${job.draft.year} 年题库`,
+        kind: 'papers', title: result.scope_title || job.draft.title || t(`${job.draft.year} question bank`, `${job.draft.year} 年题库`),
         year: null, paperIds,
         questionBankProfileId: Number(job.profile_id || questionBankProfilesState.activeId),
       })
@@ -798,7 +835,7 @@ async function performEsqUpload(profileId: number) {
     esqCurrent.value = await get(`/question-banks/imports/${result.id}`)
     esqResolutions.value = {}
     await loadEsqJobs()
-    notice.value = 'ESQ 题库包已完成校验，请检查冲突后发布'
+    notice.value = t('The ESQ bank package passed validation. Resolve conflicts, then publish.', 'ESQ 题库包已完成校验，请检查冲突后发布')
   } catch (e) { error.value = String(e) }
   finally { await loadStagedEsqTasks(); busy.value = false }
 }
@@ -807,7 +844,7 @@ async function removeImportJob(job: any, esq = false) {
   if (busy.value) return
   busy.value = true; error.value = ''
   try {
-    if (!await confirmDialog({ title: '删除导入草稿', message: `将未完成导入“${job.filename}”及原始文件移入回收站？`, confirmLabel: '移入回收站', danger: true })) return
+    if (!await confirmDialog({ title: t('Delete import draft?', '删除导入草稿'), message: t(`Move the incomplete import “${job.filename}” and its original files to Trash?`, `将未完成导入“${job.filename}”及原始文件移入回收站？`), confirmLabel: t('Move to Trash', '移入回收站'), cancelLabel: t('Cancel', '取消'), danger: true })) return
     await del(`${esq ? '/question-banks/imports' : '/imports'}/${job.id}`)
     if (esq) {
       if (esqCurrent.value?.id === job.id) esqCurrent.value = null
@@ -847,24 +884,24 @@ async function publishEsq() {
   const conflicts = esqCurrent.value.preview?.conflicts?.filter((item: any) => item.existing) || []
   const missing = conflicts.filter((item: any) => !esqResolutions.value[item.paperKey])
   if (missing.length) {
-    error.value = `请先决定冲突题库的处理方式：${missing.map((item: any) => item.year).join('、')} 年`
+    error.value = t(`Choose how to handle the conflicting papers first: ${missing.map((item: any) => item.year).join(', ')}`, `请先决定冲突题库的处理方式：${missing.map((item: any) => item.year).join('、')} 年`)
     return
   }
   busy.value = true; error.value = ''
   try {
-    beginPublishProgress('正在发布 ESQ 题库包')
+    beginPublishProgress(t('Publishing ESQ bank package', '正在发布 ESQ 题库包'))
     const resolutions = Object.entries(esqResolutions.value).map(([paper_key, action]) => ({ paper_key, action }))
     const result: any = await post(`/question-banks/imports/${esqCurrent.value.id}/publish`, {
       resolutions,
       import_ai_labels: true,
     })
-    notice.value = `ESQ 题库已发布${result.subjectiveCreated || result.subjectiveUpdated ? `；主观题新建 ${result.subjectiveCreated || 0} 题、更新 ${result.subjectiveUpdated || 0} 题` : ''}`
+    notice.value = t(`ESQ bank published${result.subjectiveCreated || result.subjectiveUpdated ? `; subjective: ${result.subjectiveCreated || 0} added, ${result.subjectiveUpdated || 0} updated` : ''}`, `ESQ 题库已发布${result.subjectiveCreated || result.subjectiveUpdated ? `；主观题新建 ${result.subjectiveCreated || 0} 题、更新 ${result.subjectiveUpdated || 0} 题` : ''}`)
     esqCurrent.value.status = 'published'
     await loadEsqJobs()
     if (result.paperIds?.length) {
       await prepareLabelPrompt({
         kind: 'papers',
-        title: result.scopeTitle || esqCurrent.value.preview?.title || '本次 ESQ 题库',
+        title: result.scopeTitle || esqCurrent.value.preview?.title || t('This ESQ question bank', '本次 ESQ 题库'),
         year: null,
         paperIds: result.paperIds,
         questionBankProfileId: Number(
@@ -872,7 +909,7 @@ async function publishEsq() {
         ),
       })
     } else {
-      notice.value = 'ESQ 题库已发布；本次选择保留的题库无需重新标注'
+      notice.value = t('ESQ bank published. Kept papers do not need to be labeled again.', 'ESQ 题库已发布；本次选择保留的题库无需重新标注')
     }
   } catch (e) { error.value = String(e) }
   finally { endPublishProgress(); busy.value = false }
@@ -1005,25 +1042,25 @@ async function exportEsq(includeLabels = false) {
       </section>
       <section v-show="section === 'document'" v-if="current?.draft" class="grid">
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center"><div><span class="pill">{{ current.draft.detected_format }}</span><h2 style="margin-top:12px">{{ current.draft.title }}</h2><p class="lead" style="font-size:0.75rem;margin-top:7px">试卷来源：{{ current.draft.source_file }} · 答案来源：{{ current.draft.answer_source || '未提供' }}</p></div><button class="button" :disabled="draftReadOnly" @click="publish"><FileCheck2 :size="17" />批准入库</button></div>
+          <div style="display:flex;justify-content:space-between;align-items:center"><div><span class="pill">{{ current.draft.detected_format }}</span><h2 style="margin-top:12px">{{ current.draft.title }}</h2><p class="lead" style="font-size:0.75rem;margin-top:7px">{{ t('Paper source', '试卷来源') }}: {{ current.draft.source_file }} · {{ t('Answer source', '答案来源') }}: {{ answerSourceLabel(current.draft.answer_source) }}</p></div><button class="button" :disabled="draftReadOnly" @click="publish"><FileCheck2 :size="17" />{{ t('Approve into bank', '批准入库') }}</button></div>
           <div class="answer-status" :class="current.draft.answer_status?.status || 'missing'">
             <FileKey2 :size="18" />
-            <div><strong>{{ answerProgress.completed }}/{{ answerProgress.total }} 道答案已填写</strong><span>{{ current.draft.answer_status?.message || '请在下方校对并补全标准答案' }}</span></div>
+            <div><strong>{{ t(`${answerProgress.completed}/${answerProgress.total} answers filled`, `${answerProgress.completed}/${answerProgress.total} 道答案已填写`) }}</strong><span>{{ answerStatusText(current.draft) }}</span></div>
           </div>
           <div v-if="current.draft.import_diagnostics" class="import-diagnostics">
-            <span>解析器 {{ current.draft.import_diagnostics.pipeline_revision }}</span>
-            <span>答案附件：{{ current.draft.import_diagnostics.answer_file_received ? '已接收' : '未提供' }}</span>
-            <span>本地答案 {{ current.draft.import_diagnostics.local_answer_count || 0 }} 道</span>
-            <span v-if="current.draft.import_diagnostics.model_call_status === 'completed'">模型已调用 · {{ current.draft.import_diagnostics.model_name || '默认模型' }} · {{ Math.round((current.draft.import_diagnostics.model_call_elapsed_ms || 0) / 1000) }} 秒</span>
-            <span v-else-if="current.draft.import_diagnostics.model_call_status === 'failed'">模型调用失败</span>
-            <span v-else-if="current.draft.import_diagnostics.model_call_status === 'deferred'">等待模型校对</span>
-            <span v-else>本次未调用模型</span>
+            <span>{{ t('Parser', '解析器') }} {{ current.draft.import_diagnostics.pipeline_revision }}</span>
+            <span>{{ t('Answer attachment: ', '答案附件：') }}{{ current.draft.import_diagnostics.answer_file_received ? t('Received', '已接收') : t('Not provided', '未提供') }}</span>
+            <span>{{ t(`Local answers: ${current.draft.import_diagnostics.local_answer_count || 0}`, `本地答案 ${current.draft.import_diagnostics.local_answer_count || 0} 道`) }}</span>
+            <span v-if="current.draft.import_diagnostics.model_call_status === 'completed'">{{ t('Model called', '模型已调用') }} · {{ current.draft.import_diagnostics.model_name || t('Default model', '默认模型') }} · {{ t(`${Math.round((current.draft.import_diagnostics.model_call_elapsed_ms || 0) / 1000)}s`, `${Math.round((current.draft.import_diagnostics.model_call_elapsed_ms || 0) / 1000)} 秒`) }}</span>
+            <span v-else-if="current.draft.import_diagnostics.model_call_status === 'failed'">{{ t('Model call failed', '模型调用失败') }}</span>
+            <span v-else-if="current.draft.import_diagnostics.model_call_status === 'deferred'">{{ t('Waiting for model review', '等待模型校对') }}</span>
+            <span v-else>{{ t('No model was called', '本次未调用模型') }}</span>
           </div>
           <div v-if="current.draft.model_assist?.status === 'applied'" class="import-assist-banner">
             <Sparkles :size="17" />
             <div>
-              <strong>模型辅助解析已应用</strong>
-              <span>本次核对 {{ current.draft.model_assist.applied_answers }} 道答案（来源标注“模型辅助”）<template v-if="current.draft.model_assist.applied_number_fixes">，修正 {{ current.draft.model_assist.applied_number_fixes }} 个题号</template><template v-if="current.draft.model_assist.applied_fixes">，直接修正 {{ current.draft.model_assist.applied_fixes }} 处题干/选项</template>，共识别 {{ current.draft.model_assist.answer_total }} 道；发现 {{ current.draft.model_assist.issue_count }} 个结构问题，见下方警告。{{ current.draft.model_assist.notes || '' }}</span>
+              <strong>{{ t('Model-assisted parsing applied', '模型辅助解析已应用') }}</strong>
+              <span>{{ t(`Checked ${current.draft.model_assist.applied_answers} answers (marked “model-assisted”)`, `本次核对 ${current.draft.model_assist.applied_answers} 道答案（来源标注“模型辅助”）`) }}<template v-if="current.draft.model_assist.applied_number_fixes">{{ t(`, corrected ${current.draft.model_assist.applied_number_fixes} question numbers`, `，修正 ${current.draft.model_assist.applied_number_fixes} 个题号`) }}</template><template v-if="current.draft.model_assist.applied_fixes">{{ t(`, directly fixed ${current.draft.model_assist.applied_fixes} prompt/option fields`, `，直接修正 ${current.draft.model_assist.applied_fixes} 处题干/选项`) }}</template>{{ t(`; recognized ${current.draft.model_assist.answer_total} answers in total; found ${current.draft.model_assist.issue_count} structural issues (see warnings below). `, `，共识别 ${current.draft.model_assist.answer_total} 道；发现 ${current.draft.model_assist.issue_count} 个结构问题，见下方警告。`) }}{{ current.draft.model_assist.notes || '' }}</span>
             </div>
           </div>
           <div v-for="warning in current.draft.warnings" class="warning" :key="warning">{{ warning }}</div>
@@ -1031,8 +1068,8 @@ async function exportEsq(includeLabels = false) {
         <fieldset class="import-draft-fields" :disabled="draftReadOnly">
         <div class="card answer-editor">
           <div class="answer-editor-head">
-            <div><h3>答案校对</h3><p class="lead">自动识别只负责预填。你可以修改单题答案，也可以按篇目粘贴答案串。</p></div>
-            <button class="button" :disabled="busy" @click="saveAnswers"><Check :size="16" />保存答案</button>
+            <div><h3>{{ t('Answer review', '答案校对') }}</h3><p class="lead">{{ t('Auto-recognition only prefills answers. You can edit individual answers or paste a string of answers for a whole section.', '自动识别只负责预填。你可以修改单题答案，也可以按篇目粘贴答案串。') }}</p></div>
+            <button class="button" :disabled="busy" @click="saveAnswers"><Check :size="16" />{{ t('Save answers', '保存答案') }}</button>
           </div>
           <details v-for="unit in answerUnits" :key="unit.title" class="answer-unit" open>
             <summary>
@@ -1040,15 +1077,15 @@ async function exportEsq(includeLabels = false) {
               <small>{{ unit.questions.filter((question:any) => current.draft.answers?.[question.number]).length }}/{{ unit.questions.length }}</small>
             </summary>
             <div class="bulk-answer-row">
-              <label :for="`bulk-${unit.sequence}`">批量粘贴</label>
-              <input :id="`bulk-${unit.sequence}`" v-model="bulkAnswers[unit.title]" :placeholder="`例如：${'A'.repeat(unit.questions.length)}`" @keyup.enter="applyBulkAnswers(unit)" />
-              <button class="button secondary compact" @click="applyBulkAnswers(unit)">填入本篇</button>
+              <label :for="`bulk-${unit.sequence}`">{{ t('Paste answers', '批量粘贴') }}</label>
+              <input :id="`bulk-${unit.sequence}`" v-model="bulkAnswers[unit.title]" :placeholder="t(`e.g. ${'A'.repeat(unit.questions.length)}`, `例如：${'A'.repeat(unit.questions.length)}`)" @keyup.enter="applyBulkAnswers(unit)" />
+              <button class="button secondary compact" @click="applyBulkAnswers(unit)">{{ t('Fill this section', '填入本篇') }}</button>
             </div>
             <div class="answer-question-grid">
               <label v-for="question in unit.questions" :key="question.number" class="answer-question" :class="{missing:!current.draft.answers?.[question.number]}">
                 <span>{{ question.number }}</span>
                 <select :value="current.draft.answers?.[question.number] || ''" @change="setAnswer(question, ($event.target as HTMLSelectElement).value)">
-                  <option value="">未填</option>
+                  <option value="">{{ t('Not filled', '未填') }}</option>
                   <option v-for="option in question.options" :key="option.key" :value="option.key">{{ option.key }}</option>
                 </select>
               </label>
@@ -1056,56 +1093,56 @@ async function exportEsq(includeLabels = false) {
           </details>
         </div>
         <div class="card">
-          <h3>模型辅助校正</h3><p class="lead">模型只生成建议；正式应用前由你确认，答案变化会特别提示。</p>
-          <div class="field" style="margin-top:15px"><textarea rows="3" v-model="aiInstructions" placeholder="例如：重点检查跨页断行和2024年阅读选项归属"></textarea></div>
-          <button class="button secondary" :disabled="busy" @click="askAi"><Sparkles :size="16" />生成校正建议</button>
+          <h3>{{ t('Model-assisted correction', '模型辅助校正') }}</h3><p class="lead">{{ t('The model only suggests changes. You confirm before anything is applied, and answer changes are highlighted.', '模型只生成建议；正式应用前由你确认，答案变化会特别提示。') }}</p>
+          <div class="field" style="margin-top:15px"><textarea rows="3" v-model="aiInstructions" :placeholder="t('e.g. focus on page-break line wraps and the 2024 reading option grouping', '例如：重点检查跨页断行和2024年阅读选项归属')"></textarea></div>
+          <button class="button secondary" :disabled="busy" @click="askAi"><Sparkles :size="16" />{{ t('Generate correction suggestions', '生成校正建议') }}</button>
           <div v-if="aiSuggestion" style="margin-top:17px">
             <div class="lead">{{ aiSuggestion.summary }}</div>
-            <div v-for="change in aiSuggestion.answer_changes" :key="change.number" class="warning">第{{ change.number }}题答案：{{ change.old }} → {{ change.new }}。{{ change.reason }}</div>
-            <button class="button" @click="acceptAi">接受建议并保存草稿</button>
+            <div v-for="change in aiSuggestion.answer_changes" :key="change.number" class="warning">{{ t(`Question ${change.number} answer: `, `第 ${change.number} 题答案：`) }}{{ change.old }} → {{ change.new }}。{{ change.reason }}</div>
+            <button class="button" @click="acceptAi">{{ t('Accept suggestions and save draft', '接受建议并保存草稿') }}</button>
           </div>
         </div>
         <div class="card visual-draft-editor">
           <div class="visual-editor-head">
             <div>
               <span class="eyebrow">FIELD-BY-FIELD REVIEW</span>
-              <h3>结构化草稿校对器</h3>
-              <p class="lead">按试卷、篇目、题目和选项逐项检查。修改会直接写入当前草稿，最后点击“保存人工校正”。</p>
+              <h3>{{ t('Structured draft editor', '结构化草稿校对器') }}</h3>
+              <p class="lead">{{ t('Review the paper, sections, questions and options field by field. Changes go straight into the current draft; click “Save edits” when finished.', '按试卷、篇目、题目和选项逐项检查。修改会直接写入当前草稿，最后点击“保存人工校正”。') }}</p>
             </div>
-            <button class="button" :disabled="busy" @click="saveDraft"><Check :size="16" />保存校正</button>
+            <button class="button" :disabled="busy" @click="saveDraft"><Check :size="16" />{{ t('Save edits', '保存校正') }}</button>
           </div>
           <div class="draft-field-grid">
-            <label class="field"><span>年份</span><input :value="current.draft.year || ''" @input="setDraftField('year', ($event.target as HTMLInputElement).value)" /></label>
-            <label class="field"><span>科目</span><input :value="current.draft.subject || ''" @input="setDraftField('subject', ($event.target as HTMLInputElement).value)" /></label>
-            <label class="field draft-field-wide"><span>试卷标题</span><input :value="current.draft.title || ''" @input="setDraftField('title', ($event.target as HTMLInputElement).value)" /></label>
+            <label class="field"><span>{{ t('Year', '年份') }}</span><input :value="current.draft.year || ''" @input="setDraftField('year', ($event.target as HTMLInputElement).value)" /></label>
+            <label class="field"><span>{{ t('Subject', '科目') }}</span><input :value="current.draft.subject || ''" @input="setDraftField('subject', ($event.target as HTMLInputElement).value)" /></label>
+            <label class="field draft-field-wide"><span>{{ t('Paper title', '试卷标题') }}</span><input :value="current.draft.title || ''" @input="setDraftField('title', ($event.target as HTMLInputElement).value)" /></label>
           </div>
           <div v-for="unit in answerUnits" :key="`editor-${unit.sequence}`" class="draft-unit">
             <button type="button" class="draft-unit-head" @click="toggleEditorUnit(unit)">
-              <span><strong>{{ unit.title }}</strong><small>{{ unit.unit_type }} · {{ unit.questions.length }} 题</small></span>
-              <span class="draft-unit-progress">{{ unit.questions.filter((question:any) => question.stem || question.options?.some((option:any) => option.content)).length }}/{{ unit.questions.length }} 已检查</span>
+              <span><strong>{{ unit.title }}</strong><small>{{ unit.unit_type }} · {{ t(`${unit.questions.length} questions`, `${unit.questions.length} 题`) }}</small></span>
+              <span class="draft-unit-progress">{{ t(`${unit.questions.filter((question:any) => question.stem || question.options?.some((option:any) => option.content)).length}/${unit.questions.length} checked`, `${unit.questions.filter((question:any) => question.stem || question.options?.some((option:any) => option.content)).length}/${unit.questions.length} 已检查`) }}</span>
             </button>
             <div v-if="isEditorUnitOpen(unit)" class="draft-unit-body">
-              <label class="field"><span>篇目说明 / 方向</span><textarea :value="unit.shared_data?.directions || ''" @input="setUnitField(unit, 'directions', ($event.target as HTMLTextAreaElement).value)" rows="2" placeholder="可选：填写题型说明或答题要求"></textarea></label>
-              <label class="field" v-if="unit.unit_type !== 'part_b' || unit.subtype === 'true_false'"><span>文章正文</span><textarea :value="unit.passage || ''" @input="setUnitField(unit, 'passage', ($event.target as HTMLTextAreaElement).value)" rows="6" placeholder="检查段落、空位和断行"></textarea></label>
+              <label class="field"><span>{{ t('Section directions', '篇目说明 / 方向') }}</span><textarea :value="unit.shared_data?.directions || ''" @input="setUnitField(unit, 'directions', ($event.target as HTMLTextAreaElement).value)" rows="2" :placeholder="t('Optional: section instructions or answer requirements', '可选：填写题型说明或答题要求')"></textarea></label>
+              <label class="field" v-if="unit.unit_type !== 'part_b' || unit.subtype === 'true_false'"><span>{{ t('Passage text', '文章正文') }}</span><textarea :value="unit.passage || ''" @input="setUnitField(unit, 'passage', ($event.target as HTMLTextAreaElement).value)" rows="6" :placeholder="t('Check paragraphs, blanks and line breaks', '检查段落、空位和断行')"></textarea></label>
               <div v-if="unit.unit_type === 'part_b' && unit.subtype !== 'true_false'" class="draft-candidates">
-                <span class="field-label">Part B 候选项</span>
-                <label v-for="(candidate, key) in (unit.shared_data?.candidates || {})" :key="`candidate-${unit.sequence}-${key}`" class="field"><span>{{ key }} 候选段落</span><textarea :value="candidate" rows="3" @input="updateCandidate(unit, String(key), ($event.target as HTMLTextAreaElement).value)"></textarea></label>
+                <span class="field-label">{{ t('Part B candidates', 'Part B 候选项') }}</span>
+                <label v-for="(candidate, key) in (unit.shared_data?.candidates || {})" :key="`candidate-${unit.sequence}-${key}`" class="field"><span>{{ t(`${key} candidate paragraph`, `${key} 候选段落`) }}</span><textarea :value="candidate" rows="3" @input="updateCandidate(unit, String(key), ($event.target as HTMLTextAreaElement).value)"></textarea></label>
               </div>
               <div v-for="question in unit.questions" :key="`editor-question-${question.number}`" class="draft-question">
-                <div class="draft-question-head"><span class="draft-number">{{ question.number }}</span><span class="draft-answer-source">答案来源：{{ current.draft.answer_sources?.[question.number] || '未设置' }}</span></div>
-                <label class="field"><span>题干</span><textarea v-model="question.stem" rows="2" placeholder="检查题干和题号归属"></textarea></label>
+                <div class="draft-question-head"><span class="draft-number">{{ question.number }}</span><span class="draft-answer-source">{{ t('Answer source', '答案来源') }}: {{ answerSourceLabel(current.draft.answer_sources?.[question.number]) }}</span></div>
+                <label class="field"><span>{{ t('Prompt', '题干') }}</span><textarea v-model="question.stem" rows="2" :placeholder="t('Check the prompt and question number', '检查题干和题号归属')"></textarea></label>
                 <div class="draft-options-grid">
                   <label v-for="option in question.options" :key="`${question.number}-${option.key}`" class="field draft-option-field">
-                    <span>{{ option.key }} 选项</span><textarea :value="option.content" rows="2" @input="updateOption(question, option, ($event.target as HTMLTextAreaElement).value)"></textarea>
+                    <span>{{ t(`${option.key} option`, `${option.key} 选项`) }}</span><textarea :value="option.content" rows="2" @input="updateOption(question, option, ($event.target as HTMLTextAreaElement).value)"></textarea>
                   </label>
                 </div>
-                <label class="field draft-answer-field"><span>标准答案</span><select :value="current.draft.answers?.[question.number] || ''" @change="setAnswer(question, ($event.target as HTMLSelectElement).value)"><option value="">未设置</option><option v-for="option in question.options" :key="`answer-${question.number}-${option.key}`" :value="option.key">{{ option.key }}</option></select></label>
+                <label class="field draft-answer-field"><span>{{ t('Standard answer', '标准答案') }}</span><select :value="current.draft.answers?.[question.number] || ''" @change="setAnswer(question, ($event.target as HTMLSelectElement).value)"><option value="">{{ t('Not set', '未设置') }}</option><option v-for="option in question.options" :key="`answer-${question.number}-${option.key}`" :value="option.key">{{ option.key }}</option></select></label>
               </div>
             </div>
           </div>
           <details class="advanced-json-editor">
-            <summary>高级 JSON 入口（仅用于批量修复）</summary>
-            <p class="lead">普通校对建议使用上方字段编辑器；JSON 入口保留给熟悉 ESQ 结构的用户。</p>
+            <summary>{{ t('Advanced JSON editor (bulk repairs only)', '高级 JSON 入口（仅用于批量修复）') }}</summary>
+            <p class="lead">{{ t('Use the field editor above for normal review. The JSON editor is for users familiar with the ESQ structure.', '普通校对建议使用上方字段编辑器；JSON 入口保留给熟悉 ESQ 结构的用户。') }}</p>
             <textarea :value="JSON.stringify(current.draft,null,2)" @change="updateDraftJson(($event.target as HTMLTextAreaElement).value)"></textarea>
           </details>
         </div>
@@ -1113,8 +1150,8 @@ async function exportEsq(includeLabels = false) {
       </section>
       <div v-if="(section === 'document' && !current?.draft) || (section === 'esq' && !esqCurrent?.preview)" class="card empty illustrated-empty">
         <img src="/assets/quiet-study-empty.webp" alt="" />
-        <span class="source-heading"><FileUp :size="22" /><strong>等待一份新试卷</strong></span>
-        <p>上传或选择一条导入记录后，在这里校对题库。</p>
+        <span class="source-heading"><FileUp :size="22" /><strong>{{ t('Waiting for a new paper', '等待一份新试卷') }}</strong></span>
+        <p>{{ t('Upload a paper or select an import record to review it here.', '上传或选择一条导入记录后，在这里校对题库。') }}</p>
       </div>
     </div>
 
@@ -1123,87 +1160,87 @@ async function exportEsq(includeLabels = false) {
         <span class="api-profile-icon"><LibraryBig :size="21" /></span>
         <div>
           <span class="eyebrow">QUESTION INTELLIGENCE</span>
-          <h2 id="question-label-title">题库智能标注</h2>
-          <p>题库批准入库后再启动模型标注，避免草稿被提前消费 Token。默认只处理刚刚入库的试卷，已锁定的人工标签不会被覆盖。</p>
+          <h2 id="question-label-title">{{ t('Smart question labeling', '题库智能标注') }}</h2>
+          <p>{{ t('Start model labeling after the question bank is approved, so drafts do not spend tokens early. By default only the paper just imported is processed, and locked manual labels are never overwritten.', '题库批准入库后再启动模型标注，避免草稿被提前消费 Token。默认只处理刚刚入库的试卷，已锁定的人工标签不会被覆盖。') }}</p>
         </div>
       </div>
       <div class="question-label-controls import-label-controls">
         <div class="field">
-          <label for="label-scope">标注范围</label>
+          <label for="label-scope">{{ t('Labeling range', '标注范围') }}</label>
           <select id="label-scope" v-model="labelScopeMode" :disabled="questionLabelingState.isRunning" @change="loadSelectedLabelStatus">
-            <option value="all">全部未标注题目</option>
-            <option v-if="importLabelScope" value="current">本次入库：{{ importLabelScope.title }}</option>
-            <option v-for="year in questionLabelingState.status?.years || []" :key="year" :value="`year:${year}`">{{ year }} 年未标注题目</option>
+            <option value="all">{{ t('All unlabeled questions', '全部未标注题目') }}</option>
+            <option v-if="importLabelScope" value="current">{{ t('This import: ', '本次入库：') }}{{ importLabelScope.title }}</option>
+            <option v-for="year in questionLabelingState.status?.years || []" :key="year" :value="`year:${year}`">{{ t(`${year} unlabeled questions`, `${year} 年未标注题目`) }}</option>
           </select>
         </div>
         <label class="default-profile-check label-overwrite">
           <input v-model="overwriteUnlocked" type="checkbox" :disabled="questionLabelingState.isRunning">
-          重新标注未锁定题目
+          {{ t('Relabel unlocked questions', '重新标注未锁定题目') }}
         </label>
         <div class="question-label-actions">
           <button v-if="!questionLabelingState.isRunning" class="button" type="button" @click="prepareLabelPrompt(selectedLabelScope())">
-            <Play :size="16" />开始标注
+            <Play :size="16" />{{ t('Start labeling', '开始标注') }}
           </button>
           <button v-else class="button secondary" type="button" :disabled="questionLabelingState.isPausing" @click="pauseQuestionLabeling">
-            <Pause :size="16" />{{ questionLabelingState.isPausing ? '正在暂停…' : '暂停' }}
+            <Pause :size="16" />{{ questionLabelingState.isPausing ? t('Pausing…', '正在暂停…') : t('Pause', '暂停') }}
           </button>
           <button class="button secondary" type="button" :disabled="questionLabelingState.isRunning" @click="loadQuestionLabels">
-            <Search :size="16" />查看与校正
+            <Search :size="16" />{{ t('View and edit', '查看与校正') }}
           </button>
         </div>
       </div>
       <div v-if="questionLabelingState.status" class="question-label-progress">
         <div>
-          <span>已标注 {{ questionLabelingState.status.labeled }} / {{ questionLabelingState.status.total }} 道</span>
+          <span>{{ t(`Labeled ${questionLabelingState.status.labeled} / ${questionLabelingState.status.total}`, `已标注 ${questionLabelingState.status.labeled} / ${questionLabelingState.status.total} 道`) }}</span>
           <strong>{{ questionLabelingState.status.percentage }}%</strong>
         </div>
         <div class="question-label-track" role="progressbar" :aria-valuenow="questionLabelingState.status.percentage" aria-valuemin="0" aria-valuemax="100">
           <span :style="{ width: `${questionLabelingState.status.percentage}%` }" />
         </div>
-        <small>{{ questionLabelingState.status.locked }} 道标签已锁定；模型成功标注和人工校正结果都会自动锁定，只有明确解除锁定后才允许重新标注。</small>
+        <small>{{ t(`${questionLabelingState.status.locked} labels are locked. Successful model labels and manual edits are locked automatically; they can only be relabeled after you explicitly unlock them.`, `${questionLabelingState.status.locked} 道标签已锁定；模型成功标注和人工校正结果都会自动锁定，只有明确解除锁定后才允许重新标注。`) }}</small>
       </div>
       <p v-if="questionLabelingState.message" class="api-profile-notice" role="status">{{ questionLabelingState.message }}</p>
       <p v-if="questionLabelingState.error" class="warning" role="alert">{{ questionLabelingState.error }}</p>
       <div v-if="labelManagerOpen" class="question-label-manager">
         <div class="question-label-filter">
           <div class="field">
-            <label for="label-search">搜索标签</label>
-            <input id="label-search" v-model="labelSearch" placeholder="篇目、题号或主要考点" @keyup.enter="loadQuestionLabels">
+            <label for="label-search">{{ t('Search labels', '搜索标签') }}</label>
+            <input id="label-search" v-model="labelSearch" :placeholder="t('Section, question number or main skill', '篇目、题号或主要考点')" @keyup.enter="loadQuestionLabels">
           </div>
-          <button class="button secondary compact" type="button" @click="loadQuestionLabels"><Search :size="15" />搜索</button>
+          <button class="button secondary compact" type="button" @click="loadQuestionLabels"><Search :size="15" />{{ t('Search', '搜索') }}</button>
         </div>
         <div v-if="labelRows.length" class="question-label-list">
           <button v-for="row in labelRows" :key="row.question_id" type="button" class="question-label-row" :class="{ unlabeled: !row.primary_skill }" @click="editLabel(row)">
-            <span><strong>{{ row.year }} 年 · {{ row.unit_title }}</strong><small>第 {{ row.number }} 题</small></span>
-            <span>{{ row.primary_skill || '尚未标注' }}{{ row.content_review_required ? ' · 题面已修正，标签待复核' : '' }}</span>
-            <span class="question-label-state"><Lock v-if="row.locked" :size="13" />{{ row.locked ? '已锁定' : '可更新' }}</span>
+            <span><strong>{{ row.year }} · {{ row.unit_title }}</strong><small>{{ t(`Question ${row.number}`, `第 ${row.number} 题`) }}</small></span>
+            <span>{{ row.primary_skill || t('Not labeled yet', '尚未标注') }}{{ row.content_review_required ? t(' · prompt corrected, label needs review', ' · 题面已修正，标签待复核') : '' }}</span>
+            <span class="question-label-state"><Lock v-if="row.locked" :size="13" />{{ row.locked ? t('Locked', '已锁定') : t('Can update', '可更新') }}</span>
           </button>
         </div>
-        <div v-else class="api-model-empty">当前范围没有符合条件的题目。</div>
+        <div v-else class="api-model-empty">{{ t('No questions match the current range.', '当前范围没有符合条件的题目。') }}</div>
       </div>
     </section>
 
     <div v-if="labelPromptOpen" class="label-editor-overlay" role="dialog" aria-modal="true" aria-labelledby="label-prompt-title">
       <section class="label-editor label-prompt card">
         <header>
-          <div><span class="eyebrow">POST-PUBLISH OPTION</span><h2 id="label-prompt-title">是否立即进行智能标注？</h2></div>
-          <button class="button ghost compact" type="button" aria-label="稍后处理" @click="closeLabelPrompt">稍后</button>
+          <div><span class="eyebrow">POST-PUBLISH OPTION</span><h2 id="label-prompt-title">{{ t('Run smart labeling now?', '是否立即进行智能标注？') }}</h2></div>
+          <button class="button ghost compact" type="button" :aria-label="t('Handle later', '稍后处理')" @click="closeLabelPrompt">{{ t('Later', '稍后') }}</button>
         </header>
         <div class="label-prompt-summary">
           <strong>{{ labelPromptScope?.title }}</strong>
-          <span v-if="labelPromptBusy">正在读取待标注数量…</span>
-          <span v-else>当前有 {{ labelPromptStatus?.remaining || 0 }} 道题待标注，已标注 {{ labelPromptStatus?.labeled || 0 }} 道</span>
+          <span v-if="labelPromptBusy">{{ t('Reading the number of questions to label…', '正在读取待标注数量…') }}</span>
+          <span v-else>{{ t(`There are ${labelPromptStatus?.remaining || 0} questions waiting and ${labelPromptStatus?.labeled || 0} already labeled.`, `当前有 ${labelPromptStatus?.remaining || 0} 道题待标注，已标注 ${labelPromptStatus?.labeled || 0} 道`) }}</span>
         </div>
         <ul class="label-prompt-notes">
-          <li>本次只处理刚刚入库的试卷，不会影响其他年份。</li>
-          <li>将使用默认 API：{{ labelPromptModel || '尚未配置可用模型' }}，会产生 Token 消耗。</li>
-          <li>人工锁定的标签不会被覆盖；任务可在后台继续运行。</li>
+          <li>{{ t('Only the paper just imported is processed; other years are untouched.', '本次只处理刚刚入库的试卷，不会影响其他年份。') }}</li>
+          <li>{{ t('Default API will be used: ', '将使用默认 API：') }}{{ labelPromptModel || t('No model configured', '尚未配置可用模型') }}{{ t(', which consumes tokens.', '，会产生 Token 消耗。') }}</li>
+          <li>{{ t('Locked manual labels are not overwritten; the job continues in the background.', '人工锁定的标签不会被覆盖；任务可在后台继续运行。') }}</li>
         </ul>
         <p v-if="labelPromptError" class="warning" role="alert">{{ labelPromptError }}</p>
-        <p v-if="!labelPromptBusy && !labelPromptHasModel" class="api-profile-notice">未检测到已启用且填写默认模型的 API，点击主按钮将前往“模型与 API”配置。</p>
+        <p v-if="!labelPromptBusy && !labelPromptHasModel" class="api-profile-notice">{{ t('No enabled API with a default model was found. The main button opens Models & API.', '未检测到已启用且填写默认模型的 API，点击主按钮将前往“模型与 API”配置。') }}</p>
         <footer>
-          <button ref="labelLaterButton" class="button ghost" type="button" @click="closeLabelPrompt">稍后再说</button>
-          <button class="button" type="button" :disabled="labelPromptBusy || Boolean(labelPromptError)" @click="beginPromptedLabeling"><Settings v-if="!labelPromptHasModel" :size="16" /><Sparkles v-else :size="16" />{{ labelPromptHasModel ? '立即智能标注' : '前往模型与 API' }}</button>
+          <button ref="labelLaterButton" class="button ghost" type="button" @click="closeLabelPrompt">{{ t('Not now', '稍后再说') }}</button>
+          <button class="button" type="button" :disabled="labelPromptBusy || Boolean(labelPromptError)" @click="beginPromptedLabeling"><Settings v-if="!labelPromptHasModel" :size="16" /><Sparkles v-else :size="16" />{{ labelPromptHasModel ? t('Label now', '立即智能标注') : t('Open Models & API', '前往模型与 API') }}</button>
         </footer>
       </section>
     </div>
@@ -1211,42 +1248,42 @@ async function exportEsq(includeLabels = false) {
     <div v-if="editingLabel" class="label-editor-overlay" role="presentation" @click.self="editingLabel=null">
       <section class="label-editor card" role="dialog" aria-modal="true" aria-labelledby="label-editor-title">
         <header>
-          <div><span class="eyebrow">MANUAL REVIEW</span><h2 id="label-editor-title">{{ editingLabel.year }} 年第 {{ editingLabel.number }} 题</h2></div>
-          <button class="button ghost compact" type="button" @click="editingLabel=null">取消</button>
+          <div><span class="eyebrow">MANUAL REVIEW</span><h2 id="label-editor-title">{{ t(`${editingLabel.year} · Question ${editingLabel.number}`, `${editingLabel.year} 年第 ${editingLabel.number} 题`) }}</h2></div>
+          <button class="button ghost compact" type="button" @click="editingLabel=null">{{ t('Cancel', '取消') }}</button>
         </header>
-        <div class="field"><label>主要考点</label><input v-model.trim="editingLabel.primary_skill"></div>
-        <div class="field"><label>次要考点（逗号分隔）</label><input :value="editingLabel.secondary_skills.join('，')" @input="editingLabel.secondary_skills=splitTags(($event.target as HTMLInputElement).value)"></div>
-        <div class="field"><label>常见陷阱（逗号分隔）</label><textarea :value="editingLabel.trap_types.join('，')" rows="2" @input="editingLabel.trap_types=splitTags(($event.target as HTMLTextAreaElement).value)"></textarea></div>
-        <div class="field"><label>注意事项（每条用逗号或换行分隔）</label><textarea :value="editingLabel.attention_points.join('\n')" rows="3" @input="editingLabel.attention_points=splitTags(($event.target as HTMLTextAreaElement).value)"></textarea></div>
+        <div class="field"><label>{{ t('Primary skill', '主要考点') }}</label><input v-model.trim="editingLabel.primary_skill"></div>
+        <div class="field"><label>{{ t('Secondary skills (comma-separated)', '次要考点（逗号分隔）') }}</label><input :value="editingLabel.secondary_skills.join(t(',', '，'))" @input="editingLabel.secondary_skills=splitTags(($event.target as HTMLInputElement).value)"></div>
+        <div class="field"><label>{{ t('Common traps (comma-separated)', '常见陷阱（逗号分隔）') }}</label><textarea :value="editingLabel.trap_types.join(t(',', '，'))" rows="2" @input="editingLabel.trap_types=splitTags(($event.target as HTMLTextAreaElement).value)"></textarea></div>
+        <div class="field"><label>{{ t('Notes to watch (comma or newline separated)', '注意事项（每条用逗号或换行分隔）') }}</label><textarea :value="editingLabel.attention_points.join('\n')" rows="3" @input="editingLabel.attention_points=splitTags(($event.target as HTMLTextAreaElement).value)"></textarea></div>
         <div class="grid grid-3">
-          <div class="field"><label>词汇依赖</label><select v-model="editingLabel.vocabulary_demand"><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select></div>
-          <div class="field"><label>上下文依赖</label><select v-model="editingLabel.context_dependency"><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select></div>
-          <div class="field"><label>语法依赖</label><select v-model="editingLabel.grammar_dependency"><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select></div>
+          <div class="field"><label>{{ t('Vocabulary dependency', '词汇依赖') }}</label><select v-model="editingLabel.vocabulary_demand"><option value="low">{{ t('Low', '低') }}</option><option value="medium">{{ t('Medium', '中') }}</option><option value="high">{{ t('High', '高') }}</option></select></div>
+          <div class="field"><label>{{ t('Context dependency', '上下文依赖') }}</label><select v-model="editingLabel.context_dependency"><option value="low">{{ t('Low', '低') }}</option><option value="medium">{{ t('Medium', '中') }}</option><option value="high">{{ t('High', '高') }}</option></select></div>
+          <div class="field"><label>{{ t('Grammar dependency', '语法依赖') }}</label><select v-model="editingLabel.grammar_dependency"><option value="low">{{ t('Low', '低') }}</option><option value="medium">{{ t('Medium', '中') }}</option><option value="high">{{ t('High', '高') }}</option></select></div>
         </div>
-        <label class="default-profile-check"><input v-model="editingLabel.locked" type="checkbox">保存后锁定，后续批量标注不会覆盖</label>
-        <footer><small>人工保存的内容会标记为“人工校正”，默认建议保持锁定。</small><button class="button" type="button" :disabled="labelBusyQuestionId === editingLabel.question_id || !editingLabel.primary_skill.trim()" @click="saveQuestionLabel"><Save :size="16" />保存标签</button></footer>
+        <label class="default-profile-check"><input v-model="editingLabel.locked" type="checkbox">{{ t('Lock after saving so later batch labeling does not overwrite it', '保存后锁定，后续批量标注不会覆盖') }}</label>
+        <footer><small>{{ t('Manually saved content is marked “manual correction”; keeping it locked is recommended.', '人工保存的内容会标记为“人工校正”，默认建议保持锁定。') }}</small><button class="button" type="button" :disabled="labelBusyQuestionId === editingLabel.question_id || !editingLabel.primary_skill.trim()" @click="saveQuestionLabel"><Save :size="16" />{{ t('Save label', '保存标签') }}</button></footer>
       </section>
     </div>
 
-    <div v-if="assistDialogOpen" class="review-overlay" role="dialog" aria-modal="true" aria-label="模型辅助不可用">
+    <div v-if="assistDialogOpen" class="review-overlay" role="dialog" aria-modal="true" :aria-label="t('Model assistance unavailable', '模型辅助不可用')">
       <div class="review-card import-assist-dialog">
-        <h3 style="margin-bottom:10px">模型辅助不可用</h3>
-        <p class="lead" style="font-size:0.8125rem;line-height:1.7">本地解析已完成，草稿已保留，可以直接人工审查。原因：{{ assistError }}</p>
+        <h3 style="margin-bottom:10px">{{ t('Model assistance unavailable', '模型辅助不可用') }}</h3>
+        <p class="lead" style="font-size:0.8125rem;line-height:1.7">{{ t('Local parsing is complete and the draft is kept, so you can review it manually. Reason: ', '本地解析已完成，草稿已保留，可以直接人工审查。原因：') }}{{ assistError }}</p>
         <div v-if="!showModelSelector" style="display:flex;gap:10px;margin-top:20px;justify-content:center">
-          <button class="button ghost" @click="assistDialogOpen=false">人工审查</button>
-          <button class="button" @click="showModelSelector=true;openModelSelector()">选择其他模型重试</button>
+          <button class="button ghost" @click="assistDialogOpen=false">{{ t('Review manually', '人工审查') }}</button>
+          <button class="button" @click="showModelSelector=true;openModelSelector()">{{ t('Choose another model and retry', '选择其他模型重试') }}</button>
         </div>
         <div v-else style="margin-top:16px">
-          <label class="field"><span>选择模型</span>
+          <label class="field"><span>{{ t('Choose a model', '选择模型') }}</span>
             <select v-model="selectedModelKey" :disabled="assistBusy">
-              <option value="" disabled>请选择已配置且启用的模型</option>
+              <option value="" disabled>{{ t('Choose a configured and enabled model', '请选择已配置且启用的模型') }}</option>
               <option v-for="model in selectorModels" :key="`${model.profile_id}|${model.model_id}`" :value="`${model.profile_id}|${model.model_id}`">{{ model.profile_name }} / {{ model.model_id }}</option>
             </select>
           </label>
-          <p v-if="!selectorModels.length && !assistBusy" class="lead" style="font-size:0.75rem;margin-top:8px">没有可用模型，请先在“模型与设置”中配置并启用 API。</p>
+          <p v-if="!selectorModels.length && !assistBusy" class="lead" style="font-size:0.75rem;margin-top:8px">{{ t('No model is available. Configure and enable an API in Models & API first.', '没有可用模型，请先在“模型设置”中配置并启用 API。') }}</p>
           <div style="display:flex;gap:10px;margin-top:16px;justify-content:center">
-            <button class="button ghost" @click="showModelSelector=false">返回</button>
-            <button class="button" :disabled="!selectedModelKey || assistBusy" @click="retryAssist">{{ assistBusy ? '正在解析…' : '使用该模型重试' }}</button>
+            <button class="button ghost" @click="showModelSelector=false">{{ t('Back', '返回') }}</button>
+            <button class="button" :disabled="!selectedModelKey || assistBusy" @click="retryAssist">{{ assistBusy ? t('Parsing…', '正在解析…') : t('Retry with this model', '使用该模型重试') }}</button>
           </div>
         </div>
       </div>
@@ -1254,28 +1291,28 @@ async function exportEsq(includeLabels = false) {
 
     <div v-if="importConfirmOpen" class="review-overlay" role="dialog" aria-modal="true" aria-labelledby="single-import-title">
       <div class="review-card import-assist-dialog">
-        <h3 id="single-import-title" style="margin-bottom:10px">确认开始导入</h3>
+        <h3 id="single-import-title" style="margin-bottom:10px">{{ t('Confirm import', '确认开始导入') }}</h3>
         <p class="lead" style="font-size:0.8125rem;line-height:1.7">
-          当前一次只允许导入一套题目。同一个 Word / PDF 文件如果包含多套真题，系统只会默认生成并导入第 1 套，其余套次会被忽略。
+          {{ t('Only one paper can be imported at a time. If one Word / PDF file contains multiple papers, the app generates and imports only the first one by default and ignores the rest.', '当前一次只允许导入一套题目。同一个 Word / PDF 文件如果包含多套真题，系统只会默认生成并导入第 1 套，其余套次会被忽略。') }}
         </p>
         <div style="display:flex;gap:10px;margin-top:20px;justify-content:center">
-          <button class="button ghost" type="button" @click="importConfirmOpen=false">取消</button>
-          <button class="button" type="button" @click="performDocumentUpload(targetProfileId)">确认导入第 1 套</button>
+          <button class="button ghost" type="button" @click="importConfirmOpen=false">{{ t('Cancel', '取消') }}</button>
+          <button class="button" type="button" @click="performDocumentUpload(targetProfileId)">{{ t('Import paper 1', '确认导入第 1 套') }}</button>
         </div>
       </div>
     </div>
 
     <div v-if="importDestinationOpen" class="review-overlay" role="dialog" aria-modal="true" aria-labelledby="import-destination-title">
       <div class="review-card import-assist-dialog">
-        <h3 id="import-destination-title">选择导入位置</h3>
-        <p class="lead">检测到题库包：{{ pendingImportKind === 'document' ? selectedFile?.name : selectedEsqFile?.name }}</p>
-        <label class="import-assist-toggle"><input v-model="importDestinationMode" type="radio" value="new_profile"><span>按题库包名称创建新题库配置（推荐）</span></label>
-        <p v-if="importDestinationMode === 'new_profile'" class="lead import-file-hint">适合导入不同考试或科目的新题库，不会切换当前学习题库。</p>
-        <label v-if="importDestinationMode === 'new_profile'" class="field"><span>新题库配置名称</span><input v-model.trim="importProfileName" maxlength="80" @keyup.enter="confirmImportDestination"></label>
-        <label class="import-assist-toggle"><input v-model="importDestinationMode" type="radio" value="existing_profile"><span>导入已有题库配置</span></label>
-        <label v-if="importDestinationMode === 'existing_profile'" class="field"><span>已有题库配置</span><select v-model.number="existingProfileId"><option v-for="profile in questionBankProfilesState.items" :key="profile.id" :value="profile.id">{{ profile.name }}</option></select></label>
+        <h3 id="import-destination-title">{{ t('Choose import destination', '选择导入位置') }}</h3>
+        <p class="lead">{{ t('Detected bank package: ', '检测到题库包：') }}{{ pendingImportKind === 'document' ? selectedFile?.name : selectedEsqFile?.name }}</p>
+        <label class="import-assist-toggle"><input v-model="importDestinationMode" type="radio" value="new_profile"><span>{{ t('Create a new profile from the package name (recommended)', '按题库包名称创建新题库配置（推荐）') }}</span></label>
+        <p v-if="importDestinationMode === 'new_profile'" class="lead import-file-hint">{{ t('Best for a different exam or subject; it does not switch the current study bank.', '适合导入不同考试或科目的新题库，不会切换当前学习题库。') }}</p>
+        <label v-if="importDestinationMode === 'new_profile'" class="field"><span>{{ t('New profile name', '新题库配置名称') }}</span><input v-model.trim="importProfileName" maxlength="80" @keyup.enter="confirmImportDestination"></label>
+        <label class="import-assist-toggle"><input v-model="importDestinationMode" type="radio" value="existing_profile"><span>{{ t('Import into an existing profile', '导入已有题库配置') }}</span></label>
+        <label v-if="importDestinationMode === 'existing_profile'" class="field"><span>{{ t('Existing profile', '已有题库配置') }}</span><select v-model.number="existingProfileId"><option v-for="profile in questionBankProfilesState.items" :key="profile.id" :value="profile.id">{{ profile.name }}</option></select></label>
         <p v-if="importDestinationError" class="warning" role="alert">{{ importDestinationError }}</p>
-        <div style="display:flex;gap:10px;margin-top:20px;justify-content:center"><button class="button ghost" type="button" @click="importDestinationOpen=false">取消</button><button class="button" type="button" @click="confirmImportDestination">继续导入</button></div>
+        <div style="display:flex;gap:10px;margin-top:20px;justify-content:center"><button class="button ghost" type="button" @click="importDestinationOpen=false">{{ t('Cancel', '取消') }}</button><button class="button" type="button" @click="confirmImportDestination">{{ t('Continue import', '继续导入') }}</button></div>
       </div>
     </div>
   </div>

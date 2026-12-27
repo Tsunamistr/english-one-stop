@@ -3,11 +3,20 @@ import { Bot, LoaderCircle, Send, Sparkles } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { get, post } from '../api'
 import OptionSheet from './OptionSheet.vue'
+import { apiErrorText } from '../services/apiErrorText'
+import { useUiLanguage } from '../services/uiLanguage'
+
+const { t } = useUiLanguage()
 
 const props = withDefaults(defineProps<{ attemptId: number; disabled?: boolean }>(), { disabled: false })
 const emit = defineEmits<{ replied: [] }>()
 
-const QUICK_PROMPTS = ['逐句帮我修改', '我主要丢分在哪里？', '给我一个更高级的替换表达', '帮我重写一个更好的开头']
+const QUICK_PROMPTS = computed(() => [
+  t('Revise my answer sentence by sentence', '逐句帮我修改'),
+  t('Where did I mainly lose points?', '我主要丢分在哪里？'),
+  t('Give me a more advanced alternative expression', '给我一个更高级的替换表达'),
+  t('Help me rewrite a better opening', '帮我重写一个更好的开头'),
+])
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string }
 const messages = ref<ChatMessage[]>([])
@@ -22,7 +31,7 @@ const models = ref<any[]>([])
 const modelOptions = computed(() =>
   models.value.map(model => ({
     value: JSON.stringify([model.profile_id, model.model_id]),
-    label: `${model.display_name || model.model_id}${model.is_default ? '（默认）' : ''}${model.profile_name ? ' · ' + model.profile_name : ''}`,
+    label: `${model.display_name || model.model_id}${model.is_default ? t(' (default)', '（默认）') : ''}${model.profile_name ? ' · ' + model.profile_name : ''}`,
   })),
 )
 
@@ -49,7 +58,7 @@ async function loadChat() {
     messages.value = (history.messages || []).map((item: any) => ({ role: item.role, content: item.content }))
     scrollToBottom()
   } catch (cause) {
-    error.value = String(cause)
+    error.value = apiErrorText(cause)
   } finally {
     loading.value = false
   }
@@ -74,7 +83,7 @@ async function send(textOverride?: string) {
     scrollToBottom()
     emit('replied')
   } catch (cause) {
-    error.value = String(cause)
+    error.value = apiErrorText(cause)
   } finally {
     sending.value = false
   }
@@ -114,19 +123,19 @@ watch(() => props.attemptId, async () => {
 </script>
 
 <template>
-  <section class="review-chat card" aria-label="AI 复盘对话">
+  <section class="review-chat card" :aria-label="t('AI review chat', 'AI 复盘对话')">
     <header class="review-chat-head">
       <span class="review-chat-icon" aria-hidden="true"><Bot :size="20" /></span>
       <div>
-        <h2>和 AI 继续复盘</h2>
-        <p>它能看到这道题、你的原文、这次评分和参考答案，可以继续追问具体改法。</p>
+        <h2>{{ t('Continue reviewing with AI', '和 AI 继续复盘') }}</h2>
+        <p>{{ t('It can see this question, your answer, this grading report and the reference answer. Ask follow-up questions about specific changes.', '它能看到这道题、你的原文、这次评分和参考答案，可以继续追问具体改法。') }}</p>
       </div>
     </header>
 
     <div ref="messagesEl" class="review-chat-messages" aria-live="polite">
-      <p v-if="loading" class="review-chat-state">正在读取对话…</p>
+      <p v-if="loading" class="review-chat-state">{{ t('Loading conversation…', '正在读取对话…') }}</p>
       <div v-else-if="!messages.length" class="review-chat-empty">
-        <p>试试从这些追问开始，或者直接输入你想问的问题：</p>
+        <p>{{ t('Try one of these follow-ups, or type your own question:', '试试从这些追问开始，或者直接输入你想问的问题：') }}</p>
         <div class="review-chat-quicks">
           <button
             v-for="prompt in QUICK_PROMPTS"
@@ -147,17 +156,17 @@ watch(() => props.attemptId, async () => {
         <div class="review-chat-bubble">{{ message.content }}</div>
       </article>
       <article v-if="sending" class="review-chat-msg assistant">
-        <div class="review-chat-bubble review-chat-thinking"><LoaderCircle :size="15" class="spinning" />正在思考…</div>
+        <div class="review-chat-bubble review-chat-thinking"><LoaderCircle :size="15" class="spinning" />{{ t('Thinking…', '正在思考…') }}</div>
       </article>
     </div>
 
     <p v-if="error" class="review-chat-error" role="alert">{{ error }}</p>
     <p v-if="!modelOptions.length" class="review-chat-warning">
-      还没有可用的模型，请先到 <RouterLink to="/settings/model">模型与 API</RouterLink> 配置并启用一个模型，再来继续追问。
+      {{ t('No model is available yet. Configure and enable a model in ', '还没有可用的模型，请先到 ') }}<RouterLink to="/settings/model">{{ t('Models & API', '模型与 API') }}</RouterLink>{{ t(' first, then come back to continue.', ' 配置并启用一个模型，再来继续追问。') }}
     </p>
     <div v-if="modelOptions.length" class="review-chat-model">
-      <span>对话模型</span>
-      <OptionSheet v-model="modelKey" :items="modelOptions" title="选择复盘对话模型" :disabled="sending || disabled" />
+      <span>{{ t('Chat model', '对话模型') }}</span>
+      <OptionSheet v-model="modelKey" :items="modelOptions" :title="t('Choose a review chat model', '选择复盘对话模型')" :disabled="sending || disabled" />
     </div>
     <form class="review-chat-composer" @submit.prevent="send()">
       <textarea
@@ -165,14 +174,14 @@ watch(() => props.attemptId, async () => {
         rows="3"
         maxlength="8000"
         :disabled="disabled || sending || !modelOptions.length"
-        :placeholder="disabled ? '评分完成后可以继续追问' : '继续问：这句话怎么改更自然？'"
-        aria-label="向 AI 追问这道主观题"
+        :placeholder="disabled ? t('You can ask follow-up questions after grading finishes', '评分完成后可以继续追问') : t('Follow up: how can this sentence be improved?', '继续问：这句话怎么改更自然？')"
+        :aria-label="t('Ask AI a follow-up about this subjective question', '向 AI 追问这道主观题')"
         @keydown="onKeydown"
       ></textarea>
       <button
         class="review-chat-send"
         type="submit"
-        aria-label="发送追问"
+        :aria-label="t('Send follow-up', '发送追问')"
         :disabled="disabled || sending || !modelOptions.length || !input.trim()"
       ><Send :size="17" /></button>
     </form>

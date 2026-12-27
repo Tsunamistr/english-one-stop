@@ -4,6 +4,7 @@ import sqlite3
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
+from ..api_errors import ApiError
 from ..database import get_db
 from ..schemas import WholePaperPackagePayload
 from ..services import paper_extract, paper_packages
@@ -17,12 +18,18 @@ def validate_package(
     connection: sqlite3.Connection = Depends(get_db),
 ) -> dict:
     checked = paper_packages.validate_whole_package(
-        connection, request.paper_id, request.paper, request.sections
+        connection,
+        request.paper_id,
+        request.paper,
+        request.sections,
+        update_existing=request.update_existing,
     )
     return {
         "summary": checked["summary"],
         "warnings": checked["warnings"],
         "errors": checked["errors"],
+        "conflict": checked.get("conflict"),
+        "diff": checked.get("diff"),
     }
 
 
@@ -33,8 +40,14 @@ def import_package(
 ) -> dict:
     try:
         return paper_packages.import_whole_package(
-            connection, request.paper_id, request.paper, request.sections
+            connection,
+            request.paper_id,
+            request.paper,
+            request.sections,
+            update_existing=request.update_existing,
         )
+    except ApiError:
+        raise
     except (ValueError, LookupError) as error:
         raise HTTPException(400, str(error)) from error
 
@@ -56,24 +69,40 @@ async def create_extraction(
         data = await upload.read()
         if data:
             answer_payload.append((upload.filename or "answer", data))
-    try:
-        return paper_extract.start_extraction(
-            connection,
-            file_payload,
-            answer_payload,
-            profile_id=profile_id,
-            model_id=(model_id or "").strip() or None,
-        )
-    except (ValueError, LookupError) as error:
-        raise HTTPException(400, str(error)) from error
+    return paper_extract.start_extraction(
+        connection,
+        file_payload,
+        answer_payload,
+        profile_id=profile_id,
+        model_id=(model_id or "").strip() or None,
+    )
+
+
+@router.get("/extractions")
+def list_extractions(limit: int = 8) -> dict:
+    jobs = paper_extract.list_extractions(limit)
+    return {"jobs": jobs}
 
 
 @router.get("/extractions/{job_id}")
-def read_extraction(
-    job_id: str,
-    connection: sqlite3.Connection = Depends(get_db),
-) -> dict:
+def read_extraction(job_id: str) -> dict:
     job = paper_extract.get_extraction(job_id)
     if job is None:
-        raise HTTPException(404, "AI 识别任务不存在或已过期，请重新上传")
+        raise ApiError(
+            "extraction_not_found",
+            "The AI recognition job does not exist or has expired. Upload the files again.",
+            "AI 识别任务不存在或已过期，请重新上传。",
+            status_code=404,
+            params={"job_id": job_id},
+        )
     return job
+
+
+@router.post("/extractions/{job_id}/retry")
+def retry_extraction(job_id: str) -> dict:
+    return paper_extract.retry_extraction(job_id)
+
+
+@router.post("/extractions/{job_id}/cancel")
+def cancel_extraction(job_id: str) -> dict:
+    return paper_extract.cancel_extraction(job_id)

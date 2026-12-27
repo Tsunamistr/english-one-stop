@@ -3,6 +3,7 @@ import {
   BookOpen,
   ChevronRight,
   Database,
+  DatabaseBackup,
   Download,
   ExternalLink,
   Eye,
@@ -42,6 +43,7 @@ const groups = computed(() => [
     title: t('Library & data', '题库与数据'),
     items: [
       { label: t('Import', '导入题库'), description: t('Bring in papers, ESQ packages or exports', '导入试卷、ESQ 题库包或导出包'), to: '/imports', icon: Import },
+      { label: t('Backup & restore', '备份与恢复'), description: t('Automatic snapshots, export and restore', '自动快照、导出与恢复学习数据'), to: '/settings/backup', icon: DatabaseBackup },
       { label: t('Trash', '回收站'), description: t('Restore deleted items within seven days', '恢复七天内删除的内容'), to: '/trash', icon: Trash2 },
     ],
   },

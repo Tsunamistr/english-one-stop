@@ -2,6 +2,9 @@
 import { Check, ChevronDown, Search, X } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { pushOverlayHistory } from '../platform/overlay-history'
+import { useUiLanguage } from '../services/uiLanguage'
+
+const { t } = useUiLanguage()
 
 export type OptionSheetItem = {
   value: string | number
@@ -19,7 +22,7 @@ const props = withDefaults(defineProps<{
   placeholder?: string
   searchable?: boolean
   disabled?: boolean
-}>(), { placeholder: '请选择', searchable: false, disabled: false })
+}>(), { placeholder: '', searchable: false, disabled: false })
 
 const emit = defineEmits<{ (event: 'update:modelValue', value: string | number): void }>()
 
@@ -72,7 +75,7 @@ function choose(item: OptionSheetItem) {
     @click="open = true"
   >
     <span v-if="current" class="option-sheet-value">{{ current.label }}</span>
-    <span v-else class="option-sheet-value option-sheet-placeholder">{{ placeholder }}</span>
+    <span v-else class="option-sheet-value option-sheet-placeholder">{{ placeholder || t('Choose an option', '请选择') }}</span>
     <ChevronDown :size="18" />
   </button>
 
@@ -86,11 +89,11 @@ function choose(item: OptionSheetItem) {
       <section class="app-sheet" role="dialog" aria-modal="true" :aria-labelledby="sheetTitleId">
         <header class="app-sheet-head">
           <h3 :id="sheetTitleId">{{ title }}</h3>
-          <button class="app-sheet-close" type="button" aria-label="关闭" @click="open = false"><X :size="20" /></button>
+          <button class="app-sheet-close" type="button" :aria-label="t('Close', '关闭')" @click="open = false"><X :size="20" /></button>
         </header>
         <div v-if="searchable" class="app-sheet-search">
           <Search :size="16" />
-          <input v-model="search" type="search" placeholder="搜索" :aria-label="`搜索${title}`">
+          <input v-model="search" type="search" :placeholder="t('Search', '搜索')" :aria-label="t(`Search ${title}`, `搜索${title}`)">
         </div>
         <div class="app-sheet-list" role="listbox">
           <button
@@ -112,7 +115,7 @@ function choose(item: OptionSheetItem) {
             <Check v-if="item.value === modelValue" class="app-sheet-option-mark" :size="18" />
           </button>
           <div v-if="!filtered.length" class="app-sheet-empty">
-            {{ search.trim() ? '没有匹配的结果，换个关键词试试。' : '当前没有可选项。' }}
+            {{ search.trim() ? t('No matching results. Try another keyword.', '没有匹配的结果，换个关键词试试。') : t('No options available.', '当前没有可选项。') }}
           </div>
         </div>
       </section>

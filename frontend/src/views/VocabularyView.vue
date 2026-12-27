@@ -10,10 +10,13 @@ import { BookMarked, BookOpen, BookOpenCheck, Check, ChevronDown, RefreshCw, Sea
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { del, get, post, put } from '../api'
+import { apiErrorText } from '../services/apiErrorText'
+import { useUiLanguage } from '../services/uiLanguage'
 import { VOCAB_REVIEW_DISPLAY_CONFIG, loadVocabDisplayConfig } from '../services/vocabularyDisplayConfig'
 import { reconcileDueQueue, orderedDueKeys, completeDueWord, wordKey, type DueQueue } from '../vocabulary-due-queue'
 import { loadVocabularyListSnapshot, loadVocabularyReviewSnapshot, saveVocabularyListSnapshot, saveVocabularyReviewSnapshot } from '../services/vocabularySnapshots'
 
+const { t, uiLanguage } = useUiLanguage()
 const route = useRoute()
 const router = useRouter()
 const items = ref<any[]>([])
@@ -99,7 +102,7 @@ function persistDueQueue() {
   dueQueueTimer = setTimeout(() => {
     dueQueueTimer = null
     try { localStorage.setItem(dueQueueStorageKey, snapshot) }
-    catch { error.value = '无法保存复习进度，请检查设备存储空间' }
+    catch { error.value = t('Could not save review progress. Check available storage and try again.', '无法保存复习进度，请检查设备存储空间') }
   }, 0)
 }
 let dueRefreshPromise: Promise<void> | null = null
@@ -528,7 +531,7 @@ async function loadReviewDetail(word: any, force = false) {
     cacheReviewDetail(id, detail)
   } catch (cause) {
     // 详情读取失败只提示错误：队列与评分仍然可用，不做整队重读。
-    if (!reviewDisposed && session === reviewSessionToken) reviewDetailError.value = `单词详情读取失败：${String(cause)}`
+    if (!reviewDisposed && session === reviewSessionToken) reviewDetailError.value = t(`Could not load word details: ${apiErrorText(cause)}`, `单词详情读取失败：${apiErrorText(cause)}`)
   } finally {
     if (session === reviewSessionToken) reviewDetailPending.delete(id)
   }
@@ -578,10 +581,10 @@ function isNarrowListContext() {
 }
 
 function translationStatusText(status: string, detail = false) {
-  if (status === 'translating') return detail ? '模型正在后台翻译' : '正在后台翻译…'
-  if (status === 'queued') return detail ? '已提交后台翻译' : '正在等待后台翻译…'
-  if (status === 'failed') return detail ? '翻译失败，可重新尝试' : '翻译失败，可重试'
-  return detail ? '退出答题界面后开始后台翻译' : '等待后台翻译…'
+  if (status === 'translating') return detail ? t('The model is translating in the background', '模型正在后台翻译') : t('Translating in the background…', '正在后台翻译…')
+  if (status === 'queued') return detail ? t('Queued for background translation', '已提交后台翻译') : t('Waiting for background translation…', '正在等待后台翻译…')
+  if (status === 'failed') return detail ? t('Translation failed. You can try again.', '翻译失败，可重新尝试') : t('Translation failed — retry available', '翻译失败，可重试')
+  return detail ? t('Background translation starts after you leave the practice screen', '退出答题界面后开始后台翻译') : t('Waiting for background translation…', '等待后台翻译…')
 }
 
 let translationRefreshTimer = 0
@@ -793,19 +796,20 @@ async function saveEdit() {
     manually_frequent: Boolean(editForm.manually_frequent),
   })
   editing.value = false
-  showNotice('词条已保存')
+  showNotice(t('Entry saved', '词条已保存'))
   await load(selected.value.id)
 }
 
 async function removeEntry() {
   if (!selected.value) return
   const confirmed = await confirmDialog({
-    title: `删除单词“${selected.value.term}”？`,
+    title: t(`Delete the word “${selected.value.term}”?`, `删除单词“${selected.value.term}”？`),
     message: [
-      '该词条的释义、笔记和真题遇见记录会一并移除。',
-      '删除内容将在回收站保留七天，期间可以恢复。',
+      t('The meaning, notes and exam-occurrence records for this entry are removed together.', '该词条的释义、笔记和真题遇见记录会一并移除。'),
+      t('Deleted items stay in Trash for seven days and can be restored during that time.', '删除内容将在回收站保留七天，期间可以恢复。'),
     ],
-    confirmLabel: '删除单词',
+    confirmLabel: t('Delete word', '删除单词'),
+    cancelLabel: t('Cancel', '取消'),
     danger: true,
   })
   if (!confirmed) return
@@ -817,13 +821,13 @@ async function removeEntry() {
 
 async function retryTranslation(task: 'translation' | 'enrichment' = 'translation') {
   if (!selected.value?.id) return
-  if (translationProgress.value.scheduler?.reason === 'unknown' && !await confirmDialog({title:'重试当前词',message:'上次请求结果未知，重试当前词可能重复产生费用。请先核查供应商记录。',confirmLabel:'仅重试当前词'})) return
+  if (translationProgress.value.scheduler?.reason === 'unknown' && !await confirmDialog({ title: t('Retry this word?', '重试当前词'), message: t('The last request result is unknown. Retrying this word may charge you again. Check the provider records first.', '上次请求结果未知，重试当前词可能重复产生费用。请先核查供应商记录。'), confirmLabel: t('Retry this word only', '仅重试当前词'), cancelLabel: t('Cancel', '取消') })) return
   try {
     await post('/vocabulary/request-runs', {action:'retry',task,entry_ids:[selected.value.id],command_id:crypto.randomUUID()})
-    showNotice(task === 'translation' ? '已重试当前词翻译' : '已重试当前词补缺')
+    showNotice(task === 'translation' ? t('Retried translation for this word', '已重试当前词翻译') : t('Retried backfill for this word', '已重试当前词补缺'))
     await load()
     startTranslationRefresh()
-  } catch { error.value = '当前任务尚未结束或配置不可用，请核查任务状态后重试' }
+  } catch (cause) { error.value = apiErrorText(cause, t('The current task has not finished or the model is unavailable. Check the task status and try again.', '当前任务尚未结束或配置不可用，请核查任务状态后重试')) }
 }
 
 async function rate(rating: string) {
@@ -932,12 +936,12 @@ async function rate(rating: string) {
       }
     if (!reviewItems.value.length || reviewIndex.value >= reviewItems.value.length) {
       if (targetMode === 'scheduled' && completedReviewGroup.value) {
-        showNotice('本组两个词已完成，可查看辨析')
+        showNotice(t('Both words in this pair are done. You can review the comparison.', '本组两个词已完成，可查看辨析'))
       } else {
         discriminationToken++; discriminationOpen.value = false
         reviewMode.value = false
         reviewIndex.value = 0
-        showNotice(targetMode === 'scheduled' ? '今天的复习已完成，可继续额外巩固' : '本轮额外巩固已完成')
+        showNotice(targetMode === 'scheduled' ? t('Today’s review is complete. You can continue with extra practice.', '今天的复习已完成，可继续额外巩固') : t('This extra practice round is complete', '本轮额外巩固已完成'))
         await load()
       }
     }
@@ -1176,12 +1180,12 @@ function revealStatChip(event: FocusEvent) {
 <template>
   <div class="page vocabulary-page">
     <section v-if="enrichment && (enrichment.queued || enrichment.inflight || enrichment.failed || enrichment.error)" class="vocab-enrichment-status" aria-live="polite">
-      <span>历史词条补缺 · 已完成 {{ enrichment.ready }} · 待补 {{ enrichment.queued + enrichment.inflight }} · 失败 {{ enrichment.failed }}</span>
-      <small>{{ enrichment.waiting_configuration ? '等待配置默认模型' : enrichment.profile }} · {{ enrichment.paused ? '已暂停（当前请求完成后停止）' : '后台小批量补缺' }}</small>
-      <button class="button ghost" @click="enrichmentAction(enrichment.paused ? 'resume' : 'pause')">{{ enrichment.paused ? '继续补缺' : '暂停补缺' }}</button>
-      <button v-if="enrichment.failed" class="button ghost" @click="enrichmentAction('retry')">重试失败词条</button>
-      <p v-if="enrichment.error" class="error" role="alert">补缺已停止：{{ enrichment.error }}</p>
-      <button v-if="enrichment.error && !enrichment.failed" class="button ghost" @click="enrichmentAction('start')">重试补缺队列</button>
+      <span>{{ t(`Older entry backfill · completed ${enrichment.ready} · pending ${enrichment.queued + enrichment.inflight} · failed ${enrichment.failed}`, `历史词条补缺 · 已完成 ${enrichment.ready} · 待补 ${enrichment.queued + enrichment.inflight} · 失败 ${enrichment.failed}`) }}</span>
+      <small>{{ enrichment.waiting_configuration ? t('Waiting for a default model', '等待配置默认模型') : enrichment.profile }} · {{ enrichment.paused ? t('Paused (stops after the current request)', '已暂停（当前请求完成后停止）') : t('Small batches in the background', '后台小批量补缺') }}</small>
+      <button class="button ghost" @click="enrichmentAction(enrichment.paused ? 'resume' : 'pause')">{{ enrichment.paused ? t('Resume backfill', '继续补缺') : t('Pause backfill', '暂停补缺') }}</button>
+      <button v-if="enrichment.failed" class="button ghost" @click="enrichmentAction('retry')">{{ t('Retry failed entries', '重试失败词条') }}</button>
+      <p v-if="enrichment.error" class="error" role="alert">{{ t('Backfill stopped: ', '补缺已停止：') }}{{ enrichment.error }}</p>
+      <button v-if="enrichment.error && !enrichment.failed" class="button ghost" @click="enrichmentAction('start')">{{ t('Retry backfill queue', '重试补缺队列') }}</button>
     </section>
     <div class="page-head">
       <div><h1>Vocabulary</h1><span v-if="currentBankScope" class="muted">Current bank</span></div>
@@ -1192,7 +1196,7 @@ function revealStatChip(event: FocusEvent) {
     </div>
     <div v-if="error" class="warning">{{ error }}</div>
     <div v-if="notice" class="card vocab-notice">{{ notice }}</div>
-    <div v-if="translationProgress.queued || translationProgress.translating || translationProgress.failed" class="card vocab-notice" role="status">翻译进度：排队 {{ translationProgress.queued || 0 }} · 正在翻译 {{ translationProgress.translating || 0 }} · 失败 {{ translationProgress.failed || 0 }}</div>
+    <div v-if="translationProgress.queued || translationProgress.translating || translationProgress.failed" class="card vocab-notice" role="status">{{ t(`Translation progress: queued ${translationProgress.queued || 0} · translating ${translationProgress.translating || 0} · failed ${translationProgress.failed || 0}`, `翻译进度：排队 ${translationProgress.queued || 0} · 正在翻译 ${translationProgress.translating || 0} · 失败 ${translationProgress.failed || 0}`) }}</div>
 
     <VocabularyRequestNotice :progress="translationProgress" @changed="refreshTranslationStatuses" />
     <div class="vocab-stats-summary" role="group" aria-label="Vocabulary summary">
@@ -1218,64 +1222,64 @@ function revealStatChip(event: FocusEvent) {
     </section>
 
     <section v-if="reviewMode" class="review-overlay vocabulary-review-overlay">
-      <div v-if="discriminationOpen" class="review-discrimination-overlay" role="dialog" aria-modal="true" aria-label="形近词辨析" @click.self="closeReviewDiscrimination">
+      <div v-if="discriminationOpen" class="review-discrimination-overlay" role="dialog" aria-modal="true" :aria-label="t('Similar forms comparison', '形近词辨析')" @click.self="closeReviewDiscrimination">
         <section ref="discriminationPanel" class="review-discrimination-panel card" tabindex="-1" @keydown="discriminationKeys">
-          <header><strong>形近词辨析</strong><span>拼写与已知释义对照</span></header>
-          <p v-if="discriminationLoading" class="muted" role="status">正在读取两个词的释义…</p>
+          <header><strong>{{ t('Similar forms comparison', '形近词辨析') }}</strong><span>{{ t('Spelling and known meanings side by side', '拼写与已知释义对照') }}</span></header>
+          <p v-if="discriminationLoading" class="muted" role="status">{{ t('Loading meanings for both words…', '正在读取两个词的释义…') }}</p>
           <template v-else>
             <div class="review-discrimination-grid">
               <article v-for="(member, index) in discriminationMembers" :key="index">
                 <h2><VocabularyTerm :term="member.term" /></h2>
                 <p class="tts-phonetic-line"><span v-if="member.phonetic">{{ member.phonetic }}</span><PronunciationButtons :text="member.term" :owner-id="'discrimination-' + index + '-' + (member.id || member.term)" /></p>
-                <p class="review-discrimination-meaning">{{ member.common_meaning || member.contextual_meaning || '暂无可用释义' }}</p>
+                <p class="review-discrimination-meaning">{{ member.common_meaning || member.contextual_meaning || t('No meaning available yet', '暂无可用释义') }}</p>
               </article>
             </div>
-            <div v-if="discriminationDiff" class="review-spelling-diff" aria-label="拼写差异">
+            <div v-if="discriminationDiff" class="review-spelling-diff" :aria-label="t('Spelling differences', '拼写差异')">
               <div><small>{{ discriminationMembers[0]?.term }}</small><p><span v-for="(item, index) in discriminationDiff.left" :key="index" :class="{ changed: item.changed }">{{ item.char }}</span></p></div>
               <div><small>{{ discriminationMembers[1]?.term }}</small><p><span v-for="(item, index) in discriminationDiff.right" :key="index" :class="{ changed: item.changed }">{{ item.char }}</span></p></div>
             </div>
           </template>
-          <footer><button class="button secondary" type="button" @click="closeReviewDiscrimination">返回复习</button></footer>
+          <footer><button class="button secondary" type="button" @click="closeReviewDiscrimination">{{ t('Back to review', '返回复习') }}</button></footer>
         </section>
       </div>
 
       <div v-if="reviewLoading" :inert="discriminationOpen" class="review-card vocabulary-review-card" data-review-fullscreen aria-busy="true">
         <header class="review-header">
-          <strong>{{ reviewKind === 'scheduled' ? '每日一背' : '额外巩固' }} <span>{{ String(reviewIndex + 1).padStart(2, '0') }} / --</span></strong>
-          <button class="button ghost review-close" type="button" title="退出复习" aria-label="退出复习" :disabled="reviewSaving" @click="closeReview">退出复习</button>
+          <strong>{{ reviewKind === 'scheduled' ? t('Daily Study', '每日一背') : t('Extra practice', '额外巩固') }} <span>{{ String(reviewIndex + 1).padStart(2, '0') }} / --</span></strong>
+          <button class="button ghost review-close" type="button" :title="t('Exit review', '退出复习')" :aria-label="t('Exit review', '退出复习')" :disabled="reviewSaving" @click="closeReview">{{ t('Exit review', '退出复习') }}</button>
         </header>
         <div class="review-content">
           <div class="review-term">…</div>
           <div class="review-phonetic"></div>
-          </div><footer class="review-controls"><button class="button secondary reveal-button" type="button" disabled>显示释义和原句</button></footer>
+          </div><footer class="review-controls"><button class="button secondary reveal-button" type="button" disabled>{{ t('Show meaning and sentence', '显示释义和原句') }}</button></footer>
       </div>
       <div v-else-if="reviewWord" :inert="discriminationOpen" class="review-card vocabulary-review-card" data-review-fullscreen>
         <header class="review-header">
           <!-- 进度分母：正式复习读整队到期计数（分页只带回队首，用已取到的行数当分母会从 12 一路跳到真实总数）；额外巩固读本轮选中的条数。 -->
-          <strong>{{ reviewKind === 'scheduled' ? '每日一背' : '额外巩固' }} <span>{{ String(reviewIndex + 1).padStart(2, '0') }} / {{ String(reviewKind === 'scheduled' ? displayCount(counts.review) : reviewItems.length).padStart(2, '0') }}</span></strong>
-          <button class="button ghost review-close" type="button" title="退出复习" aria-label="退出复习" :disabled="reviewSaving" @click="closeReview">退出复习</button>
+          <strong>{{ reviewKind === 'scheduled' ? t('Daily Study', '每日一背') : t('Extra practice', '额外巩固') }} <span>{{ String(reviewIndex + 1).padStart(2, '0') }} / {{ String(reviewKind === 'scheduled' ? displayCount(counts.review) : reviewItems.length).padStart(2, '0') }}</span></strong>
+          <button class="button ghost review-close" type="button" :title="t('Exit review', '退出复习')" :aria-label="t('Exit review', '退出复习')" :disabled="reviewSaving" @click="closeReview">{{ t('Exit review', '退出复习') }}</button>
         </header>
         <div class="review-content">
           <div class="review-term"><VocabularyTerm :term="reviewSnapshot.term" :frequent="reviewSnapshot.is_frequent" /></div>
-<span v-if="currentReviewGroup" class="review-group-badge">形近词组 · {{ currentReviewGroupPosition }}/{{ currentReviewGroup.keys.length }}</span>
-<div v-if="completedReviewGroup" class="review-discrimination-entry"><button class="button secondary compact" type="button" :disabled="reviewSaving" @click="openReviewDiscrimination">查看辨析</button><span>本组两个词已完成本次作答</span></div>
+<span v-if="currentReviewGroup" class="review-group-badge">{{ t(`Similar-form pair · ${currentReviewGroupPosition}/${currentReviewGroup.keys.length}`, `形近词组 · ${currentReviewGroupPosition}/${currentReviewGroup.keys.length}`) }}</span>
+<div v-if="completedReviewGroup" class="review-discrimination-entry"><button class="button secondary compact" type="button" :disabled="reviewSaving" @click="openReviewDiscrimination">{{ t('Compare forms', '查看辨析') }}</button><span>{{ t('Both words in this pair are done for now', '本组两个词已完成本次作答') }}</span></div>
           <div class="review-phonetic tts-phonetic-line"><span v-if="reviewSnapshot.phonetic">{{ reviewSnapshot.phonetic }}</span><PronunciationButtons :text="reviewSnapshot.term" :owner-id="'review-' + reviewSnapshot.id" :disabled="reviewSaving" /></div>
           <div class="review-answer" :class="{ 'answer-reserved': !reveal }" :inert="!reveal" :aria-hidden="!reveal">
-            <p v-if="!reviewDetailOf(reviewWord)" class="muted" aria-live="polite">正在读取释义与原句…</p>
+            <p v-if="!reviewDetailOf(reviewWord)" class="muted" aria-live="polite">{{ t('Loading meaning and exam sentence…', '正在读取释义与原句…') }}</p>
             <VocabularyMemoryContent v-else :entry="reviewSnapshot" :config="reviewDisplayConfig" />
-            <p v-if="reviewDetailError" class="error" role="alert">{{ reviewDetailError }}<button class="button ghost compact" type="button" @click="loadReviewDetail(reviewWord, true)">重试</button></p>
+            <p v-if="reviewDetailError" class="error" role="alert">{{ reviewDetailError }}<button class="button ghost compact" type="button" @click="loadReviewDetail(reviewWord, true)">{{ t('Retry', '重试') }}</button></p>
           </div>
         </div>
-        <footer class="review-controls"><button v-if="!reveal" class="button secondary reveal-button" @click="reveal=true">显示释义和原句</button><div class="review-actions" :class="{ 'answer-reserved': !reveal }" :inert="!reveal" :aria-hidden="!reveal" :aria-busy="reviewSaving">
-          <button class="button secondary" :disabled="reviewSaving" @click="rate('again')">不认识</button>
-          <button class="button secondary" :disabled="reviewSaving" @click="rate('know')">认识</button>
-          <button class="button" :disabled="reviewSaving" @click="rate('fluent')">熟练</button>
+        <footer class="review-controls"><button v-if="!reveal" class="button secondary reveal-button" @click="reveal=true">{{ t('Show meaning and sentence', '显示释义和原句') }}</button><div class="review-actions" :class="{ 'answer-reserved': !reveal }" :inert="!reveal" :aria-hidden="!reveal" :aria-busy="reviewSaving">
+          <button class="button secondary" :disabled="reviewSaving" @click="rate('again')">{{ t('Again', '不认识') }}</button>
+          <button class="button secondary" :disabled="reviewSaving" @click="rate('know')">{{ t('Know', '认识') }}</button>
+          <button class="button" :disabled="reviewSaving" @click="rate('fluent')">{{ t('Fluent', '熟练') }}</button>
         </div></footer>
       </div>
       <div v-else :inert="discriminationOpen" class="card empty vocab-review-empty">
-        <p>今天没有待复习的单词。</p>
-<div v-if="completedReviewGroup" class="review-discrimination-entry"><button class="button secondary compact" type="button" :disabled="reviewSaving" @click="openReviewDiscrimination">查看辨析</button><span>本组两个词已完成本次作答</span></div>
-        <button class="button secondary" type="button" :disabled="reviewSaving" @click="closeReview">退出复习</button>
+        <p>{{ t('No words are due for review today.', '今天没有待复习的单词。') }}</p>
+<div v-if="completedReviewGroup" class="review-discrimination-entry"><button class="button secondary compact" type="button" :disabled="reviewSaving" @click="openReviewDiscrimination">{{ t('Compare forms', '查看辨析') }}</button><span>{{ t('Both words in this pair are done for now', '本组两个词已完成本次作答') }}</span></div>
+        <button class="button secondary" type="button" :disabled="reviewSaving" @click="closeReview">{{ t('Exit review', '退出复习') }}</button>
       </div>
     </section>
 
@@ -1284,28 +1288,28 @@ function revealStatChip(event: FocusEvent) {
         <section ref="listScroller" class="vocab-list card">
           <template v-for="word in items" :key="word.id">
             <button class="vocab-list-item" :class="{active:selected?.id===word.id}" :aria-expanded="selected?.id===word.id" @click="select(word.id)">
-              <div class="vocab-list-head"><strong><Star v-if="word.is_frequent" class="vocab-star" :size="15" aria-label="高频词" />{{ word.term }}</strong><small>遇到 {{ word.encounter_count }} 次</small></div>
+              <div class="vocab-list-head"><strong><Star v-if="word.is_frequent" class="vocab-star" :size="15" :aria-label="t('Frequent word', '高频词')" />{{ word.term }}</strong><small>{{ t(`Seen ${word.encounter_count} time${word.encounter_count === 1 ? '' : 's'}`, `遇到 ${word.encounter_count} 次`) }}</small></div>
               <p v-if="word.translation_status==='ready' || word.common_meaning || word.contextual_meaning">{{ word.common_meaning || word.contextual_meaning }}</p>
               <p v-else class="pending-text">{{ translationStatusText(word.translation_status) }}</p>
-              <div class="vocab-list-meta"><span>{{ word.part_of_speech }}</span><span>{{ word.study_status === 'mastered' ? '已掌握' : '学习中' }}</span><ChevronDown class="vocab-expand-icon" :size="17" /></div>
+              <div class="vocab-list-meta"><span>{{ word.part_of_speech }}</span><span>{{ word.study_status === 'mastered' ? t('Mastered', '已掌握') : t('Learning', '学习中') }}</span><ChevronDown class="vocab-expand-icon" :size="17" /></div>
             </button>
-            <section v-if="selected?.id===word.id" class="portrait-vocab-detail" aria-label="单词详情">
+            <section v-if="selected?.id===word.id" class="portrait-vocab-detail" :aria-label="t('Word details', '单词详情')">
               <div class="vocab-detail-head">
-                <div><span v-if="selected.is_frequent" class="eyebrow">高频词</span><h2 class="vocab-term-text">{{ selected.term }}</h2><p v-if="showsLemma(selected)" class="vocab-term-meta">原形 {{ selected.lemma }}</p><p class="tts-phonetic-line"><span v-if="selected.phonetic">{{ selected.phonetic }}</span><PronunciationButtons :text="selected.term" :owner-id="'vocab-' + selected.id" /><span v-if="selected.part_of_speech">{{ selected.phonetic ? ' · ' : '' }}{{ selected.part_of_speech }}</span></p></div>
-                <div class="vocab-tools"><button class="button ghost" @click="expandedAll=true; expansionToken++">展开已启用栏目</button><button class="button ghost" @click="editing=!editing">编辑</button><button class="button ghost danger-text" aria-label="删除单词" @click="removeEntry"><Trash2 :size="17" /></button></div>
+                <div><span v-if="selected.is_frequent" class="eyebrow">{{ t('Frequent word', '高频词') }}</span><h2 class="vocab-term-text">{{ selected.term }}</h2><p v-if="showsLemma(selected)" class="vocab-term-meta">{{ t('Base form', '原形') }} {{ selected.lemma }}</p><p class="tts-phonetic-line"><span v-if="selected.phonetic">{{ selected.phonetic }}</span><PronunciationButtons :text="selected.term" :owner-id="'vocab-' + selected.id" /><span v-if="selected.part_of_speech">{{ selected.phonetic ? ' · ' : '' }}{{ selected.part_of_speech }}</span></p></div>
+                <div class="vocab-tools"><button class="button ghost" @click="expandedAll=true; expansionToken++">{{ t('Expand enabled sections', '展开已启用栏目') }}</button><button class="button ghost" @click="editing=!editing">{{ t('Edit', '编辑') }}</button><button class="button ghost danger-text" :aria-label="t('Delete word', '删除单词')" @click="removeEntry"><Trash2 :size="17" /></button></div>
               </div>
               <div v-if="!editing && selected.translation_status!=='ready'" class="vocab-pending-panel">
                 <RefreshCw :size="22" /><strong>{{ translationStatusText(selected.translation_status, true) }}</strong>
-                <p>单词和真题原句已经安全保存。</p>
-                <button v-if="selected.translation_status==='failed' || selected.translation_status==='pending'" class="button secondary" @click="retryTranslation()">重试当前词翻译</button>
+                <p>{{ t('The word and its exam sentence are saved safely.', '单词和真题原句已经安全保存。') }}</p>
+                <button v-if="selected.translation_status==='failed' || selected.translation_status==='pending'" class="button secondary" @click="retryTranslation()">{{ t('Retry translation for this word', '重试当前词翻译') }}</button>
               </div>
               <template v-if="!editing && hasSelectedContent">
                 <VocabularyMemoryContent :entry="selected" :config="displayConfig" :expanded="expandedAll" :expansion-token="expansionToken" />
-                <p v-if="selected.enrichment_status === 'failed'" class="error vocab-enrich-error">补全失败：{{ selected.enrichment_error }}</p>
-                <button v-if="selected.enrichment_status === 'failed'" class="button secondary" @click="retryTranslation('enrichment')">仅重试当前词补缺</button>
-                <div class="detail-actions"><button class="button secondary" @click="put(`/vocabulary/${selected.id}`,{manually_frequent:!selected.manually_frequent}).then(()=>load())"><Star :size="16" />{{ selected.manually_frequent ? '取消重点' : '标记重点' }}</button><button class="button" @click="put(`/vocabulary/${selected.id}`,{study_status:selected.study_status==='mastered'?'learning':'mastered'}).then(()=>load())"><Check :size="16" />{{ selected.study_status === 'mastered' ? '恢复学习' : '标记已掌握' }}</button></div>
+                <p v-if="selected.enrichment_status === 'failed'" class="error vocab-enrich-error">{{ t('Backfill failed: ', '补全失败：') }}{{ selected.enrichment_error }}</p>
+                <button v-if="selected.enrichment_status === 'failed'" class="button secondary" @click="retryTranslation('enrichment')">{{ t('Retry backfill for this word only', '仅重试当前词补缺') }}</button>
+                <div class="detail-actions"><button class="button secondary" @click="put(`/vocabulary/${selected.id}`,{manually_frequent:!selected.manually_frequent}).then(()=>load())"><Star :size="16" />{{ selected.manually_frequent ? t('Remove star', '取消重点') : t('Mark as key word', '标记重点') }}</button><button class="button" @click="put(`/vocabulary/${selected.id}`,{study_status:selected.study_status==='mastered'?'learning':'mastered'}).then(()=>load())"><Check :size="16" />{{ selected.study_status === 'mastered' ? t('Resume learning', '恢复学习') : t('Mark as mastered', '标记已掌握') }}</button></div>
               </template>
-              <div v-else-if="editing" class="vocab-edit"><label>音标<input v-model="editForm.phonetic"></label><label>词性<input v-model="editForm.part_of_speech"></label><label>常用释义<textarea rows="3" v-model="editForm.common_meaning"></textarea></label><label>我的笔记<textarea rows="4" v-model="editForm.note"></textarea></label><div><button class="button" @click="saveEdit">保存修改</button><button class="button ghost" @click="editing=false">取消</button></div></div>
+              <div v-else-if="editing" class="vocab-edit"><label>{{ t('Phonetics', '音标') }}<input v-model="editForm.phonetic"></label><label>{{ t('Part of speech', '词性') }}<input v-model="editForm.part_of_speech"></label><label>{{ t('Common meaning', '常用释义') }}<textarea rows="3" v-model="editForm.common_meaning"></textarea></label><label>{{ t('My notes', '我的笔记') }}<textarea rows="4" v-model="editForm.note"></textarea></label><div><button class="button" @click="saveEdit">{{ t('Save changes', '保存修改') }}</button><button class="button ghost" @click="editing=false">{{ t('Cancel', '取消') }}</button></div></div>
             </section>
           </template>
           <div v-if="!items.length && !listLoaded" class="empty vocab-list-state" role="status" aria-live="polite" :aria-busy="listLoading ? 'true' : 'false'">
@@ -1325,40 +1329,40 @@ function revealStatChip(event: FocusEvent) {
 
       <section class="vocab-detail desktop-vocab-detail card" v-if="selected">
         <div class="vocab-detail-head">
-          <div><span v-if="selected.is_frequent" class="eyebrow">高频词</span><h2 class="vocab-term-text">{{ selected.term }}</h2><p v-if="showsLemma(selected)" class="vocab-term-meta">原形 {{ selected.lemma }}</p><p class="tts-phonetic-line"><span v-if="selected.phonetic">{{ selected.phonetic }}</span><PronunciationButtons :text="selected.term" :owner-id="'vocab-' + selected.id" /><span v-if="selected.part_of_speech">{{ selected.phonetic ? ' · ' : '' }}{{ selected.part_of_speech }}</span></p></div>
-          <div class="vocab-tools"><button class="button ghost" @click="editing=!editing">编辑</button><button class="button ghost danger-text" @click="removeEntry"><Trash2 :size="17" /></button></div>
+          <div><span v-if="selected.is_frequent" class="eyebrow">{{ t('Frequent word', '高频词') }}</span><h2 class="vocab-term-text">{{ selected.term }}</h2><p v-if="showsLemma(selected)" class="vocab-term-meta">{{ t('Base form', '原形') }} {{ selected.lemma }}</p><p class="tts-phonetic-line"><span v-if="selected.phonetic">{{ selected.phonetic }}</span><PronunciationButtons :text="selected.term" :owner-id="'vocab-' + selected.id" /><span v-if="selected.part_of_speech">{{ selected.phonetic ? ' · ' : '' }}{{ selected.part_of_speech }}</span></p></div>
+          <div class="vocab-tools"><button class="button ghost" @click="editing=!editing">{{ t('Edit', '编辑') }}</button><button class="button ghost danger-text" @click="removeEntry"><Trash2 :size="17" /></button></div>
         </div>
         <div v-if="!editing && selected.translation_status!=='ready'" class="vocab-pending-panel">
           <RefreshCw :size="22" /><strong>{{ translationStatusText(selected.translation_status, true) }}</strong>
-          <p>单词和真题原句已经安全保存。</p>
-          <button v-if="selected.translation_status==='failed' || selected.translation_status==='pending'" class="button secondary" @click="retryTranslation()">重试当前词翻译</button>
+          <p>{{ t('The word and its exam sentence are saved safely.', '单词和真题原句已经安全保存。') }}</p>
+          <button v-if="selected.translation_status==='failed' || selected.translation_status==='pending'" class="button secondary" @click="retryTranslation()">{{ t('Retry translation for this word', '重试当前词翻译') }}</button>
         </div>
         <template v-if="!editing && hasSelectedContent">
                 <VocabularyMemoryContent :entry="selected" :config="displayConfig" :expanded="expandedAll" :expansion-token="expansionToken" />
-                <p v-if="selected.enrichment_status === 'failed'" class="error vocab-enrich-error">补全失败：{{ selected.enrichment_error }}</p>
-                <button v-if="selected.enrichment_status === 'failed'" class="button secondary" @click="retryTranslation('enrichment')">仅重试当前词补缺</button>
+                <p v-if="selected.enrichment_status === 'failed'" class="error vocab-enrich-error">{{ t('Backfill failed: ', '补全失败：') }}{{ selected.enrichment_error }}</p>
+                <button v-if="selected.enrichment_status === 'failed'" class="button secondary" @click="retryTranslation('enrichment')">{{ t('Retry backfill for this word only', '仅重试当前词补缺') }}</button>
           <div class="detail-actions">
-            <button class="button secondary" @click="put(`/vocabulary/${selected.id}`,{manually_frequent:!selected.manually_frequent}).then(()=>load())"><Star :size="16" />{{ selected.manually_frequent ? '取消重点' : '标记重点' }}</button>
-            <button class="button" @click="put(`/vocabulary/${selected.id}`,{study_status:selected.study_status==='mastered'?'learning':'mastered'}).then(()=>load())"><Check :size="16" />{{ selected.study_status === 'mastered' ? '恢复学习' : '标记已掌握' }}</button>
+            <button class="button secondary" @click="put(`/vocabulary/${selected.id}`,{manually_frequent:!selected.manually_frequent}).then(()=>load())"><Star :size="16" />{{ selected.manually_frequent ? t('Remove star', '取消重点') : t('Mark as key word', '标记重点') }}</button>
+            <button class="button" @click="put(`/vocabulary/${selected.id}`,{study_status:selected.study_status==='mastered'?'learning':'mastered'}).then(()=>load())"><Check :size="16" />{{ selected.study_status === 'mastered' ? t('Resume learning', '恢复学习') : t('Mark as mastered', '标记已掌握') }}</button>
           </div>
         </template>
         <div v-else-if="editing" class="vocab-edit">
-          <label>音标<input v-model="editForm.phonetic"></label>
-          <label>词性<input v-model="editForm.part_of_speech"></label>
+          <label>{{ t('Phonetics', '音标') }}<input v-model="editForm.phonetic"></label>
+          <label>{{ t('Part of speech', '词性') }}<input v-model="editForm.part_of_speech"></label>
 
-          <label>常用释义<textarea rows="3" v-model="editForm.common_meaning"></textarea></label>
-          <label>我的笔记<textarea rows="4" v-model="editForm.note"></textarea></label>
-          <div><button class="button" @click="saveEdit">保存修改</button><button class="button ghost" @click="editing=false">取消</button></div>
+          <label>{{ t('Common meaning', '常用释义') }}<textarea rows="3" v-model="editForm.common_meaning"></textarea></label>
+          <label>{{ t('My notes', '我的笔记') }}<textarea rows="4" v-model="editForm.note"></textarea></label>
+          <div><button class="button" @click="saveEdit">{{ t('Save changes', '保存修改') }}</button><button class="button ghost" @click="editing=false">{{ t('Cancel', '取消') }}</button></div>
         </div>
       </section>
-      <section v-else-if="items.length" class="vocab-detail desktop-vocab-detail card empty">选择一个单词查看详细释义与真题语境。</section>
+      <section v-else-if="items.length" class="vocab-detail desktop-vocab-detail card empty">{{ t('Select a word to see its meaning and exam context.', '选择一个单词查看详细释义与真题语境。') }}</section>
     </div>
-    <div v-if="showDisplayDialog" class="review-overlay" role="dialog" aria-modal="true" aria-label="单词本显示设置">
+    <div v-if="showDisplayDialog" class="review-overlay" role="dialog" aria-modal="true" :aria-label="t('Vocabulary display settings', '单词本显示设置')">
       <div class="review-card vocab-display-dialog">
-        <h3 style="margin-bottom:10px">单词本显示设置</h3>
+        <h3 style="margin-bottom:10px">{{ t('Vocabulary display settings', '单词本显示设置') }}</h3>
         <VocabularyDisplaySettings />
         <div style="display:flex;justify-content:center;margin-top:22px">
-          <button class="button" @click="showDisplayDialog=false">完成</button>
+          <button class="button" @click="showDisplayDialog=false">{{ t('Done', '完成') }}</button>
         </div>
       </div>
     </div>

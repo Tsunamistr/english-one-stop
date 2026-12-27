@@ -1,4 +1,5 @@
 export type StudyMember = { id: number; term: string; identity: string }
+import { t } from './uiLanguage'
 export type StudyCatalog = { scope_key: string; revision: string; items: StudyMember[] }
 type StudyStatus = Pick<StudyCatalog, 'scope_key' | 'revision'>
 type Reading = { id: number; identity: string; index: number; positions: Record<string, number> }
@@ -101,7 +102,7 @@ export class DailyStudySession {
     } catch {
       if (token === this.generation && !this.disposed) {
         this.catalog = null
-        this.state.busy = false; this.state.phase = 'error'; this.state.error = '单词目录读取失败'; this.changed()
+        this.state.busy = false; this.state.phase = 'error'; this.state.error = t('Could not load the word catalog', '单词目录读取失败'); this.changed()
       }
     }
   }
@@ -143,7 +144,7 @@ export class DailyStudySession {
       }
       this.state.entry = null; this.state.phase = 'empty'
     } catch {
-      if (token === this.generation && !this.disposed) { this.failedIndex = target; this.state.phase = this.state.entry ? 'ready' : 'error'; this.state.error = '单词详情读取失败' }
+      if (token === this.generation && !this.disposed) { this.failedIndex = target; this.state.phase = this.state.entry ? 'ready' : 'error'; this.state.error = t('Could not load word details', '单词详情读取失败') }
     } finally {
       if (token === this.generation && !this.disposed) { this.state.busy = false; this.changed() }
     }
@@ -172,7 +173,7 @@ export class DailyStudySession {
         await this.select(this.state.index, true)
       }
     } catch {
-      if (!this.disposed && token === this.generation) { this.state.error = '内容更新读取失败，可重新读取'; this.changed() }
+      if (!this.disposed && token === this.generation) { this.state.error = t('Could not refresh the content. You can reload.', '内容更新读取失败，可重新读取'); this.changed() }
     } finally { this.refreshing = false }
   }
   retry() { return this.catalog ? this.select(this.failedIndex ?? this.state.index, true) : this.open() }

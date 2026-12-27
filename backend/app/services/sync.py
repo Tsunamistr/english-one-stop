@@ -58,6 +58,17 @@ def clear_pairing_invitation() -> None:
     with _tokens_lock:
         _pairing_invitation = None
 
+def reset_runtime_state() -> None:
+    """Drop cached pairing invitations and tokens after a data restore."""
+    with _tokens_lock:
+        clear_pairing_invitation()
+        _token_transports.clear()
+        _tokens.clear()
+        _token_profiles.clear()
+        _token_devices.clear()
+        _token_categories.clear()
+
+
 def _pairing_hash(value: str) -> str:
     return hashlib.sha256(value.encode('utf-8')).hexdigest()
 _tokens_lock = threading.RLock()

@@ -10,6 +10,8 @@ import VocabularyTerm from '../components/VocabularyTerm.vue'
 import PronunciationButtons from '../components/PronunciationButtons.vue'
 import StudyFilter from '../components/StudyFilter.vue'
 import { DailyStudySession, studyNavigationWindow, type StudyCatalog } from '../services/dailyStudy'
+import { useUiLanguage } from '../services/uiLanguage'
+const { t } = useUiLanguage()
 const route = useRoute(), router = useRouter()
 const selectedStatus = ref(String(route.query.status || 'new'))
 const selectedSearch = ref(String(route.query.search || '').trim())
@@ -153,23 +155,23 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section ref="root" class="daily-study-shell" :class="{ 'motion-reduced': reducedMotion }" tabindex="-1" aria-label="每日一学" :data-switching="switching">
+  <section ref="root" class="daily-study-shell" :class="{ 'motion-reduced': reducedMotion }" tabindex="-1" :aria-label="t('Daily Study', '每日一学')" :data-switching="switching">
     <header class="study-top">
-      <button class="button ghost back" @click="leave"><ArrowLeft :size="18" />单词本</button>
-      <strong>每日一学</strong><StudyFilter :value="selectedStatus" @change="changeStatus" />
+      <button class="button ghost back" @click="leave"><ArrowLeft :size="18" />{{ t('Vocabulary', '单词本') }}</button>
+      <strong>{{ t('Daily Study', '每日一学') }}</strong><StudyFilter :value="selectedStatus" @change="changeStatus" />
       <span class="study-count" aria-live="polite">{{ state!.items.length ? state!.index + 1 : 0 }} / {{ state!.items.length }}</span>
-      <span v-if="state!.saveFailed" class="save-warning" role="status">续看未保存</span>
-      <button class="button ghost exit" @click="leave">退出学习</button>
+      <span v-if="state!.saveFailed" class="save-warning" role="status">{{ t('Reading position not saved', '续看未保存') }}</span>
+      <button class="button ghost exit" @click="leave">{{ t('Exit study', '退出学习') }}</button>
     </header>
     <div class="study-workspace">
-      <nav v-if="state!.items.length" ref="nav" class="word-nav" aria-label="学习单词导航">
-        <button v-if="windowRange.start > 0" class="nav-group" aria-label="前一组单词" :disabled="state!.busy || switching" @click="go(windowRange.start - 1)"><ChevronLeft :size="18" /></button>
+      <nav v-if="state!.items.length" ref="nav" class="word-nav" :aria-label="t('Study word navigation', '学习单词导航')">
+        <button v-if="windowRange.start > 0" class="nav-group" :aria-label="t('Previous group of words', '前一组单词')" :disabled="state!.busy || switching" @click="go(windowRange.start - 1)"><ChevronLeft :size="18" /></button>
         <div class="word-nav-list">
           <button v-for="(word, offset) in navItems" :key="word.identity" :aria-current="windowRange.start + offset === state!.index ? 'true' : undefined" :disabled="state!.busy || switching" @click="go(windowRange.start + offset)">
             <span class="nav-number">{{ windowRange.start + offset + 1 }}</span><span>{{ word.term }}</span>
           </button>
         </div>
-        <button v-if="windowRange.end < state!.items.length" class="nav-group" aria-label="后一组单词" :disabled="state!.busy || switching" @click="go(windowRange.end)"><ChevronRight :size="18" /></button>
+        <button v-if="windowRange.end < state!.items.length" class="nav-group" :aria-label="t('Next group of words', '后一组单词')" :disabled="state!.busy || switching" @click="go(windowRange.end)"><ChevronRight :size="18" /></button>
       </nav>
       <div ref="deck" class="study-deck" :class="{ settling: settling || gesturePhase === 'settling', dragging: gesturePhase === 'dragging' }" :data-gesture="gesturePhase" :data-offset="offset">
         <article v-if="current" :key="current.daily_study_identity" class="study-card card" :aria-busy="state!.busy" :style="{ transform: `translate3d(${offset}px,0,0)` }" @pointerdown="swipe.pointerDown" @pointermove="swipe.pointerMove" @pointerup="swipe.pointerEnd" @pointercancel="swipe.pointerEnd" @lostpointercapture="swipe.lostCapture">
@@ -177,19 +179,19 @@ onBeforeUnmount(() => {
           <div ref="scroller" class="study-scroll content-scroll" :data-identity="current.daily_study_identity" @scroll.passive="saveScroll">
             <DailyStudyContent :entry="current" />
           </div>
-          <p v-if="state!.error" class="read-warning" role="alert">{{ state!.error }}<button class="button ghost" :disabled="state!.busy || switching" @click="retry">重新读取</button></p>
-          <footer class="study-footer"><button class="button secondary previous" :disabled="state!.index === 0 || state!.busy || switching" @click="go(state!.index - 1)"><ArrowLeft :size="17" />上一词</button><span role="status">{{ state!.busy ? '正在读取单词详情…' : state!.index === state!.items.length - 1 ? '已到最后一个单词' : current.term }}</span><button class="button next" :disabled="state!.index === state!.items.length - 1 || state!.busy || switching" @click="go(state!.index + 1)">下一词<ArrowRight :size="17" /></button></footer>
+          <p v-if="state!.error" class="read-warning" role="alert">{{ state!.error }}<button class="button ghost" :disabled="state!.busy || switching" @click="retry">{{ t('Reload', '重新读取') }}</button></p>
+          <footer class="study-footer"><button class="button secondary previous" :disabled="state!.index === 0 || state!.busy || switching" @click="go(state!.index - 1)"><ArrowLeft :size="17" />{{ t('Previous word', '上一词') }}</button><span role="status">{{ state!.busy ? t('Loading word details…', '正在读取单词详情…') : state!.index === state!.items.length - 1 ? t('Last word reached', '已到最后一个单词') : current.term }}</span><button class="button next" :disabled="state!.index === state!.items.length - 1 || state!.busy || switching" @click="go(state!.index + 1)">{{ t('Next word', '下一词') }}<ArrowRight :size="17" /></button></footer>
         </article>
         <article v-if="current && neighborMember && (offset || switching)" class="study-card card adjacent-card" aria-hidden="true" inert :style="{transform: 'translate3d(' + adjacentTransform + 'px,0,0)'}">
           <header class="word-heading"><div><h1>{{ neighbor?.term || neighborMember.term }}</h1><p v-if="neighbor">{{ neighbor.phonetic }} {{ neighbor.part_of_speech }}</p></div></header>
-          <div class="study-scroll content-scroll"><DailyStudyContent v-if="neighbor" :entry="neighbor" /><p v-else class="missing-content">正在读取单词详情…</p></div>
+          <div class="study-scroll content-scroll"><DailyStudyContent v-if="neighbor" :entry="neighbor" /><p v-else class="missing-content">{{ t('Loading word details…', '正在读取单词详情…') }}</p></div>
           <footer class="study-footer"><span>{{ neighborMember.term }}</span></footer>
         </article>
 
         <div v-if="!current" :key="state!.phase" class="state-card card" :aria-busy="state!.busy" role="status">
-          <template v-if="state!.phase === 'loading'"><div class="skeleton title"></div><div v-for="n in 5" :key="n" class="skeleton line"></div><p>正在读取单词详情…</p></template>
-          <template v-else-if="state!.phase === 'error'"><AlertCircle :size="36" /><h2>{{ state!.error }}</h2><button class="button" :disabled="state!.busy" @click="retry">重新读取</button><button class="button ghost" @click="leave">返回单词本</button></template>
-          <template v-else><BookOpen :size="40" /><h2>当前范围没有可学习的单词</h2><button class="button" @click="leave">返回单词本</button></template>
+          <template v-if="state!.phase === 'loading'"><div class="skeleton title"></div><div v-for="n in 5" :key="n" class="skeleton line"></div><p>{{ t('Loading word details…', '正在读取单词详情…') }}</p></template>
+          <template v-else-if="state!.phase === 'error'"><AlertCircle :size="36" /><h2>{{ state!.error }}</h2><button class="button" :disabled="state!.busy" @click="retry">{{ t('Reload', '重新读取') }}</button><button class="button ghost" @click="leave">{{ t('Back to Vocabulary', '返回单词本') }}</button></template>
+          <template v-else><BookOpen :size="40" /><h2>{{ t('No words to study in this range', '当前范围没有可学习的单词') }}</h2><button class="button" @click="leave">{{ t('Back to Vocabulary', '返回单词本') }}</button></template>
         </div>
       </div>
     </div>

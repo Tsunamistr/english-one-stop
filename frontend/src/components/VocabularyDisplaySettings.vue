@@ -1,24 +1,27 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { loadVocabDisplayConfig, saveVocabDisplayConfig, VOCAB_DISPLAY_OPTIONS } from '../services/vocabularyDisplayConfig'
+import { useUiLanguage } from '../services/uiLanguage'
+import { displayVocabLabel } from '../services/vocabularyLabels'
+const { t } = useUiLanguage()
 const config = ref(loadVocabDisplayConfig())
 const error = ref('')
 // 平铺列表：开关顺序即卡片栏目顺序（VOCAB_DISPLAY_OPTIONS 是唯一权威来源）。
 function refresh() { config.value = loadVocabDisplayConfig() }
 function save() {
   try { saveVocabDisplayConfig(config.value); error.value = '' }
-  catch { error.value = '显示设置未保存，请检查存储空间后重试' }
+  catch { error.value = t('Display settings were not saved. Check storage space and try again.', '显示设置未保存，请检查存储空间后重试') }
 }
 onMounted(() => { window.addEventListener('vocab-display-change', refresh); window.addEventListener('storage', refresh) })
 onBeforeUnmount(() => { window.removeEventListener('vocab-display-change', refresh); window.removeEventListener('storage', refresh) })
 </script>
 <template>
   <section class="vocabulary-display-settings">
-    <p class="scope-note">这些开关只作用于单词本的学习卡片；每日一背固定显示常用释义和真题原句。</p>
+    <p class="scope-note">{{ t('These switches only affect vocabulary study cards. Daily Study always shows the common meaning and exam sentence.', '这些开关只作用于单词本的学习卡片；每日一背固定显示常用释义和真题原句。') }}</p>
     <label v-for="option in VOCAB_DISPLAY_OPTIONS" :key="option.key">
-      <span>{{ option.label }}</span><input v-model="config[option.key]" type="checkbox" @change="save">
+      <span>{{ displayVocabLabel(option.key, option.label) }}</span><input v-model="config[option.key]" type="checkbox" @change="save">
     </label>
-    <p v-if="error" class="error" role="alert">{{ error }} <button class="button ghost" @click="save">重试</button></p>
+    <p v-if="error" class="error" role="alert">{{ error }} <button class="button ghost" @click="save">{{ t('Retry', '重试') }}</button></p>
   </section>
 </template>
 <style scoped>

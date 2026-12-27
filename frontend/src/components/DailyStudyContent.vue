@@ -3,11 +3,14 @@ import { computed } from 'vue'
 import VocabularyMemoryContent from './VocabularyMemoryContent.vue'
 import { hasStudyField, STUDY_CONTENT_ORDER, STUDY_FIELD_CONFIGS } from '../services/dailyStudyContent'
 import { VOCAB_DISPLAY_OPTIONS, type VocabDisplayConfig } from '../services/vocabularyDisplayConfig'
+import { useUiLanguage } from '../services/uiLanguage'
+import { displayVocabLabel } from '../services/vocabularyLabels'
+const { t } = useUiLanguage()
 const props = defineProps<{ entry: Record<string, any> }>()
 const keys = computed(() => STUDY_CONTENT_ORDER.filter(key => hasStudyField(props.entry, key)))
 const bodyKeys = computed(() => keys.value.filter(key => key !== 'memory_hint'))
 const shortMeaning = computed(() => bodyKeys.value.length === 1 && bodyKeys.value[0] === 'common_meaning' && props.entry.common_meaning.length < 120)
-const hintLabel = VOCAB_DISPLAY_OPTIONS.find(option => option.key === 'memory_hint')!.label
+const hintLabel = computed(() => displayVocabLabel('memory_hint', VOCAB_DISPLAY_OPTIONS.find(option => option.key === 'memory_hint')!.label))
 </script>
 <template>
   <div class="study-content">
@@ -16,11 +19,11 @@ const hintLabel = VOCAB_DISPLAY_OPTIONS.find(option => option.key === 'memory_hi
     </section>
     <div v-if="bodyKeys.length" class="reading-flow" :class="{ 'single-short': shortMeaning }">
       <div v-for="key in bodyKeys" :key="key" :data-study-section="key" class="layout-block">
-        <section v-if="key === 'contextual'" class="memory-layer memory-layer-static"><h4>语境释义</h4><p>{{ entry.contextual_meaning }}</p></section>
+        <section v-if="key === 'contextual'" class="memory-layer memory-layer-static"><h4>{{ t('Contextual meaning', '语境释义') }}</h4><p>{{ entry.contextual_meaning }}</p></section>
         <VocabularyMemoryContent v-else :entry="entry" :config="STUDY_FIELD_CONFIGS[key] as VocabDisplayConfig" static-content />
       </div>
     </div>
-    <p v-if="!keys.length" class="missing-content">此词暂无学习内容</p>
+    <p v-if="!keys.length" class="missing-content">{{ t('No study content for this word yet', '此词暂无学习内容') }}</p>
   </div>
 </template>
 <style scoped>

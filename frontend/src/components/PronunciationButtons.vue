@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { LoaderCircle, Square, Volume2 } from 'lucide-vue-next'
 import { loadSpeechStatus, speak, speech, stop, voiceStatus, type SpeechAccent } from '../services/pronunciation'
+import { useUiLanguage } from '../services/uiLanguage'
+const { t } = useUiLanguage()
 
 const props = defineProps<{
   text: string
@@ -16,7 +18,7 @@ const error = computed(() => speech.ownerId === props.ownerId && speech.state ==
 const unavailable = computed(() => (voiceStatus.loaded && !voiceStatus.available) || (!voiceStatus.loaded && Boolean(voiceStatus.error)))
 
 function accentLabel(accent: SpeechAccent) {
-  return accent === 'us' ? '美音' : '英音'
+  return accent === 'us' ? t('US', '美音') : t('UK', '英音')
 }
 
 function toggle(accent: SpeechAccent) {
@@ -35,7 +37,7 @@ onBeforeUnmount(() => { void stop(props.ownerId) })
 </script>
 
 <template>
-  <span class="pronunciation" role="group" :aria-label="text + '的发音'">
+  <span class="pronunciation" role="group" :aria-label="t(`Pronunciation of ${text}`, `${text}的发音`)">
     <button
       v-for="accent in accents"
       :key="accent"
@@ -43,7 +45,7 @@ onBeforeUnmount(() => { void stop(props.ownerId) })
       class="voice-button"
       :class="{ speaking: active && speech.accent === accent }"
       :disabled="disabled || !text.trim()"
-      :aria-label="accentLabel(accent) + '发音：' + text"
+      :aria-label="t(`${accentLabel(accent)} pronunciation: ${text}`, `${accentLabel(accent)}发音：${text}`)"
       :aria-pressed="active && speech.accent === accent"
       @click.stop.prevent="toggle(accent)"
     >
@@ -52,7 +54,7 @@ onBeforeUnmount(() => { void stop(props.ownerId) })
       <Volume2 v-else :size="16" />
       <span>{{ accentLabel(accent) }}</span>
     </button>
-    <span v-if="unavailable" class="voice-unavailable">发音不可用</span>
+    <span v-if="unavailable" class="voice-unavailable">{{ t('Pronunciation is unavailable', '发音不可用') }}</span>
     <span v-if="error" class="voice-error" role="alert">{{ error }}</span>
   </span>
 </template>

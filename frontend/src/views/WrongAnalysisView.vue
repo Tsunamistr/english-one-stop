@@ -4,6 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, RefreshCw } from 'lucide-vue-next'
 import { get, post } from '../api'
 import { wrongAnalysisSession } from '../services/wrongAnalysisSessions'
+import { apiErrorText } from '../services/apiErrorText'
+import { useUiLanguage } from '../services/uiLanguage'
+const { t, uiLanguage } = useUiLanguage()
 const route = useRoute(), router = useRouter()
 const unitId = Number(route.params.unitId)
 const total = ref(0)
@@ -13,8 +16,8 @@ const locked = ref(true), loading = ref(true)
 const session = wrongAnalysisSession(unitId)
 const { busy, error } = toRefs(session)
 const report = computed(() => reports.value.find(r => r.id === selected.value))
-const title = computed(() => unit.value ? `${unit.value.year} 年 ${unit.value.unit_title}分析` : '分析记录')
-function time(value: string) { const text=value.replace(' ','T'); const d=new Date(/Z|[+-]\d\d:\d\d$/.test(text) ? text : text+'Z'); return Number.isNaN(+d) ? value : d.toLocaleString() }
+const title = computed(() => unit.value ? t(`${unit.value.year} · ${unit.value.unit_title} analysis`, `${unit.value.year} 年 ${unit.value.unit_title} 分析`) : t('Analysis record', '分析记录'))
+function time(value: string) { const text=value.replace(' ','T'); const d=new Date(/Z|[+-]\d\d:\d\d$/.test(text) ? text : text+'Z'); return Number.isNaN(+d) ? value : d.toLocaleString(uiLanguage.value === 'zh' ? 'zh-CN' : 'en-US') }
 async function load() {
   const [history, statuses, units] = await Promise.all([
     get<any>(`/ai/wrong-analysis-history?unit_id=${unitId}`), get<any>('/ai/wrong-analysis-status'), get<any[]>('/wrong?view=all'),
@@ -33,7 +36,7 @@ async function loadMore() {
   try {
     const history:any = await get(`/ai/wrong-analysis-history?unit_id=${unitId}&offset=${reports.value.length}`)
     reports.value.push(...history.items); total.value=history.total
-  } catch(cause) { error.value=String(cause) }
+  } catch(cause) { error.value=apiErrorText(cause) }
   finally { loadingMore.value=false }
 }
 async function generate() {
@@ -42,33 +45,33 @@ async function generate() {
   try {
     const result:any = await post('/ai/analyze-wrong', { question_ids:unit.value.current_question_ids, scope_title:title.value })
     session.completed = result.report_id
-  } catch (cause) { error.value = String(cause) }
+  } catch (cause) { error.value = apiErrorText(cause) }
   finally { busy.value = false }
 }
 watch(() => session.completed, async id => {
   if (!id) return
-  try { await load(); selected.value = id } catch (cause) { error.value = String(cause) }
+  try { await load(); selected.value = id } catch (cause) { error.value = apiErrorText(cause) }
 })
 onMounted(async () => {
-  try { await load() } catch(cause) { error.value=String(cause) }
+  try { await load() } catch(cause) { error.value=apiErrorText(cause) }
   finally { loading.value=false }
 })
 </script>
 <template>
   <div class="page analysis-page">
-    <div class="page-head"><h1>Analysis history</h1><div class="analysis-header-actions"><button class="button" :disabled="busy || loading || locked || !unit?.current_count" @click="generate"><RefreshCw :size="16" />{{ busy ? '分析中…' : reports.length ? '重新分析' : '开始分析' }}</button><button class="button secondary" @click="router.push('/wrong')"><ArrowLeft :size="17" />返回错题本</button></div></div>
-    <p v-if="loading" role="status">正在读取本地分析记录…</p>
+    <div class="page-head"><h1>{{ t('Analysis history', '错题分析历史') }}</h1><div class="analysis-header-actions"><button class="button" :disabled="busy || loading || locked || !unit?.current_count" @click="generate"><RefreshCw :size="16" />{{ busy ? t('Analyzing…', '分析中…') : reports.length ? t('Analyze again', '重新分析') : t('Start analysis', '开始分析') }}</button><button class="button secondary" @click="router.push('/wrong')"><ArrowLeft :size="17" />{{ t('Back to Mistakes', '返回错题本') }}</button></div></div>
+    <p v-if="loading" role="status">{{ t('Loading local analysis records…', '正在读取本地分析记录…') }}</p>
     <section v-else class="card analysis-record">
-      <h2>{{ unit ? unit.year + ' 年 · ' + unit.unit_title : '错题分析' }}</h2>
+      <h2>{{ unit ? unit.year + ' · ' + unit.unit_title : t('Mistake analysis', '错题分析') }}</h2>
       <div class="analysis-toolbar">
-        <label v-if="reports.length">分析时间<select v-model="selected" aria-label="选择历史分析"><option v-for="item in reports" :key="item.id" :value="item.id">{{ time(item.created_at) }} · {{ item.model_name }}</option></select></label><button v-if="reports.length < total" class="button secondary"  :disabled="loadingMore" @click="loadMore">更早记录</button>
+        <label v-if="reports.length">{{ t('Analyzed', '分析时间') }}<select v-model="selected" :aria-label="t('Choose a previous analysis', '选择历史分析')"><option v-for="item in reports" :key="item.id" :value="item.id">{{ time(item.created_at) }} · {{ item.model_name }}</option></select></label><button v-if="reports.length < total" class="button secondary" :disabled="loadingMore" @click="loadMore">{{ t('Older records', '更早记录') }}</button>
       </div>
-      <p v-if="busy" role="status">正在生成分析，已保存的历史仍可查看。</p>
-      <p v-if="error" class="warning" role="alert">{{ error }}<button class="button secondary" @click="load().catch(cause => error=String(cause))">重新读取</button></p>
-      <p v-if="!report && !error">尚无分析记录。点击“开始分析”生成并保存报告。</p>
-      <p class="muted" v-if="locked">完成这篇错题的下一次正式重做后，才能重新分析。历史记录可随时查看。</p>
+      <p v-if="busy" role="status">{{ t('Generating a new analysis. Saved history remains available.', '正在生成分析，已保存的历史仍可查看。') }}</p>
+      <p v-if="error" class="warning" role="alert">{{ error }}<button class="button secondary" @click="load().catch(cause => error=apiErrorText(cause))">{{ t('Reload', '重新读取') }}</button></p>
+      <p v-if="!report && !error">{{ t('No analysis yet. Click “Start analysis” to generate and save a report.', '尚无分析记录。点击“开始分析”生成并保存报告。') }}</p>
+      <p class="muted" v-if="locked">{{ t('Complete the next formal retry of this mistake set before analyzing again. Previous records remain available.', '完成这篇错题的下一次正式重做后，才能重新分析。历史记录可随时查看。') }}</p>
     </section>
-    <section v-if="report" class="card analysis-record analysis-report"><h2>{{ report.scope_title || '完整分析报告' }}</h2><small>{{ time(report.created_at) }} · {{ report.model_name }}</small><div v-if="report.aggregate?.categories?.length" class="analysis-categories"><div v-for="category in report.aggregate.categories" :key="category.code"><span>{{ category.label }}</span><strong>{{ category.count }} 道 · {{ category.percentage }}%</strong></div></div><div class="analysis-full-report">{{ report.report }}</div></section>
+    <section v-if="report" class="card analysis-record analysis-report"><h2>{{ report.scope_title || t('Full analysis report', '完整分析报告') }}</h2><small>{{ time(report.created_at) }} · {{ report.model_name }}</small><div v-if="report.aggregate?.categories?.length" class="analysis-categories"><div v-for="category in report.aggregate.categories" :key="category.code"><span>{{ category.label }}</span><strong>{{ t(`${category.count} questions · ${category.percentage}%`, `${category.count} 道 · ${category.percentage}%`) }}</strong></div></div><div class="analysis-full-report">{{ report.report }}</div></section>
   </div>
 </template>
 <style scoped>

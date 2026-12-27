@@ -1,5 +1,7 @@
 import { reactive } from 'vue'
 import { get, post } from '../api'
+import { apiErrorText } from './apiErrorText'
+import { t } from './uiLanguage'
 
 export type LabelStatus = {
   year: number | null
@@ -93,7 +95,7 @@ export async function startQuestionLabeling(
   questionLabelingState.scope = nextScope
   questionLabelingState.isRunning = true
   questionLabelingState.isPausing = false
-  questionLabelingState.message = '正在读取下一篇题目…'
+  questionLabelingState.message = t('Loading the next section of questions…', '正在读取下一篇题目…')
   questionLabelingState.error = ''
   const loopId = ++activeLoop
   try {
@@ -112,22 +114,22 @@ export async function startQuestionLabeling(
         await post(`/ai/question-labels/runs/${encodeURIComponent(questionLabelingState.runId)}/pause`, {})
         questionLabelingState.isRunning = false
         questionLabelingState.isPausing = false
-        questionLabelingState.message = '已暂停。再次开始时会从下一篇未完成材料继续。'
+        questionLabelingState.message = t('Paused. Starting again will continue from the next unfinished section.', '已暂停。再次开始时会从下一篇未完成材料继续。')
         return
       }
       if (result.done) {
-        questionLabelingState.message = `${nextScope.title}已完成智能标注`
+        questionLabelingState.message = t(`${nextScope.title} smart labeling is complete`, `${nextScope.title}已完成智能标注`)
         questionLabelingState.isRunning = false
         questionLabelingState.isPausing = false
         questionLabelingState.runId = ''
         return
       }
-      questionLabelingState.message = `已完成：${result.unit_title}，本篇标注 ${result.processed} 道`
+      questionLabelingState.message = t(`Done: ${result.unit_title}, labeled ${result.processed} questions in this section`, `已完成：${result.unit_title}，本篇标注 ${result.processed} 道`)
       await new Promise(resolve => window.setTimeout(resolve, 120))
     }
   } catch (cause) {
     if (loopId !== activeLoop) return
-    questionLabelingState.error = String(cause)
+    questionLabelingState.error = apiErrorText(cause)
     questionLabelingState.message = ''
     questionLabelingState.isRunning = false
     questionLabelingState.isPausing = false
@@ -137,5 +139,5 @@ export async function startQuestionLabeling(
 export function pauseQuestionLabeling() {
   if (!questionLabelingState.isRunning || questionLabelingState.isPausing) return
   questionLabelingState.isPausing = true
-  questionLabelingState.message = '正在完成当前篇目，随后暂停…'
+  questionLabelingState.message = t('Finishing the current section, then pausing…', '正在完成当前篇目，随后暂停…')
 }

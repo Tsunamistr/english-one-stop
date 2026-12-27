@@ -15,6 +15,7 @@ import {
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { get, post, put } from '../api'
+import { useUiLanguage } from '../services/uiLanguage'
 import { confirmDialog } from '../platform/dialogs'
 import { createTimer, elapsedTimer, checkpointTimer, pauseTimerState, resumeTimerState, finishTimerState, timerSnapshot, restoreTimer, type PracticeTimerState, type TimerPauseReason } from '../services/practiceTimer'
 import PracticeContentChoice from '../components/PracticeContentChoice.vue'
@@ -28,6 +29,7 @@ import { useSubjectiveExam } from '../composables/useSubjectiveExam'
 import { formatScore, summarizePaper } from '../services/practiceFormat'
 import { displaySubjectiveTitle } from '../services/displayLabels'
 
+const { t } = useUiLanguage()
 const route = useRoute()
 const router = useRouter()
 const session = ref<any>(null)
@@ -184,7 +186,7 @@ type PassageSegment = {
 }
 const passageSegments = computed<PassageSegment[]>(() => {
   const unit = activeUnit.value
-  const passage = unit?.passage || '该题型请在右侧完成候选项匹配。'
+  const passage = unit?.passage || t('Match the candidates on the right for this question type.', '该题型请在右侧完成候选项匹配。')
   if (unit?.unit_type === 'cloze') return splitPassageBlanks(passage, clozeBlankNumbers.value)
   const usesInlineBlanks = unit?.unit_type === 'cloze'
     || unit?.unit_type === 'word_bank'
@@ -258,7 +260,7 @@ function persistTimer() {
     localStorage.setItem(timerStorageKey(loadedSessionId), JSON.stringify(timerSnapshot(timerState.value, performance.now())))
     timerSaveError.value = ''
   } catch {
-    timerSaveError.value = '计时保存失败；异常关闭可能丢失尚未保存的用时，请保持页面打开并检查设备存储。'
+    timerSaveError.value = t('Could not save the timer. If the app closes unexpectedly, unsaved time may be lost; keep this page open and check device storage.', '计时保存失败；异常关闭可能丢失尚未保存的用时，请保持页面打开并检查设备存储。')
   }
 }
 
@@ -329,7 +331,7 @@ async function flushVocabularyTranslations(
     )
     persistPendingVocabulary()
     if (result.queuedCount > 0 && trigger !== 'practice_exit') {
-      vocabularyToast.value = `已将 ${result.queuedCount} 个单词提交后台翻译`
+      vocabularyToast.value = t(`Queued ${result.queuedCount} words for background translation`, `已将 ${result.queuedCount} 个单词提交后台翻译`)
       window.setTimeout(() => { vocabularyToast.value = '' }, 2600)
     }
   } catch {
@@ -377,14 +379,14 @@ function initializeTimer() {
   timerBackupBlocked = false
   let raw: string | null = null
   try { raw = localStorage.getItem(timerStorageKey(session.value.id)) }
-  catch { timerSaveError.value = '计时记录读取失败，无法恢复上次用时。' }
+  catch { timerSaveError.value = t('Could not read the saved timer record, so previous time cannot be restored.', '计时记录读取失败，无法恢复上次用时。') }
   const saved = restoreTimer(raw, session.value.status === 'submitted')
   timerNotice.value = saved.notice
   if (saved.backup && raw !== null) {
     try {
       const key = timerStorageKey(session.value.id) + '-legacy-backup'
       if (localStorage.getItem(key) === null) localStorage.setItem(key, raw.slice(0, 16384))
-    } catch { timerBackupBlocked = true; timerSaveError.value = '旧计时记录备份失败；原记录未覆盖，本次计时暂不能保存。'; timerState.value = saved.state; timerPromptVisible.value = !saved.state && session.value.status !== 'submitted'; return }
+    } catch { timerBackupBlocked = true; timerSaveError.value = t('Could not back up the old timer record. The original record was not overwritten, and this timer cannot be saved yet.', '旧计时记录备份失败；原记录未覆盖，本次计时暂不能保存。'); timerState.value = saved.state; timerPromptVisible.value = !saved.state && session.value.status !== 'submitted'; return }
   }
   timerState.value = saved.state
   if (session.value.status === 'submitted') {
@@ -472,7 +474,7 @@ async function chooseContent(choice: 'continue' | 'restart') {
     if (Number(route.params.id) !== Number(result.id)) await router.replace('/practice/' + result.id)
     else await load()
     if (result.carried !== undefined) {
-      contentChoiceNotice.value = `已保留 ${Number(result.carried) || 0} 题作答，${Number(result.reset) || 0} 题因内容修正需重做；${Number(result.carried_submissions) || 0} 篇已提交成绩原样带入。`
+      contentChoiceNotice.value = t(`Kept ${Number(result.carried) || 0} answers; ${Number(result.reset) || 0} questions need redoing because the content changed; ${Number(result.carried_submissions) || 0} submitted section scores were carried over.`, `已保留 ${Number(result.carried) || 0} 题作答，${Number(result.reset) || 0} 题因内容修正需重做；${Number(result.carried_submissions) || 0} 篇已提交成绩原样带入。`)
     }
   } catch (e) { contentChoiceError.value = String(e) }
   finally { contentChoiceBusy.value = false }
@@ -563,7 +565,7 @@ onBeforeUnmount(() => {
 })
 async function preparePracticeLeave() {
   if (isListening.value && session.value?.status === 'active' && !activeUnitSubmitted.value) {
-    const proceed = await confirmDialog({title:'退出听力练习？',message:'听力练习尚未完成，本次练习记录不会保留。',confirmLabel:'继续退出',danger:true})
+    const proceed = await confirmDialog({ title: t('Exit listening practice?', '退出听力练习？'), message: t('This listening practice is not finished and its record will not be kept.', '听力练习尚未完成，本次练习记录不会保留。'), confirmLabel: t('Exit anyway', '继续退出'), cancelLabel: t('Cancel', '取消'), danger: true })
     if (!proceed) return false
   }
   pageLeaving.value = true
@@ -695,7 +697,7 @@ async function focusUnanswered(unitIndex: number, question: any) {
   activeSubjectiveId.value = null
   activeUnitIndex.value = unitIndex
   highlightedQuestionId.value = question.id
-  unansweredNotice.value = `${session.value.units[unitIndex].title}的第 ${question.number} 题还未作答，已为你定位。`
+  unansweredNotice.value = t(`${session.value.units[unitIndex].title}: question ${question.number} is not answered yet — moved to it for you.`, `${session.value.units[unitIndex].title}的第 ${question.number} 题还未作答，已为你定位。`)
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   const target = document.querySelector<HTMLElement>(`[data-question-id="${question.id}"]`)
   target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -726,7 +728,7 @@ async function submitCurrentUnit() {
   }
   const confirmed = await confirmDialog({
     title: 'Submit this answer?',
-    message: `提交“${activeUnit.value.title}”后会显示本篇对错，且本篇不能继续修改。`,
+    message: t(`Submitting “${activeUnit.value.title}” shows right/wrong answers for this section, and this section can no longer be changed.`, `提交“${activeUnit.value.title}”后会显示本篇对错，且本篇不能继续修改。`),
     confirmLabel: 'Submit',
   })
   if (!confirmed) return
@@ -1019,7 +1021,7 @@ async function copySelectedTerm() {
           aria-label="View paper score"
           @click="showSessionResult"
         >
-          <Award :size="16" />Paper {{ formatScore(paperSummary.totalScore) }} / {{ formatScore(paperSummary.totalMax) }}<template v-if="paperSummary.subjective.pending"> · grading writing</template><template v-else-if="paperSummary.subjective.failed"> · 部分主观题待重评</template>
+          <Award :size="16" />Paper {{ formatScore(paperSummary.totalScore) }} / {{ formatScore(paperSummary.totalMax) }}<template v-if="paperSummary.subjective.pending"> · {{ t('grading subjective questions', '主观题评分中') }}</template><template v-else-if="paperSummary.subjective.failed"> · {{ t('some subjective questions need regrading', '部分主观题待重评') }}</template>
         </button>
       </div>
     </header>
@@ -1068,7 +1070,7 @@ async function copySelectedTerm() {
             :content-version="activeContentPackage.contentVersion"
           />
           <template v-else v-for="(segment, index) in passageSegments" :key="`${segment.type}-${index}`">
-            <button v-if="segment.type === 'blank' && isWordBank" type="button" class="passage-blank word-bank-passage-blank" :class="{ selected: wordBankAnswerForBlank(segment.number) }" :disabled="activeUnitSubmitted" :aria-label="`第 ${segment.number} 空，${wordBankAnswerForBlank(segment.number) || '尚未选择词语'}`" @click="focusWordBankQuestion(segment.number)">
+            <button v-if="segment.type === 'blank' && isWordBank" type="button" class="passage-blank word-bank-passage-blank" :class="{ selected: wordBankAnswerForBlank(segment.number) }" :disabled="activeUnitSubmitted" :aria-label="t(`Blank ${segment.number}: ${wordBankAnswerForBlank(segment.number) || 'no word chosen yet'}`, `第 ${segment.number} 空，${wordBankAnswerForBlank(segment.number) || '尚未选择词语'}`)" @click="focusWordBankQuestion(segment.number)">
               <span class="word-bank-blank-number">{{ segment.number }}</span><span class="word-bank-blank-answer">{{ wordBankAnswerForBlank(segment.number) || 'Choose word' }}</span>
             </button>
             <PassageBlank v-else-if="segment.type === 'blank'" :number="segment.number" />
