@@ -150,6 +150,32 @@
 - **二级页面完整双语化**：`VocabSettingsView`、`VocabularyMaintenance`、`SyncSettingsView`、`LanPairedDevices`、`LanQuestionBankSharing`、`UpdatesSettingsView`、`RemoteQuestionBanksPanel`、`CommunityLinks`、`DiagnosticsSettingsView`、`TrashView`、`HelpView` 的可见文案、确认/输入弹层、状态与日期格式全部接入 `t()`；题库配置名使用 `displayBankName` 仅做展示翻译；默认密钥/已保存状态等英文显示不改变存储。
 - **验证**：`pnpm run build` 通过；Playwright 检查 1620×1000 明亮/暗色 + 英文/中文全部 8 个路由无纵向溢出、无 console/page error（`audit-*.png`，`settings-audit.json`）；另测 1366/1280 宽度无横向溢出；交互验证通过（连接口令弹层、扫码配对弹层、mock 已绑定设备与操作菜单、共享题库选中态、mock 远程目录列表、mock 回收站条目、诊断条目展开、确认弹层、模型展开态），见 `settings-interactions-report.json` 与 `audit-sync-*.png` / `audit-updates-catalog-light.png` / `audit-diagnostics-*.png`。测试数据均为路由 mock 或隔离 localStorage，未写入真实数据库。现有 `models-api-check.cjs` 与 `english-redesign-verify.cjs` 回归通过。
 
+### 第十八轮：备份恢复、AI 识别任务持久化与整卷更新、深层双语/错误码（2026-12-27，代码提交 `b0622cb`）
+
+- **完整备份与恢复（后端 `services/data_backup.py`、`routers/backup.py`；前端 `views/BackupView.vue`、路由 `/settings/backup`、设置首页入口）**：
+  - 备份 zip 包含 SQLite 在线快照、`uploads/`、`question_banks/`、`subjective_images/`、`manifest.json`（含每个文件的 SHA-256 和大小）；完整备份额外包含 DPAPI 加密的 `.model-keys.dpapi` sidecar，不含 API Key 的备份会清空 `ai_profiles/ai_settings` 中的密钥字段。
+  - 所有备份都会移除机器本地的局域网配对/口令状态（`lan_sync_*` 设置、`sync_paired_devices`）；恢复时同时清理 `lan-tls-v2` / `lan-question-banks` 并重置运行期 token，需要重新配对设备。
+  - 本地快照：启动时后台线程每天最多自动创建 1 份 `auto-*.zip`；手动快照 `manual-*.zip` 保留 10 份；恢复前安全快照 `pre-restore-*.zip` 保留 5 份；试卷更新前安全快照 `pre-import-*.zip` 保留 5 份。概览接口 `GET /api/backup/overview` 返回数据大小、题库计数和快照列表。
+  - 导出：`GET /api/backup/download?include_keys=1|0` 返回带 Content-Disposition 的 zip；本地快照支持下载与恢复。
+  - 恢复：上传 zip 或恢复本地快照前校验清单格式、路径安全（拒绝 zip-slip）、文件数量/解压大小上限、逐文件 SHA-256、SQLite `integrity_check` 与核心表；失败返回错误码且不改动数据。恢复前自动生成 `pre-restore` 安全快照；数据库通过 SQLite backup API 写回现有连接，内容目录用备份替换；任何一步失败会回滚数据库、sidecar 与内容目录；恢复后执行数据库迁移、清理旧识别任务并重载前端。
+  - 页面：导出区统计（学习数据大小/试卷/题目/单词）、完整备份与不含密钥备份两个说明卡、从文件恢复（含恢复范围说明）、本地快照列表（类型/时间/大小/是否含密钥/下载/恢复）、恢复完成面板（显示安全快照与说明、Reload app）。README / README.en 同步补充。
+- **AI 整卷识别任务持久化（`paper_extraction_jobs` 表、`services/paper_extract.py`、`routers/paper_packages.py`、`PaperPackageImportDialog.vue`）**：
+  - 任务记录（状态、阶段码与参数、JSON 结果/警告、错误码与双语错误、模型信息、取消标记）和上传文件（`DATA_DIR/extractions/<job_id>/inputs|answers`）均持久化；阶段文本通过阶段码按 `X-UI-Language` 动态输出。
+  - `POST /extractions` 启动后持久化并提交执行；`GET /extractions` 返回最近任务；`GET /extractions/{id}` 供刷新后重连；`POST /extractions/{id}/retry` 重试失败/取消任务；`POST /extractions/{id}/cancel` 取消排队或运行中的任务；服务启动时 `recover_extraction_jobs()` 自动恢复 queued/processing 任务。成功完成后清理输入目录；过期任务按 1 小时 TTL 清理。
+  - 前端：打开导入弹窗自动重连活动任务（显示阶段、耗时、模型与持久化提示），可取消识别；失败/取消可 Retry；已就绪任务提供「载入结果」；Done 后任务仍需在预览中校验，确认前不入库。通过 sessionStorage 标记已导入的任务，避免重开弹窗再次提示同一结果。
+- **已有试卷显式更新与差异预览（`services/paper_packages.py`、`schemas.WholePaperPackagePayload.update_existing`、导入弹窗）**：
+  - 默认仍拒绝已存在试卷（保持既有行为）；校验返回结构化 `conflict`（`paper_exists` + 现有试卷）与 `diff`（试卷字段变化、逐单元变化、逐题新增/更新/未变化/移除统计、字段列表、主观题新增/更新/未变化/保留统计、`has_changes`）。
+  - 用户点击「Review update」后以 `update_existing: true` 重新校验，弹窗展示变更摘要与逐单元 diff；确认导入时再次弹出应用内确认框说明会保留匹配题目 ID/练习记录、移除题目会丢失相关记录，并提示会先保存安全快照。
+  - 后端 `_update_existing_paper` 在事务内原地更新试卷元信息、按 sequence 更新/新增单元、按题号更新/新增题目、按稳定选项 key upsert/删除选项、清理移除的题目与单元，并在同一事务内 upsert 主观题；匹配题目 ID 与练习记录保留。更新前自动创建 `pre-import` 安全快照，返回 `safety_backup` 并在结果面板展示。
+- **深层页面双语与错误码基础设施**：
+  - 新增 `backend/app/api_errors.py`：`ApiError(code, english, chinese, status_code, params)` + 请求级 `X-UI-Language` 上下文（`main.py` 中间件 + JSON 错误处理器，`detail` 返回 `{code, message, params}`）；新增/改动的备份、识别、整卷导入/更新错误已切换为错误码。前端 `api.ts` 自动附带 `X-UI-Language`、解析 `error.code`/`error.params`/`error.detail`；新增 `services/apiErrorText.ts` 错误码双语映射。
+  - 深层页面英文泄漏清理：`AiAssistant`、`documentAgent`、`SubjectiveReviewChat`、`SubjectiveReviewView`、`SubjectiveView`、`PracticeView`、`PracticeResultDialog`、`WrongView`、`WrongAnalysisView`、`ImportView`（草稿编辑、答案校对、结构化校对、标注中心、模型辅助弹窗、导入位置/单套确认）、`VocabularyView`（列表/详情/复习/辨析/显示设置）、`ListeningPlayer`、`DailyStudyView`、`DailyStudyContent`、`StudyFilter`、`VocabularyRequestNotice`、`VocabularyEnrichment`、`VocabularyMemoryContent`、`VocabularyDisplaySettings`、`VocabularyTerm`、`PronunciationButtons`、`PracticeContentChoice`、`OptionSheet`、`NamedModelKeys`、`PaperPackageImportDialog`（含新 diff/重连 UI）以及 `questionLabeling.ts`、`vocabularyQueueStatus.ts`、`dailyStudy.ts`、`practiceTimer.ts`、`pronunciation.ts`、`aiAdapters.ts` 的错误与状态提示接入 `t()`；新增 `services/vocabularyLabels.ts` 统一词条栏目/词形标签展示翻译。`documentAgent` 内部模型指令与存储的 `answer_sources` 等数据值不改，仅在展示层翻译。
+  - **仍待后续**：仓库历史遗留的约 200 处简单 `HTTPException(400, "中文")` 尚未逐个迁移到 `ApiError`（本次新链路已走错误码）；旧后端校验字符串与模型生成的笔记/标题仍可能以中文数据形式出现。
+- **验证**：
+  - 后端新增定向测试：`tests.test_backup`（5 项：完整恢复/自动快照间隔/安全快照 kind、无密钥备份剥离密钥与 LAN、篡改/非法 zip 拒绝、路径穿越拒绝、恢复失败回滚当前数据库与文件）、`tests.test_paper_packages_update`（4 项：冲突与结构化 diff、原地更新保留 ID 与练习记录/移除旧单元、无变化检测、错误码按语言切换）、`tests.test_paper_extract_jobs`（7 项：任务持久化与结果落库/清理输入、重启恢复、重试/取消、运行中取消标记、缺失输入错误码、错误码双语、阶段双语），共 16 项通过；连同 `tests.test_paper_extract`、`tests.test_ai_adapters` 共 28 项通过。全量 `unittest discover` 为 419 passed / 2 skipped / 1 既有失败（`test_updates.UpdateSecurityTests.test_download_writes_receipt_without_source_url`，单独运行同样失败，与本次改动无关）。
+  - 前端 `pnpm run build`（`vue-tsc` + Vite）通过。Playwright `round18-checks.cjs`：备份页明暗主题无横向溢出、下载不含密钥备份成功（实际响应 zip 含 2 个数据文件且无 sidecar）、mock 恢复确认/完成面板与文件上传恢复无 console/page error；mock AI 任务重连显示进度→完成→冲突提示→Review update 差异→确认更新→结果面板（含 safety snapshot 提示）全流程通过，弹窗无中文 UI 文本泄漏；截图 `round18-backup-light.png`、`round18-backup-dark.png`、`round18-backup-restored.png`、`round18-ai-reconnect-active.png`、`round18-package-update-diff.png`、`round18-package-update-confirm.png`、`round18-package-update-result.png`，结果 `round18-verification.json`。
+  - 深层英文 UI 渲染检查：`/`、`/wrong`、`/assistant`、`/subjective`（含新建题目弹窗）、`/imports?section=labeling`、`/settings`、`/settings/backup` 无中文 UI 文案残留（仅设置页保留「中文」语言按钮）；中文模式下备份页、主观题弹窗、整卷导入弹窗显示中文标签；无溢出/无 console error。实际数据库未执行恢复或更新导入（备份下载/读取与只读校验除外），仅新增自动备份文件于本地 `backend/data/backups/`。
+
 ## 构建
 
 在 `frontend` 目录执行：
