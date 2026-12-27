@@ -263,6 +263,18 @@ async function randomPractice(type: string) {
         </div>
       </div>
       <aside class="masthead-aside">
+        <time
+          class="masthead-date"
+          :datetime="today.iso"
+          :aria-label="t(`Today is ${today.weekday}, ${today.month} ${today.day}, ${today.year}`, `今天 ${today.year} 年 ${today.month}${today.day}日 ${today.weekday}`)"
+        >
+          <span class="date-day">{{ today.day }}</span>
+          <span class="date-meta">
+            <span class="date-month">{{ today.month }}</span>
+            <span class="date-weekday">{{ today.weekday }}</span>
+            <span class="date-year">{{ today.year }}</span>
+          </span>
+        </time>
         <section
           v-if="activityState.summary && checkinWeeks.length"
           class="checkin-card"
@@ -292,18 +304,6 @@ async function randomPractice(type: string) {
             </div>
           </div>
         </section>
-        <time
-          class="masthead-date"
-          :datetime="today.iso"
-          :aria-label="t(`Today is ${today.weekday}, ${today.month} ${today.day}, ${today.year}`, `今天 ${today.year} 年 ${today.month}${today.day}日 ${today.weekday}`)"
-        >
-          <span class="date-day">{{ today.day }}</span>
-          <span class="date-meta">
-            <span class="date-month">{{ today.month }}</span>
-            <span class="date-weekday">{{ today.weekday }}</span>
-            <span class="date-year">{{ today.year }}</span>
-          </span>
-        </time>
       </aside>
     </header>
     <div class="dashboard-bank-row"><QuestionBankSwitcher :show-label="true" :show-library-link="true" @changed="loadHome" /></div>
