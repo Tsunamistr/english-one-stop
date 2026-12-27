@@ -538,7 +538,7 @@ html:root body #app .page.glass-dashboard .masthead-aside .masthead-date {
   justify-content: space-between;
 }
 html:root.dark body #app .page.glass-dashboard .checkin-card .checkin-cell.lit:not(.today) {
-  background: rgba(0, 0, 0, .55);
+  background: var(--ledger-bg);
   box-shadow: 3px 3px 0 var(--marker);
 }
 
