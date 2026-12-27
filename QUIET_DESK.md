@@ -134,6 +134,22 @@
 - 适配器标签改英文：`OpenAI Chat compatible`、描述同步英文；修正连接区字段标签宽度避免 Profile name / API protocol 换行。
 - 验证：`pnpm run build` 通过；Playwright 明暗主题展开态无 console/page error，截图 `../english-practice-machine-design/english-redesign/models-api-light-expanded-1620.png` / `models-api-dark-expanded-1620.png`。
 
+### 第十七轮：设置中枢及全部二级页面重设计（2026-12-27，代码提交 `805df68`）
+
+- **设置中枢**（`/settings`）：单列/双列布局改成固定两列列容器（外观 + 题库与数据 / AI 与模型 + 设备与维护 + 帮助），增加页面副标题；每条入口补充英文/中文说明，链接尾部由字符 `›` 改为 Lucide `ChevronRight`；修复 Interface language 说明被截断的问题；深色模式开关改为 38×22，语言切换改为分段胶囊。
+- **共享二级页页头**：新增 `components/SettingsSubpageHeader.vue`，统一提供「← Settings / 设置」返回链接、38px 图标块、标题、副标题和右侧操作插槽，应用在 Vocabulary display、Models & API、Device sync、Updates & remote banks、Diagnostics、Trash、Help & feedback 七个页面。
+- **统一样式层**：新增 `frontend/src/settings-pages.css` 并在 `main.ts` 引入；所有设置二级页宽度统一 1100px，卡片 14px 圆角、扁平描边，按钮 38px / compact 34px、图标按钮 36px，表单输入 40px、focus ring 统一，明暗主题共用 `study-theme` 变量。
+- **各二级页重排**：
+  - **Vocabulary display**：分组标题带开启计数，选项由原生蓝色复选框改成 36×20 自绘开关（开启态浅蓝底描边卡片），历史词条补缺改成带图标的维护卡（状态胶囊、三项统计、进度条、主次操作按钮）。
+  - **Models & API**：接入共享二级页头，原折叠卡片/展开表单/密钥管理布局保留。
+  - **Device sync**：页头带在线状态胶囊、刷新与 Add device；主机卡；未绑定设备时整张卡片单列并显示虚线空态，不再留下空白右栏；已绑定设备时 master/detail 双栏、选中态列表、设备操作菜单、权限卡片、共享题库自绘开关和卡片网格；连接地址与口令 / 扫码配对弹层统一页头、正文分区、等宽口令框和 QR 框。
+  - **Updates & remote banks**：页头带版本号胶囊与社区入口；远程题库目录改为「目录来源 / 可用题库」两段，包列表改成带选中态、版本/年份/大小元信息行和结果状态的卡片；程序更新卡重排为说明、manifest 信息框、操作按钮、结果与校验凭据。
+  - **Diagnostics / Help & feedback**：页头统一；诊断卡改成带图标标题、数量胶囊、复制/导出/清空按钮、空态提示与可展开详情列表；Help 的快速排查/问题报告改成带图标卡片的说明卡；清空确认改用应用内确认弹层。
+  - **Trash**：页头统一，空态改成带图标的居中卡片；有条目时展示资源类型胶囊、名称、原配置与清理时间，操作区为 Restore + 透明红字 Delete forever。
+  - **应用内确认弹层 / 状态文案**：`AppDialogHost.vue`、`platform/dialogs.ts`、`platform/diagnostics.ts`、`configAutosave.ts`、`profileDrafts.ts` 的默认按钮、校验提示、自动保存状态与脱敏症状接入 `t()`。
+- **二级页面完整双语化**：`VocabSettingsView`、`VocabularyMaintenance`、`SyncSettingsView`、`LanPairedDevices`、`LanQuestionBankSharing`、`UpdatesSettingsView`、`RemoteQuestionBanksPanel`、`CommunityLinks`、`DiagnosticsSettingsView`、`TrashView`、`HelpView` 的可见文案、确认/输入弹层、状态与日期格式全部接入 `t()`；题库配置名使用 `displayBankName` 仅做展示翻译；默认密钥/已保存状态等英文显示不改变存储。
+- **验证**：`pnpm run build` 通过；Playwright 检查 1620×1000 明亮/暗色 + 英文/中文全部 8 个路由无纵向溢出、无 console/page error（`audit-*.png`，`settings-audit.json`）；另测 1366/1280 宽度无横向溢出；交互验证通过（连接口令弹层、扫码配对弹层、mock 已绑定设备与操作菜单、共享题库选中态、mock 远程目录列表、mock 回收站条目、诊断条目展开、确认弹层、模型展开态），见 `settings-interactions-report.json` 与 `audit-sync-*.png` / `audit-updates-catalog-light.png` / `audit-diagnostics-*.png`。测试数据均为路由 mock 或隔离 localStorage，未写入真实数据库。现有 `models-api-check.cjs` 与 `english-redesign-verify.cjs` 回归通过。
+
 ## 构建
 
 在 `frontend` 目录执行：
