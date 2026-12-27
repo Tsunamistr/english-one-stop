@@ -127,6 +127,13 @@
 - 为 SettingsView 主要界面文案接入 `t(en, zh)`：页头、添加配置表单、配置卡片状态、连接与密钥、默认模型、推理设置、模型显示列表、操作按钮、删除确认、帮助与关于及模型选择弹层；新增 `displayProfileName`（英文模式将「本地模型」显示为 Local model、全角括号改成 `·`），后端存储的品牌名不变。
 - 验证：`pnpm run build` 通过；Playwright 检查明暗主题下配置卡片圆角 14px / 高度 78px、图标 38px、开关 38×22、删除按钮透明无边框、无 console/page error；截图见 `../english-practice-machine-design/english-redesign/models-api-light-1620.png`、`models-api-dark-1620.png` 及展开态 `models-api-*-expanded-1620.png`。
 
+### 第十六轮：模型配置展开区重排（2026-12-27，代码提交 `dd7edaf`）
+
+- 展开配置卡片从原来的左右拼贴网格改成纵向清晰分区：Profile name + API protocol 并排、base url 整行、API Key 管理整行、Set as default profile 分隔行；默认模型与推理强度两列对齐；Visible models 触发器与操作按钮同一行左右分布（Sync models 浅蓝、Test connection 实底蓝、Show/Hide all 轻量描边）。所有输入框统一 40px 高、9px 圆角、主题描边与 focus ring。
+- API Key 管理组件（`NamedModelKeys.vue`）重排并双语化：标题、No key 开关（缩小为 34×20 开关）、Add key 轻量按钮；密钥列表行改成 42px 高选中态卡片（radio + 名称/掩码 + 30px 编辑/删除图标），新增密钥输入行与按钮统一 38px 高；展开态中文文案接入 `t()`，默认密钥名称在英文模式展示为 `Default key`（存储不改）。
+- 适配器标签改英文：`OpenAI Chat compatible`、描述同步英文；修正连接区字段标签宽度避免 Profile name / API protocol 换行。
+- 验证：`pnpm run build` 通过；Playwright 明暗主题展开态无 console/page error，截图 `../english-practice-machine-design/english-redesign/models-api-light-expanded-1620.png` / `models-api-dark-expanded-1620.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
