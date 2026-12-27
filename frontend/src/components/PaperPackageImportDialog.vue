@@ -1021,7 +1021,7 @@ function downloadExample() {
 .whole-package-steps { display: flex; margin: 0; padding: 0; list-style: none; overflow: hidden; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
 .whole-package-steps > li { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-right: 1px solid var(--line); }
 .whole-package-steps > li:last-child { border-right: 0; }
-.whole-package-step-number { display: grid; place-items: center; flex: 0 0 22px; width: 22px; height: 22px; border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--line)); border-radius: 50%; background: var(--primary-faint); color: var(--primary); font-size: .7rem; font-weight: 700; line-height: 1; }
+.whole-package-step-number { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 22px; width: 22px; height: 22px; border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--line)); border-radius: 50%; background: var(--primary-faint); color: var(--primary); font-family: var(--font-ui); font-size: .7rem; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; line-height: 1; text-align: center; }
 .whole-package-steps > li > div { display: grid; gap: 1px; min-width: 0; }
 .whole-package-steps strong { color: var(--ink); font-size: .79rem; font-weight: 600; line-height: 1.35; }
 .whole-package-steps small { color: var(--muted); font-size: .71rem; line-height: 1.4; overflow-wrap: anywhere; }
