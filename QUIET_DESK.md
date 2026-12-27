@@ -217,6 +217,13 @@
   - 回归通过：`test_vocabulary`、`test_vocabulary_read_snapshot`、`test_vocabulary_review_revision`、`test_desktop_vocabulary_migration`、`test_daily_study`、`test_daily_study_port`、`test_sync`、`test_sync_convergence`、`test_vocabulary_sync_enrichment`、`test_vocabulary_enrichment_jobs`、`test_backup`（含原有 54 项与同步 40 项批次）。
   - `pnpm run build`（vue-tsc + Vite）通过。Playwright：1620×1000 明暗 × 英中单词本页与背单词页无横向溢出/无 console/page error、无界面文案泄漏（英文模式词典中文释义为数据）；隔离的数据副本后端（临时 `DATA_DIR`，不影响真实数据）跑通全流程——词典加入 abandon → 背单词认识 1 词/不认识 1 词（揭示释义）→ 回单词本统计更新 → 复习到期出现 abandon 且四档间隔按钮正常并可评分 → 做题页右键选中 people 弹出离线释义并加入单词本（toast、待复习数增加）。截图 `vocab-study-main-*.png`、`vocab-study-session-*.png`、`vocab-e2e-*.png`、`vocab-review-fsrs-buttons-en.png`、`practice-vocab-popup-en.png`。真实数据库未写入任何测试词条（仍为 0 词），临时后端已还原并启动真实后端。
 
+### 第二十二轮：单词本页工具区与词表区分离、空态收轻（2026-12-27，代码提交 `f5ae4ff`）
+
+- 调查发现新加的两张工具卡（背单词 / 离线词典）与下方原词表空态卡之间间距为 0：原 `.vocab-reinforcement` 有 `margin-bottom: 24px`，而新 `.vocab-panel-grid` 没有，导致三个卡框粘在一起。
+- 结构重排：把统计筛选标签（全部 / 高频词 / 今日复习 / 已掌握 / 待翻译）移到工具卡之后、词表区之前，恢复“筛选 → 额外巩固/搜索 → 词表”的相邻关系；工具卡底部留 26px 间距。筛选标签、搜索框 placeholder、空态文案接入双语。
+- 空态收轻：词表为空时不再渲染厚重空态卡（透明背景/透明边框/取消 236px 最小高度），改为前面无框的安静说明：标题“单词本还是空的”，一句说明背单词“不认识/模糊”、做题“不认识 · 加入单词本”和离线词典收藏都会进入这里与同一复习队列，并提供“开始背单词”（主）与“打开题库与练习”两个入口；筛选无结果时仍保留原卡片样式与“显示全部单词”。
+- 验证：`pnpm run build` 通过；Playwright 1620×1000 明暗 × 英中与 1280×900 中英复测：工具卡→筛选标签间距 26px、筛选标签→词表 24px，空态无卡片背景/边框、无横向溢出、无 console/page error；截图 `vocab-refined-*.png`、`vocab-refined-1280-zh.png`。已补 `vocab-stats-summary` 的中文筛选文案。
+
 ## 构建
 
 在 `frontend` 目录执行：
