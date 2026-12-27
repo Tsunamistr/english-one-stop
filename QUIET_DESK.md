@@ -484,6 +484,14 @@
   - 浅色主题与今天空心环不变；上一轮的同心圆环实现已被本次替换。
 - **验证**：`pnpm run build` 通过；Playwright 暗色中文实测点亮格 `8x8`、`background: rgb(242, 206, 88)`、`box-shadow: none`，`::after` 为 `8x8`、`top/left: -2px`、`background: rgb(38, 134, 168)`、`border-radius: 50%`；未点亮格同为 `8x8`，黄色底圆中心与未点亮格中心一致；今天保持米白 inset 2px 圆环；无横向溢出、0 console/page error。截图 `home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-dark-zh-crop.png`、`home-checkin-shadow-dark-zh-2x.png`、`home-checkin-shadow-light-en.png`。本轮未改后端与数据。
 
+### 第四十八轮：前景恢复主题青色并加 1px 黄色描边（2026-12-28，代码提交 `99f8c52`）
+
+- **反馈**：偏移叠层效果对了，但示意里的亮青色只是手绘示意，前景应保持原来的主题青色（`var(--ledger-bg)`，即之前暗色点亮圆点用的颜色），并给前面的青色圆加一圈黄色描边。
+- **前端（`journal-theme.css`，纯前端改动）**：暗色 `::after` 由 `background: #2686a8` 改为 `background: var(--ledger-bg); box-shadow: inset 0 0 0 1px var(--marker);`；`top/left: -2px`、`width/height: var(--checkin-dot)` 不变。底层 8px 黄色圆仍与未点亮灰点同尺寸同中心对齐。
+  - 预览对比了 1px 内描边与 1px 外描边：选内描边，保持前景外轮廓仍为 8px、整体不额外膨胀；黄色底圆在右下露出约 2px 月牙，青色前景四周有 1px 黄边。
+  - 浅色主题与今天空心环不变。
+- **验证**：`pnpm run build` 通过；Playwright 暗色中文实测点亮格 `8x8`、`background: rgb(242, 206, 88)`、`box-shadow: none`；`::after` 为 `8x8`、`top/left: -2px`、`background: rgb(25, 42, 75)`、`box-shadow: rgb(242, 206, 88) 0 0 0 1px inset`、`border-radius: 50%`；未点亮格同为 `8x8`；今天保持米白 inset 2px 圆环；无横向溢出、0 console/page error。截图 `home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-dark-zh-crop.png`、`home-checkin-shadow-dark-zh-2x.png`、`home-checkin-shadow-light-en.png`。本轮未改后端与数据。
+
 ## 构建
 
 在 `frontend` 目录执行：
