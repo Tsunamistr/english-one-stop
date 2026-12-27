@@ -249,6 +249,7 @@ async function randomPractice(type: string) {
         </div>
       </section>
       <aside class="bank-ledger" :aria-label="t('Question bank overview', '题库概览')">
+        <span class="ledger-folder-art" aria-hidden="true"><i class="ledger-folder-paper"></i><i class="ledger-folder-body"></i><i class="ledger-folder-tab"></i><i class="ledger-folder-slope"></i></span>
         <div class="ledger-head">
           <h2>{{ t('Question bank', '题库概览') }}</h2>
         </div>
