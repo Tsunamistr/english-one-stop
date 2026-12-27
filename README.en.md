@@ -74,7 +74,7 @@ The project currently ships `1.0.1`. The main practice, wrong-answer, vocabulary
 
 | Area | Available now |
 | --- | --- |
-| Home | Learning overview, login streak (longest streak + 3-week lit-date dots), dark mode, vocabulary review every five seconds, frequent-word priority, quick random practice |
+| Home | Learning overview, login streak (longest streak + 4-week lit-date dots), dark mode, vocabulary review every five seconds, frequent-word priority, quick random practice |
 | Practice | Full-year papers, random complete units, postgraduate English I/II, CET listening/word bank/paragraph matching/reading |
 | Submission | Unit submission, paper submission, unanswered-question navigation, score/correct/wrong feedback |
 | Wrong answers | Year → unit navigation, redo/analysis, frequent mistakes, cached reports, and retry-gated re-analysis |
@@ -89,7 +89,7 @@ The project currently ships `1.0.1`. The main practice, wrong-answer, vocabulary
 ### 1. Home and learning overview
 
 - A quiet learning dashboard for recent practice, accumulated scores, and pending reviews.
-- Login statistics: each time the app opens it records that local day. In the top-right corner below the date leaf, Home shows the **longest login streak** and the **last three weeks of lit dates** in one compact block aligned to the date leaf's inner text column (18px below the date leaf; “Longest” starts on the same left line as the date numeral and sits 8px lower than the dots; on the right, 7 weekday columns × 3 rows of dots align with the date leaf's right-hand text: solid ink dots for checked-in days, a hollow ink ring for today, light gray dots for unlit or future days, with a hover tooltip for each date; no border, background, levels or progress bars). Data stays in the local database and travels with backups; there is no account or cloud sync.
+- Login statistics: each time the app opens it records that local day. Below the top-right date leaf, Home shows the **longest login streak** and the **last four weeks of lit dates** in one compact block the same width as the date leaf (204px): on the left, “Longest streak” and a serif numeral sit 24px higher than the dot chart and 12px below the date leaf; on the right, the dot chart starts 36px below the date leaf and uses 7 weekday columns × 4 rows of 8px dots with 10px row gaps (solid ink dots for checked-in days, a hollow ink ring for today, light gray for unlit days and lighter gray for future days, each with a hover tooltip). The two columns interlock vertically while keeping 34px+ of horizontal space so no text is covered; there is no border, background, level or progress bar. Data stays in the local database and travels with backups; there is no account or cloud sync.
 - Dark mode for long reading sessions.
 - The vocabulary review area shows a group of words at a time and flips to the next group **every five seconds**. Words seen at least twice are prioritized and marked with `🌟`.
 - Quick actions start a random cloze, reading, or Part B unit.

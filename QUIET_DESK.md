@@ -368,6 +368,24 @@
   - `pnpm run build` 通过；Playwright 路由拦截 3 周模拟摘要（不写入真实库）：1620 / 1440 / 1280 / 1180 下左对齐偏差与右对齐偏差均为 0px、日期到统计间距 18px、统计相对圆点下移 8px、主标题 2 行、无横向溢出、0 console/page error；760px 统计隐藏、日期可见。截图 `home-checkin-anchored-light-en.png`、`home-checkin-anchored-dark-zh.png`、`home-checkin-anchored-light-en-1440.png`、`home-checkin-anchored-light-en-1280.png`、`home-checkin-anchored-dark-zh-1180.png`。
   - 未改后端与数据；真实 `activity_days` 保持实际使用记录的 `2026-12-28`（1 天）。
 
+### 第三十五轮：按手绘草图重排——日期卡在上，左侧统计上提、右侧 4 周圆点下垂（2026-12-28，代码提交 `a24c5f9`）
+
+- **背景**：用户手绘了期望布局（顶部矩形=日期卡，下方左侧短横线+大数字、右侧一片圆点），上一版把统计块缩进到日期卡内部网格并把数字下移，理解偏了。
+- **后端**：`services/activity.py` 的 `WINDOW_WEEKS` 从 3 改回 4（28 天）；`tests/test_activity.py` 窗口断言同步为 4 周（`2026-12-07` 至 `2027-01-03`）。
+- **前端（`DashboardView.vue`）**：统计块恢复与日期卡外框同宽（204px，左右各 0px 偏差）并对齐外边缘；左侧 86px 为 `Longest streak / 最长连续登录` + 大号衬线数字，右侧 112px 为 7 列星期字母 + 4 行圆点；日期卡到圆点区 24px 间距，统计相对圆点上移 6px；圆点行距 9px，4 行共 77px 高；日期卡在上、统计在下。截图 `home-checkin-sketch-*.png`。
+- **验证**：`tests.test_activity` + reading/backup/dictionary 共 30 项通过；`pnpm run build` 通过；Playwright 模拟 4 周摘要：28 格 = 11 实心 + 1 今日圆环 + 6 未来浅点 + 10 未点亮；1620/1440/1280/1180 标题 2 行、无溢出、0 报错；真实后端已重启为 4 周窗口。
+
+### 第三十六轮：拉大上下间距并加深统计与图表的错位侵入（2026-12-28，代码提交 `8bb8462`）
+
+- **反馈**：上一版日期卡到圆点区 24px、统计仅上提 6px，仍偏拘谨；用户希望上下间距再大一些，统计与圆点在垂直方向稍微互相侵入，但不遮挡文字。
+- **前端（`DashboardView.vue`，纯前端改动）**：
+  - `.masthead-aside` 间距 24px → **36px**（日期卡到圆点区）；`.checkin-stat { transform: translateY(-24px) }`（原 -6px）；`.checkin-grid { row-gap: 10px }`（原 9px，圆点区 80px 高）。
+  - 结果：1620 下日期卡 `y=118..198`；统计块视觉范围 `y=210..262`（标签距日期卡 12px），圆点区 `y=234..314`（星期字母顶 234，底与左侧文案底 314 齐平）。左侧统计比圆点图表高出 **24px**，两者垂直重叠 28px（统计 210..262 与圆点区 234..314 交叠），形成明显的前后错位；水平方向单位文字右缘距圆点区 34px（中文 48px），标签/数字与圆点无任何包围盒重叠，不遮挡文字。
+  - 左右边缘仍与日期卡外框 0px 对齐；宽 204px 不变；≤760px 仍隐藏统计保留日期卡。
+- **验证**：
+  - `pnpm run build` 通过；Playwright 路由拦截 4 周模拟摘要：1620 / 1440 / 1280 / 1180 主标题均 2 行、无横向溢出、0 console/page error；`overlapUnitDots=false`、`overlapLabelDots=false`；760px 统计隐藏、日期可见。截图 `home-checkin-layered-light-en.png`、`home-checkin-layered-dark-zh.png`、`home-checkin-layered-light-en-1440.png`、`home-checkin-layered-light-en-1280.png`、`home-checkin-layered-dark-zh-1180.png`。
+  - 本轮未改后端；真实 `activity_days` 保持实际使用记录的 `2026-12-28`（1 天）。
+
 ## 构建
 
 在 `frontend` 目录执行：
