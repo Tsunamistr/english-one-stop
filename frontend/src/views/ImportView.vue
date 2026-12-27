@@ -970,22 +970,39 @@ async function exportEsq(includeLabels = false) {
     <section v-show="section === 'document' || section === 'esq'" class="import-source-grid">
         <div v-show="section === 'document'" class="card">
           <details :open="!current" class="document-upload-details"><summary><span class="source-heading"><FileUp :size="22" /><h2>{{ t('Word / PDF import', 'Word / PDF 辅助导入') }}</h2></span></summary><div class="document-upload-fields">
-          <label class="field"><span>{{ t('Paper in Word / text-based PDF (required)', '试卷 Word / 文本型 PDF（必选）') }}</span><input type="file" accept=".doc,.docx,.pdf" @change="selectedFile=($event.target as HTMLInputElement).files?.[0] || null"></label>
+          <div class="import-doc-file" :class="{ selected: selectedFile }">
+            <span class="import-doc-file-icon" aria-hidden="true"><FileUp :size="20" /></span>
+            <div class="import-doc-file-copy">
+              <strong>{{ selectedFile ? selectedFile.name : t('Choose the paper file', '选择试卷文件') }}</strong>
+              <small>{{ t('DOC, DOCX or text-based PDF. Scanned or heavily watermarked PDFs fall back to manual entry.', 'DOC、DOCX 或文本型 PDF；扫描版或水印严重的 PDF 会回退到人工录入。') }}</small>
+            </div>
+            <label class="button secondary compact import-doc-file-button">
+              <input class="sr-only" type="file" accept=".doc,.docx,.pdf" @change="selectedFile=($event.target as HTMLInputElement).files?.[0] || null">
+              {{ selectedFile ? t('Change file', '更换文件') : t('Choose file', '选择文件') }}
+            </label>
+          </div>
           <details class="import-attachments"><summary>{{ t('Answer key & listening audio (optional)', '答案与听力附件（可选）') }}<small v-if="selectedAnswerFiles.length || selectedAudioFiles.length"> · {{ t('files selected', '个文件已选') }} {{ selectedAnswerFiles.length + selectedAudioFiles.length }}</small></summary><div class="document-upload-fields">
           <label class="field"><span>{{ t('Answer files (multiple allowed)', '答案附件（可多选）') }}</span><input type="file" accept=".doc,.docx,.pdf" multiple @change="selectedAnswerFiles=Array.from(($event.target as HTMLInputElement).files || [])"><small v-if="selectedAnswerFiles.length">{{ selectedAnswerFiles.length }} {{ t('answer files selected', '份答案附件已选择') }}</small></label>
           <label class="field"><span>{{ t('Listening audio (MP3 / M4A / WAV / OGG, multiple allowed)', '听力音频（可多选，支持 MP3 / M4A / WAV / OGG）') }}</span><input type="file" accept=".mp3,.m4a,.wav,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/ogg" multiple @change="selectedAudioFiles=Array.from(($event.target as HTMLInputElement).files || [])"><small v-if="selectedAudioFiles.length">{{ selectedAudioFiles.length }} {{ t('audio files selected', '个音频文件已选择') }}</small></label>
           </div></details>
-          <label class="import-assist-toggle">
-            <input v-model="useModelAssist" type="checkbox">
-            <span>{{ t('Use the default model to align questions and answers during import (on by default)', '上传解析时用模型辅助定位题目与对应答案（默认开启）') }}</span>
-          </label>
-          <label class="import-assist-toggle">
-            <input v-model="modelAssistRewrite" type="checkbox" :disabled="!useModelAssist">
-            <span>{{ t('Let the model rewrite question stems and option ownership (off by default — higher risk)', '允许模型直接修正题干与选项归属（默认关闭，风险较高）') }}</span>
-          </label>
-          <p class="lead import-file-hint">{{ t('Supports DOC, DOCX and text-based PDFs. Scanned or heavily watermarked PDFs fall back to manual entry.', '支持 DOC、DOCX 和文本型 PDF。扫描版或水印干扰严重的 PDF 会回退到人工录入。') }}</p>
-          <p v-if="useModelAssist" class="lead import-file-hint">{{ t('After local parsing, the default model checks answers and structure. This can take 30 seconds or more.', '本地解析完成后会自动调用默认模型核对答案，可能需要 30 秒以上。') }}</p>
-          <button class="button" style="width:100%" :disabled="!selectedFile || busy" @click="upload"><FileUp :size="16" />{{ busy ? t('Analysing…', '正在分析…') : t('Build structured draft', '生成结构化草稿') }}</button>
+          <div class="import-assist-group" role="group" :aria-label="t('Model assistance', '模型辅助')">
+            <p class="import-assist-title">{{ t('Model assistance', '模型辅助') }}</p>
+            <label class="import-assist-option">
+              <input v-model="useModelAssist" type="checkbox">
+              <span>
+                <strong>{{ t('Align questions and answers with the default model', '用默认模型辅助定位题目与对应答案') }}</strong>
+                <small>{{ t('On by default. After local parsing the model checks answers and structure — this can take 30 seconds or more.', '默认开启。本地解析完成后由默认模型核对答案与结构，可能需要 30 秒以上。') }}</small>
+              </span>
+            </label>
+            <label class="import-assist-option" :class="{ disabled: !useModelAssist }">
+              <input v-model="modelAssistRewrite" type="checkbox" :disabled="!useModelAssist">
+              <span>
+                <strong>{{ t('Let the model rewrite question stems and option ownership', '允许模型直接修正题干与选项归属') }}</strong>
+                <small>{{ t('Off by default — higher risk. Review the draft carefully if enabled.', '默认关闭，风险较高；开启后请仔细校对草稿。') }}</small>
+              </span>
+            </label>
+          </div>
+          <button class="button import-doc-submit" :disabled="!selectedFile || busy" @click="upload"><FileUp :size="16" />{{ busy ? t('Analysing…', '正在分析…') : t('Build structured draft', '生成结构化草稿') }}</button>
           <p v-if="busy && uploadStage" class="lead import-file-hint import-progress">{{ uploadStage }} · {{ uploadElapsedSeconds }}s</p>
           </div></details>
         </div>
@@ -1359,6 +1376,24 @@ async function exportEsq(includeLabels = false) {
 .document-upload-details summary,.import-attachments summary{cursor:pointer;font-weight:650;min-height:44px;align-content:center}.document-upload-details summary>.source-heading{display:inline-flex;vertical-align:middle}.document-upload-fields{display:grid;gap:14px;padding-top:12px}
 .import-page .question-label-workspace{margin-top:0}.import-page .illustrated-empty .source-heading{justify-content:center}
 .import-page :deep(.api-model-row){flex-wrap:wrap;gap:12px}.import-page :deep(.api-model-row>span){min-width:0;overflow-wrap:anywhere}.import-page :deep(.draft-unit-head){flex-wrap:wrap}
+.import-doc-file{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px;border:1px dashed var(--line-strong);border-radius:12px;background:var(--surface);transition:border-color .18s ease,background-color .18s ease}
+.import-doc-file.selected{border-style:solid;border-color:color-mix(in srgb,var(--primary) 34%,var(--line));background:var(--primary-faint)}
+.import-doc-file-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:var(--primary-soft);color:var(--primary)}
+.import-doc-file-copy{display:grid;gap:2px;min-width:0}
+.import-doc-file-copy strong{color:var(--ink);font-size:.88rem;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.import-doc-file-copy small{color:var(--muted);font-size:.76rem;line-height:1.5;text-wrap:pretty}
+.import-doc-file-button{position:relative;cursor:pointer}
+.import-doc-file-button:focus-within{outline:2px solid var(--primary);outline-offset:2px}
+.import-assist-group{display:grid;gap:8px}
+.import-assist-title{margin:0;color:var(--muted);font-size:.72rem;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+.import-assist-option{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;align-items:start;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface);cursor:pointer}
+.import-assist-option input{margin:2px 0 0;accent-color:var(--primary)}
+.import-assist-option span{display:grid;gap:2px;min-width:0}
+.import-assist-option strong{color:var(--ink);font-size:.84rem;font-weight:600;line-height:1.45;text-wrap:pretty}
+.import-assist-option small{color:var(--muted);font-size:.75rem;line-height:1.5;text-wrap:pretty}
+.import-assist-option.disabled{opacity:.55;cursor:not-allowed}
+.import-doc-submit{width:100%}
+@media (max-width:560px){.import-doc-file{grid-template-columns:40px minmax(0,1fr)}.import-doc-file-button{grid-column:1 / -1;justify-self:start}}
 @container(max-width:700px){.import-entrances{grid-template-columns:1fr}.import-entrance{min-height:124px}.import-page :deep(.import-label-controls){grid-template-columns:1fr}.import-page :deep(.draft-field-grid),.import-page :deep(.draft-options-grid){grid-template-columns:1fr}}
 @container(max-width:600px){.import-page>.import-page-head{flex-wrap:wrap;gap:12px}.import-page-title{flex-basis:100%}.import-nav{margin-left:auto;max-width:100%;gap:8px;flex-wrap:wrap}.import-nav .button{max-width:100%;white-space:normal}}
 </style>

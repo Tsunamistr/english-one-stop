@@ -226,7 +226,7 @@ onMounted(load)
     <SettingsSubpageHeader
       :icon="DatabaseBackup"
       :title="t('Backup & restore', '备份与恢复')"
-      :subtitle="t('Export a complete private backup, create local snapshots, or restore study data from a backup file.', '导出完整私人备份、创建本地快照，或从备份文件恢复学习数据。')"
+      :subtitle="t('Download a full backup or restore from a saved file.', '下载完整备份，或从备份文件恢复学习数据。')"
     >
       <template #actions>
         <button class="button secondary" type="button" :disabled="Boolean(busy) || loading" @click="createSnapshot">
@@ -243,7 +243,7 @@ onMounted(load)
         <span class="backup-restore-icon"><CheckCircle2 :size="21" /></span>
         <div>
           <h2>{{ t('Restore complete', '恢复完成') }}</h2>
-          <p>{{ t('The database and media were replaced. Reload the app so every page reads the restored data.', '数据库与媒体文件已替换，请刷新应用让所有页面读取恢复后的数据。') }}</p>
+          <p>{{ t('Reload the app so every page reads the restored data.', '请刷新应用，让所有页面读取恢复后的数据。') }}</p>
         </div>
         <button class="button" type="button" @click="reloadApp"><RefreshCw :size="16" />{{ t('Reload app', '刷新应用') }}</button>
       </div>
@@ -263,7 +263,7 @@ onMounted(load)
           <span class="backup-card-icon"><Download :size="20" /></span>
           <div>
             <h2>{{ t('Export a backup', '导出备份') }}</h2>
-            <p>{{ t('A backup contains papers, progress, mistakes, vocabulary, writing, chats and media in one zip file.', '备份会将试卷、练习记录、错题本、单词本、写作、对话和媒体文件打包为一个 zip。') }}</p>
+            <p>{{ t('One zip with all study data and media.', '一个 zip 打包全部学习数据与媒体文件。') }}</p>
           </div>
         </header>
         <div class="backup-stats">
@@ -274,13 +274,13 @@ onMounted(load)
         </div>
         <div class="backup-export-row">
           <div class="backup-export-copy">
-            <strong><KeyRound :size="15" />{{ t('Full backup', '完整备份') }}</strong>
-            <p>{{ t('Includes the Windows DPAPI-protected API-key file. Keep it private; it can only be decrypted by the same Windows account.', '包含 Windows DPAPI 加密的 API Key 文件。请妥善保管，仅同一 Windows 帐户可解密。') }}</p>
+            <div class="backup-export-head"><strong><KeyRound :size="15" />{{ t('Full backup', '完整备份') }}</strong><span class="backup-export-tag">{{ t('Private', '私人') }}</span></div>
+            <p>{{ t('Everything, plus the API-key file. Only the same Windows account can decrypt it.', '包含全部数据与 API Key 文件，仅同一 Windows 帐户可解密。') }}</p>
             <button class="button" type="button" :disabled="Boolean(busy)" @click="downloadFull"><Download :size="16" />{{ t('Download full backup', '下载完整备份') }}</button>
           </div>
           <div class="backup-export-copy">
-            <strong><ShieldCheck :size="15" />{{ t('Without API keys', '不含 API Key') }}</strong>
-            <p>{{ t('Strips API keys and device-local LAN pairing. Better for moving or sharing study data safely.', '移除 API Key 与本机局域网配对信息，适合安全迁移或分享学习数据。') }}</p>
+            <div class="backup-export-head"><strong><ShieldCheck :size="15" />{{ t('Without API keys', '不含 API Key') }}</strong><span class="backup-export-tag muted">{{ t('Shareable', '可分享') }}</span></div>
+            <p>{{ t('Study data only. API keys and LAN pairing are removed.', '仅保留学习数据，移除 API Key 与局域网配对。') }}</p>
             <button class="button secondary" type="button" :disabled="Boolean(busy)" @click="downloadWithoutKeys"><ShieldCheck :size="16" />{{ t('Download without keys', '下载不含密钥备份') }}</button>
           </div>
         </div>
@@ -291,22 +291,27 @@ onMounted(load)
           <span class="backup-card-icon"><Upload :size="20" /></span>
           <div>
             <h2>{{ t('Restore from a file', '从文件恢复') }}</h2>
-            <p>{{ t('Choose a zip exported by English One-Stop. The archive is validated and checksum-checked before anything changes.', '选择由英语一站式导出的备份 zip。恢复前会先校验格式、数据库完整性与文件校验和。') }}</p>
+            <p>{{ t('Load a backup zip exported by this app.', '读取由本应用导出的备份 zip。') }}</p>
           </div>
         </header>
-        <div class="backup-note">
-          <ShieldCheck :size="15" />
-          <span>{{ t('A safety snapshot of current data is created first. LAN pairing resets and API keys may need to be re-entered on another Windows account.', '恢复前会自动保存当前数据的安全快照；局域网配对会重置；跨 Windows 帐户恢复时 API Key 可能需要重新填写。') }}</span>
-        </div>
-        <ul class="backup-restore-points">
-          <li>{{ t('Study data: papers, practice history, mistakes, vocabulary, writing and chats', '学习数据：试卷、练习记录、错题本、单词本、写作与对话') }}</li>
-          <li>{{ t('Media: question-bank assets, writing images and original uploads', '媒体文件：题库资源、写作配图与原始上传文件') }}</li>
-          <li>{{ t('API keys only when the backup includes them and this Windows account can decrypt them', 'API Key：仅在备份包含且当前 Windows 帐户可解密时恢复') }}</li>
+        <ul class="backup-facts">
+          <li>
+            <strong>{{ t('Safety snapshot first', '先保存安全快照') }}</strong>
+            <span>{{ t('Current data is saved before anything changes.', '变更前会先保存当前数据。') }}</span>
+          </li>
+          <li>
+            <strong>{{ t('Replaces current data', '替换当前数据') }}</strong>
+            <span>{{ t('After confirmation, the backup replaces study data and media.', '确认后，备份会替换当前学习数据与媒体文件。') }}</span>
+          </li>
+          <li>
+            <strong>{{ t('Keys and LAN pairing', '密钥与局域网配对') }}</strong>
+            <span>{{ t('LAN pairing resets; API keys restore only when included and decryptable here.', '局域网配对会重置；API Key 仅在备份包含且当前帐户可解密时恢复。') }}</span>
+          </li>
         </ul>
         <div class="backup-restore-actions">
           <input ref="restoreInput" class="sr-only" type="file" accept=".zip,application/zip" @change="restoreUpload">
-          <button class="button" type="button" :disabled="Boolean(busy)" @click="chooseRestoreFile"><Upload :size="16" />{{ busy === 'restore' ? t('Restoring…', '正在恢复…') : t('Choose backup file…', '选择备份文件…') }}</button>
-          <span>{{ t('Restore replaces all current study data after confirmation.', '确认后会替换当前全部学习数据。') }}</span>
+          <button class="button" type="button" :disabled="Boolean(busy)" @click="chooseRestoreFile"><Upload :size="16" />{{ busy === 'restore' ? t('Restoring…', '正在恢复…') : t('Choose backup file', '选择备份文件') }}</button>
+          <span class="backup-restore-hint">{{ t('ZIP backups only', '仅支持备份 zip') }}</span>
         </div>
       </section>
     </div>
@@ -315,7 +320,7 @@ onMounted(load)
       <header class="backup-list-head">
         <div>
           <h2 id="backup-snapshots-title">{{ t('Local snapshots', '本地快照') }}</h2>
-          <p>{{ t('Automatic snapshots are created at most once a day. Keep up to 7 auto, 10 manual, 5 pre-restore and 5 pre-import snapshots.', '自动快照每天最多创建一次；最多保留 7 份自动、10 份手动、5 份恢复前和 5 份试卷更新前快照。') }}</p>
+          <p>{{ t('One automatic snapshot per day. Older snapshots rotate automatically.', '每天最多自动生成一份快照，旧快照会自动清理。') }}</p>
         </div>
         <span class="count-pill">{{ t(`${snapshots.length} saved`, `已保存 ${snapshots.length} 份`) }}</span>
       </header>

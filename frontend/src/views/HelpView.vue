@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BookOpen, ClipboardCopy, Download, ExternalLink, FileWarning, Trash2 } from 'lucide-vue-next'
+import { BookOpen, ClipboardCopy, Download, ExternalLink, FileWarning, ShieldCheck, Trash2 } from 'lucide-vue-next'
 import { ref } from 'vue'
 import SettingsSubpageHeader from '../components/SettingsSubpageHeader.vue'
 import { confirmDialog } from '../platform/dialogs'
@@ -81,7 +81,7 @@ async function clearDiagnostics() {
     <SettingsSubpageHeader
       :icon="BookOpen"
       :title="t('Help & feedback', '帮助与反馈')"
-      :subtitle="t('Quick checks, problem reporting and local diagnostics. Diagnostic data only leaves this device when you copy or export it.', '快速排查、问题反馈与本地诊断。诊断数据只会在你主动复制或导出时离开本机。')"
+      :subtitle="t('Troubleshooting, reporting and local-only diagnostics.', '快速排查、问题反馈与本机诊断。')"
     >
       <template #actions>
         <a class="button" :href="feedbackUrl" target="_blank" rel="noopener noreferrer"><ExternalLink :size="16" />{{ t('Open feedback', '打开问题反馈') }}</a>
@@ -94,16 +94,21 @@ async function clearDiagnostics() {
       <article class="card help-card">
         <span class="help-card-icon" aria-hidden="true"><FileWarning :size="20" /></span>
         <h2>{{ t('Quick checks', '快速排查') }}</h2>
-        <ul>
-          <li>{{ t('If a question bank will not open, confirm the file format and that the source is trusted.', '题库无法打开时，先确认文件格式和内容来源可信。') }}</li>
-          <li>{{ t('If an AI feature fails, check the API profile, model availability and account status.', '模型功能失败时，检查接口配置、模型可用性和账户状态。') }}</li>
-          <li>{{ t('If a page misbehaves, note the feature, the steps you took, the expected result and the actual result.', '页面异常时，记录所在功能、操作步骤、预期结果和实际结果。') }}</li>
+        <ul class="help-check-list">
+          <li><strong>{{ t('Question bank', '题库') }}</strong><span>{{ t('Confirm the file format and that the source is trusted.', '先确认文件格式和内容来源可信。') }}</span></li>
+          <li><strong>{{ t('AI features', '模型功能') }}</strong><span>{{ t('Check the API profile, model availability and account status.', '检查接口配置、模型可用性和账户状态。') }}</span></li>
+          <li><strong>{{ t('A page issue', '页面异常') }}</strong><span>{{ t('Note the page, steps, expected result and actual result.', '记录所在功能、操作步骤、预期结果和实际结果。') }}</span></li>
         </ul>
       </article>
       <article class="card help-card">
         <span class="help-card-icon" aria-hidden="true"><ClipboardCopy :size="20" /></span>
         <h2>{{ t('Problem report', '问题报告') }}</h2>
-        <p>{{ t('The template fills in only the app version; add everything else yourself. Do not paste question banks, answers or chat messages.', '模板只自动填写应用版本，其余内容由你主动补充。请勿粘贴题库、答案或聊天正文。') }}</p>
+        <p>{{ t('Only the app version is prefilled. Add the steps yourself and keep question-bank, answer or chat content out.', '模板仅自动填写应用版本，请自行补充步骤，且不要粘贴题库、答案或聊天正文。') }}</p>
+        <div class="help-chip-row">
+          <span>{{ t('Steps to reproduce', '复现步骤') }}</span>
+          <span>{{ t('Expected vs actual', '预期与实际') }}</span>
+          <span>{{ t('No private content', '不含隐私内容') }}</span>
+        </div>
         <button class="button secondary" type="button" @click="copyTemplate"><ClipboardCopy :size="16" />{{ t('Copy report template', '复制问题报告模板') }}</button>
       </article>
     </section>
@@ -114,12 +119,22 @@ async function clearDiagnostics() {
           <span class="diagnostic-icon" aria-hidden="true"><FileWarning :size="19" /></span>
           <div>
             <h2>{{ t('Redacted diagnostics', '脱敏诊断') }}</h2>
-            <p>{{ t('Up to 50 entries and an export bundle under about 1 MiB. Records contain only the event, module, app version, time, error category and a short symptom.', '最多 50 条、导出包不超过约 1 MiB，只含事件、模块、应用版本、时间、错误类别和短症状。') }}</p>
+            <p>{{ t('Up to 50 local entries. Each record keeps only the event, module, version, time, error category and a short symptom.', '最多 50 条本机记录，只保存事件、模块、版本、时间、错误类别和短症状。') }}</p>
           </div>
         </div>
         <strong class="count-pill">{{ countLabel(entries.length) }}</strong>
       </header>
-      <p class="privacy-note">{{ t('No API keys, tokens, URL parameters, full paths, IP addresses, device identifiers, question-bank or answer content, chat messages or study history. There is no background telemetry or automatic upload.', '不包含 API Key、令牌、URL 参数、完整路径、IP、设备标识、题库或答案正文、聊天内容和学习记录；不会后台遥测或自动上传。') }}</p>
+      <div class="diagnostics-privacy">
+        <div class="diagnostics-privacy-head">
+          <strong>{{ t('Never recorded', '不会记录') }}</strong>
+          <span class="local-only-badge"><ShieldCheck :size="13" />{{ t('Local only · no telemetry', '仅本机 · 无遥测') }}</span>
+        </div>
+        <ul class="privacy-list">
+          <li>{{ t('API keys, tokens or URL parameters', 'API Key、令牌或 URL 参数') }}</li>
+          <li>{{ t('Full paths, IP addresses or device IDs', '完整路径、IP 或设备标识') }}</li>
+          <li>{{ t('Question-bank, answer, chat or study content', '题库、答案、聊天或学习记录内容') }}</li>
+        </ul>
+      </div>
       <div class="diagnostic-actions">
         <button class="button secondary" type="button" :disabled="!entries.length" @click="copyDiagnostics"><ClipboardCopy :size="16" />{{ t('Copy diagnostics', '复制诊断') }}</button>
         <button class="button" type="button" :disabled="!entries.length" @click="downloadDiagnostics"><Download :size="16" />{{ t('Export JSON', '导出 JSON') }}</button>

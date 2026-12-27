@@ -691,27 +691,59 @@ function downloadExample() {
           </button>
         </div>
 
-        <p v-if="importMode === 'ai'" class="whole-package-note">
-          {{ t('Upload a paper PDF or page images (answer files optional). AI reads every page in the background and builds a standard package draft, then validates it. Progress is saved on this computer, so refreshing or reopening this dialog can reconnect. Nothing is published until you confirm the preview.', '上传试卷 PDF 或页面图片（答案文件可选）。AI 会在后台读取每一页并生成标准格式包，再进行校验。任务进度保存在本机，刷新或重新打开本窗口可继续连接。确认预览前不会写入正式题库。') }}
-        </p>
-        <p v-else class="whole-package-note">
-          {{ t('Upload a structured zip (manifest.json + images/) or JSON package. Sections may contain objective types (Cloze, Reading, Part B…) and subjective types (Translation, Writing). A whole-paper package creates a new paper by default, or can be reviewed as an explicit update to an existing paper; a subjective-only package attaches to an existing paper.', '上传结构化 zip（manifest.json + images/）或 JSON 格式包。sections 可同时包含客观题（完形、阅读、Part B 等）与主观题（翻译、作文）。整卷默认新建试卷，也可在预览中明确更新已有试卷；仅含主观题的包会绑定已有试卷。') }}
-        </p>
+        <ol class="whole-package-steps" :aria-label="t('Import steps', '导入步骤')">
+          <li>
+            <span class="whole-package-step-number">1</span>
+            <div>
+              <strong>{{ importMode === 'ai' ? t('Add paper pages', '添加试卷页面') : t('Choose a package', '选择格式包') }}</strong>
+              <small>{{ importMode === 'ai' ? t('PDF or images · up to 30 pages / 80 MB', 'PDF 或图片 · 最多 30 页 / 80 MB') : t('JSON or zip · project export', 'JSON / zip · 项目导出包') }}</small>
+            </div>
+          </li>
+          <li>
+            <span class="whole-package-step-number">2</span>
+            <div>
+              <strong>{{ importMode === 'ai' ? t('AI reads the paper', 'AI 识别整卷') : t('Parse sections', '解析 sections') }}</strong>
+              <small>{{ importMode === 'ai' ? t('Answers optional · usually 1–5 minutes', '答案可选 · 通常 1–5 分钟') : t('Objective and subjective content', '客观题与主观题内容') }}</small>
+            </div>
+          </li>
+          <li>
+            <span class="whole-package-step-number">3</span>
+            <div>
+              <strong>{{ t('Review & publish', '预览并发布') }}</strong>
+              <small>{{ t('Nothing is saved before you confirm', '确认前不会写入正式题库') }}</small>
+            </div>
+          </li>
+        </ol>
 
         <template v-if="importMode === 'ai' && !result">
           <div v-if="!packageDraft" class="whole-package-ai-upload">
-            <div class="whole-package-ai-row">
-              <input ref="aiFileInput" class="whole-package-hidden-input whole-package-ai-input" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,application/pdf,image/png,image/jpeg,image/webp,image/gif" @change="chooseAiFiles">
-              <button class="button secondary" type="button" :disabled="busy || aiRunning" @click="aiFileInput?.click()"><FileUp :size="16" />{{ t('Choose paper PDF / images', '选择试卷 PDF / 图片') }}</button>
-              <span class="whole-package-file-name">{{ aiFileNames || t('No paper file selected', '尚未选择试卷文件') }}</span>
+            <div class="whole-package-upload-grid">
+              <div class="whole-package-dropzone" :class="{ selected: aiFiles.length > 0 }">
+                <span class="whole-package-drop-icon" aria-hidden="true"><FileUp :size="22" /></span>
+                <div class="whole-package-drop-copy">
+                  <strong>{{ aiFiles.length ? t(`${aiFiles.length} paper file${aiFiles.length === 1 ? '' : 's'} selected`, `已选择 ${aiFiles.length} 个试卷文件`) : t('Paper PDF or page images', '试卷 PDF 或页面图片') }}</strong>
+                  <small>{{ aiFileNames || t('Text or scanned PDF, PNG, JPG, WEBP · images in page order', '文字型/扫描版 PDF、PNG、JPG、WEBP，多图按页序') }}</small>
+                </div>
+                <input ref="aiFileInput" class="whole-package-hidden-input whole-package-ai-input" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,application/pdf,image/png,image/jpeg,image/webp,image/gif" @change="chooseAiFiles">
+                <button class="button secondary compact" type="button" :disabled="busy || aiRunning" @click="aiFileInput?.click()"><FileUp :size="15" />{{ aiFiles.length ? t('Change files', '更换文件') : t('Choose files', '选择文件') }}</button>
+              </div>
+              <div class="whole-package-answer-box" :class="{ selected: aiAnswerFiles.length > 0 }">
+                <div class="whole-package-answer-copy">
+                  <strong>{{ t('Answer files', '答案文件') }} <span>{{ t('Optional', '可选') }}</span></strong>
+                  <small>{{ aiAnswerNames || t('Without answers, AI infers them — review carefully', '未提供时答案由 AI 推断，请重点核对') }}</small>
+                </div>
+                <input ref="aiAnswerInput" class="whole-package-hidden-input whole-package-ai-answer-input" type="file" multiple accept=".pdf,.doc,.docx,.txt,application/pdf,text/plain" @change="chooseAiAnswers">
+                <button class="button ghost compact" type="button" :disabled="busy || aiRunning" @click="aiAnswerInput?.click()"><FileUp :size="15" />{{ aiAnswerFiles.length ? t('Change answers', '更换答案') : t('Add answers', '添加答案') }}</button>
+              </div>
             </div>
-            <div class="whole-package-ai-row">
-              <input ref="aiAnswerInput" class="whole-package-hidden-input whole-package-ai-answer-input" type="file" multiple accept=".pdf,.doc,.docx,.txt,application/pdf,text/plain" @change="chooseAiAnswers">
-              <button class="button ghost compact" type="button" :disabled="busy || aiRunning" @click="aiAnswerInput?.click()"><FileUp :size="15" />{{ t('Add answer files (optional)', '添加答案文件（可选）') }}</button>
-              <span class="whole-package-file-name">{{ aiAnswerNames || t('No answer file: answers are AI-inferred — review carefully', '未提供答案文件：答案由 AI 推断，请重点核对') }}</span>
+            <div class="whole-package-ai-cta">
+              <div class="whole-package-chips">
+                <span>{{ t('Usually 1–5 min', '通常 1–5 分钟') }}</span>
+                <span>{{ t('Progress saved on this device', '进度保存在本机') }}</span>
+                <span>{{ t('Reconnects after refresh', '刷新后可重连') }}</span>
+              </div>
               <button class="button whole-package-ai-start" type="button" :disabled="!aiFiles.length || busy || aiRunning" @click="startAiExtraction"><Sparkles :size="16" />{{ aiRunning ? t('Recognising…', '识别中…') : t('Start AI recognition', '开始 AI 识别') }}</button>
             </div>
-            <p class="whole-package-ai-hint">{{ t('Supports text or scanned PDFs plus page images, up to 30 pages / 80 MB. Select multiple images in page order. Answer files: PDF, DOC, DOCX, TXT. Usually takes 1–5 minutes. If the page is refreshed or the service restarts, the saved job can reconnect or resume.', '支持文字型或扫描版 PDF 及页面图片，最多 30 页 / 80 MB；多张图片请按页面顺序选择。答案文件支持 PDF、DOC、DOCX、TXT。通常需要 1–5 分钟。刷新页面或服务重启后，已保存的任务可重新连接或继续识别。') }}</p>
           </div>
 
           <div v-if="lastReadyJob && !aiJob && !packageDraft" class="whole-package-ai-resume" role="status">
@@ -747,11 +779,24 @@ function downloadExample() {
           </div>
         </template>
 
-        <div v-if="importMode === 'package' && !result" class="whole-package-toolbar">
-          <input ref="fileInput" class="whole-package-hidden-input whole-package-package-input" type="file" accept=".json,.zip,application/json,application/zip" @change="chooseFile">
-          <button class="button secondary" type="button" :disabled="busy" @click="fileInput?.click()"><FileArchive :size="16" />{{ t('Choose JSON / zip package', '选择 JSON / zip 格式包') }}</button>
-          <span class="whole-package-file-name">{{ packageName || t('No package selected', '尚未选择格式包') }}</span>
-          <button class="button ghost compact" type="button" :disabled="busy" @click="downloadExample"><Download :size="15" />{{ t('Download example', '下载示例') }}</button>
+        <div v-if="importMode === 'package' && !result" class="whole-package-package-upload">
+          <div class="whole-package-dropzone" :class="{ selected: Boolean(packageName) }">
+            <span class="whole-package-drop-icon" aria-hidden="true"><FileArchive :size="22" /></span>
+            <div class="whole-package-drop-copy">
+              <strong>{{ packageName || t('JSON / zip package', 'JSON / zip 格式包') }}</strong>
+              <small>{{ packageName ? t('Ready to parse and preview', '可开始解析并预览') : t('manifest.json + images/, or a project export', 'manifest.json + images/，或项目导出的格式包') }}</small>
+            </div>
+            <input ref="fileInput" class="whole-package-hidden-input whole-package-package-input" type="file" accept=".json,.zip,application/json,application/zip" @change="chooseFile">
+            <div class="whole-package-drop-actions">
+              <button class="button secondary compact" type="button" :disabled="busy" @click="fileInput?.click()"><FileArchive :size="15" />{{ packageName ? t('Change package', '更换格式包') : t('Choose package', '选择格式包') }}</button>
+              <button class="button ghost compact" type="button" :disabled="busy" @click="downloadExample"><Download :size="15" />{{ t('Example', '下载示例') }}</button>
+            </div>
+          </div>
+          <div class="whole-package-chips">
+            <span>{{ t('JSON / ZIP', 'JSON / ZIP') }}</span>
+            <span>{{ t('Objective + subjective', '客观题 + 主观题') }}</span>
+            <span>{{ t('Preview before import', '校验预览后再导入') }}</span>
+          </div>
         </div>
 
         <div v-if="parseWarnings.length" class="whole-package-warnings" role="status">
@@ -882,9 +927,11 @@ function downloadExample() {
         <p v-if="error" class="error whole-package-error" role="alert">{{ error }}</p>
 
         <details class="whole-package-help">
-          <summary><Info :size="15" />{{ t('Format guide', '格式说明') }}</summary>
+          <summary><Info :size="15" />{{ t('How it works & format guide', '使用说明与格式说明') }}</summary>
+          <p>{{ t('AI recognition reads every page in the background, builds a standard draft and validates it. Progress is stored on this computer, so refreshing or restarting can reconnect. Nothing is published before you confirm the preview.', 'AI 识图会在后台读取每一页、生成标准草稿并校验。进度保存在本机，刷新或重启后可重新连接。确认预览前不会写入正式题库。') }}</p>
+          <p>{{ t('A structured package is a zip (root manifest.json + images/) or a JSON file. Sections can mix objective types (Cloze, Reading, Part B…) and subjective types (Translation, Writing). By default a whole-paper package creates a new paper; after validation you can review an explicit update to an existing paper. A subjective-only package attaches to an existing paper.', '格式包是 zip（根目录 manifest.json + images/）或 JSON 文件。sections 可同时包含客观题（完形、阅读、Part B 等）与主观题（翻译、作文）。整卷默认新建试卷，校验后可明确选择更新已有试卷；仅含主观题的包会绑定已有试卷。') }}</p>
           <p>{{ t('Each item in sections needs kind (objective / subjective) and type. Objective types: cloze / reading / part_b / word_bank / paragraph_matching / listening; each question needs number, options, answer and optional score. Shared-candidate sections (e.g. Part B ordering/matching) put options at section level. Subjective types are writing / translation and may include prompt / requirements / reference_answer / rubric / max_score / min_words / max_words / image / image_note.', 'sections 中每一项都需要 kind（objective / subjective）与 type。客观题类型：cloze / reading / part_b / word_bank / paragraph_matching / listening；每题需要 number、options、answer，可选 score。共享候选题型（如 Part B 排序/匹配）把 options 放在 section 级。主观题类型为 writing / translation，可包含 prompt / requirements / reference_answer / rubric / max_score / min_words / max_words / image / image_note。') }}</p>
-          <p>{{ t('Zip layout: root manifest.json + images/. Subjective image is a relative path such as images/writing.png. Reference answers and rubrics may be left blank and updated later with a subjective-only package using the same external_id or title.', 'zip 结构：根目录 manifest.json + images/。主观题 image 使用相对路径（如 images/writing.png）。参考答案与评分标准可留空，之后用以相同 external_id 或标题的主观题包更新。') }}</p>
+          <p>{{ t('Subjective image is a relative path such as images/writing.png. Reference answers and rubrics may be left blank and updated later with a subjective-only package using the same external_id or title.', '主观题 image 使用相对路径（如 images/writing.png）。参考答案与评分标准可留空，之后用以相同 external_id 或标题的主观题包更新。') }}</p>
         </details>
       </div>
 
@@ -971,11 +1018,51 @@ function downloadExample() {
 .whole-package-help summary { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--ink-soft); font-weight: 550; }
 .whole-package-help p { margin: 8px 0 0; overflow-wrap: anywhere; }
 .whole-package-footer { padding: 13px 24px 16px; border-top: 1px solid var(--line); }
+.whole-package-steps { display: flex; margin: 0; padding: 0; list-style: none; overflow: hidden; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
+.whole-package-steps > li { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-right: 1px solid var(--line); }
+.whole-package-steps > li:last-child { border-right: 0; }
+.whole-package-step-number { display: grid; place-items: center; flex: 0 0 22px; width: 22px; height: 22px; border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--line)); border-radius: 50%; background: var(--primary-faint); color: var(--primary); font-size: .7rem; font-weight: 700; line-height: 1; }
+.whole-package-steps > li > div { display: grid; gap: 1px; min-width: 0; }
+.whole-package-steps strong { color: var(--ink); font-size: .79rem; font-weight: 600; line-height: 1.35; }
+.whole-package-steps small { color: var(--muted); font-size: .71rem; line-height: 1.4; overflow-wrap: anywhere; }
+.whole-package-upload-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.whole-package-package-upload { display: grid; gap: 9px; }
+.whole-package-dropzone { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-width: 0; padding: 14px; border: 1px dashed var(--line-strong); border-radius: 13px; background: var(--surface); transition: border-color .18s ease, background-color .18s ease; }
+.whole-package-dropzone:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--line-strong)); background: var(--primary-faint); }
+.whole-package-dropzone.selected { border-style: solid; border-color: color-mix(in srgb, var(--primary) 34%, var(--line)); background: var(--primary-faint); }
+.whole-package-drop-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 11px; background: var(--primary-soft); color: var(--primary); }
+.whole-package-drop-copy { display: grid; gap: 3px; min-width: 0; }
+.whole-package-drop-copy strong { color: var(--ink); font-family: var(--font-display); font-size: .88rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.whole-package-drop-copy small { color: var(--muted); font-size: .76rem; line-height: 1.45; overflow-wrap: anywhere; }
+.whole-package-drop-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.whole-package-dropzone .button.compact, .whole-package-answer-box .button.compact { min-height: 34px; padding: 6px 10px; font-size: .78rem; }
+.whole-package-answer-box { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; padding: 13px 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--bg-soft); }
+.whole-package-answer-box.selected { border-color: color-mix(in srgb, var(--primary) 28%, var(--line)); background: var(--primary-faint); }
+.whole-package-answer-copy { display: grid; gap: 4px; min-width: 0; }
+.whole-package-answer-copy strong { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--ink); font-size: .84rem; font-weight: 600; line-height: 1.35; }
+.whole-package-answer-copy strong span { padding: 1px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: .67rem; font-weight: 550; line-height: 1.35; }
+.whole-package-answer-copy small { color: var(--muted); font-size: .76rem; line-height: 1.5; overflow-wrap: anywhere; }
+.whole-package-answer-box .button { align-self: flex-start; }
+.whole-package-ai-cta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; margin-top: 11px; }
+.whole-package-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.whole-package-chips > span { padding: 4px 9px; border-radius: 999px; background: var(--bg-soft); color: var(--muted); font-size: .72rem; font-weight: 500; line-height: 1.4; }
+.whole-package-ai-cta .whole-package-ai-start { margin-left: 0; min-height: 42px; padding: 8px 16px; font-size: .85rem; }
+.whole-package-help { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); color: var(--muted); font-size: .79rem; line-height: 1.7; }
+.whole-package-help[open] { background: var(--surface); }
+.whole-package-help summary { color: var(--ink-soft); font-weight: 600; }
+.whole-package-help p { max-width: 72ch; text-wrap: pretty; }
 @media (max-width: 720px) {
   .whole-package-head { padding: 16px 16px 12px; }
   .whole-package-body { padding: 14px 16px; }
   .whole-package-footer { padding: 10px 16px 14px; }
   .whole-package-mode-switch { grid-template-columns: 1fr; }
+  .whole-package-steps { display: grid; grid-template-columns: 1fr; }
+  .whole-package-steps > li { border-right: 0; border-bottom: 1px solid var(--line); }
+  .whole-package-steps > li:last-child { border-bottom: 0; }
+  .whole-package-upload-grid { grid-template-columns: 1fr; }
+  .whole-package-dropzone { grid-template-columns: 40px minmax(0, 1fr); }
+  .whole-package-dropzone > .button,
+  .whole-package-dropzone > .whole-package-drop-actions { grid-column: 1 / -1; justify-content: flex-start; justify-self: start; }
   .whole-package-ai-start { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
