@@ -106,6 +106,14 @@
 - 文档与打包展示名同步：`README.md` / `README.en.md` 标题与简介、`NOTICE.md`、题库格式/批量导入文档与 schema 标题、`tools/batch_import.py` 描述、Windows 安装器名称、开始菜单快捷方式名、源码启动器窗口标题；仓库内部文件名、路由、数据库与测试夹具保持兼容未改。
 - 验证：`pnpm run build` 通过，后端相关 44 项测试通过；重启后端后 OpenAPI info.title 为「英语一站式」，Playwright 检查浏览器标题为「英语一站式」、英文模式侧栏 `English One-Stop / One-stop English learning`、中文模式 `英语一站式 / 一站式英语学习`，无 console/page error；截图见 `../english-practice-machine-design/english-redesign/brand-one-stop-en-1620.png` / `brand-one-stop-zh-1620.png`。
 
+### 第十三轮：首页标语/日期与侧栏品牌重排（2026-12-27，代码提交 `8d14d3f`）
+
+- 首页主标语换成维特根斯坦名言：`The limits of my language mean the limits of my world.`（中文模式「语言的边界，就是世界的边界。」），下方增加作者署名 `— Ludwig Wittgenstein`，并加 `masthead-attribution` 样式；副标题改为更贴合一站式学习的 `Read, listen, write, and review — one focused step at a time.`。
+- 右侧日期重新设计为浅蓝底/深色主题深蓝底的小日期牌：左侧大号蓝色日期数字（`date-day`），右侧三行 `date-month / date-weekday / date-year`，带细描边与圆角；移动端同步尺寸。
+- 侧栏品牌 lockup 修复换行与截断：`brand-mark` 38px、`brand` 间距/内边距收紧、标题 `.98rem` 与副标题 `.66rem` 均 `white-space: nowrap`；在 `design-refresh.css` 中提高优先级覆盖旧的 46px 图标、1.25rem 字号与 13px 间距，确保 `English One-Stop / One-stop English learning` 单行显示。
+- 侧栏底部便签去掉图标与大色块，改为蓝色竖线 + 两行文字：`Your desk, your pace. / Progress stays on this device.`（中文「你的书桌，你的节奏。/ 学习记录仅保存在本机。」）。
+- 验证：`pnpm run build` 通过；明暗英文/中文首页截图见 `../english-practice-machine-design/english-redesign/home-light-1620.png`、`home-dark-1620.png`、`brand-one-stop-en-1620.png`、`brand-one-stop-zh-1620.png`，无 console/page error。
+
 ## 构建
 
 在 `frontend` 目录执行：
