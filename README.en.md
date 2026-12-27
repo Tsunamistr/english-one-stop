@@ -74,7 +74,7 @@ The project currently ships `1.0.1`. The main practice, wrong-answer, vocabulary
 
 | Area | Available now |
 | --- | --- |
-| Home | Learning overview, dark mode, vocabulary review every five seconds, frequent-word priority, quick random practice |
+| Home | Learning overview, login streak (longest streak + 16-week lit-date calendar), dark mode, vocabulary review every five seconds, frequent-word priority, quick random practice |
 | Practice | Full-year papers, random complete units, postgraduate English I/II, CET listening/word bank/paragraph matching/reading |
 | Submission | Unit submission, paper submission, unanswered-question navigation, score/correct/wrong feedback |
 | Wrong answers | Year → unit navigation, redo/analysis, frequent mistakes, cached reports, and retry-gated re-analysis |
@@ -89,6 +89,7 @@ The project currently ships `1.0.1`. The main practice, wrong-answer, vocabulary
 ### 1. Home and learning overview
 
 - A quiet learning dashboard for recent practice, accumulated scores, and pending reviews.
+- Login statistics: each time the app opens it records that local day. Home shows the **longest login streak** and a **16-week lit-date calendar** (yellow squares for checked-in days, an ink outline for today, with a hover tooltip for each date; no levels or progress bars). Data stays in the local database and travels with backups; there is no account or cloud sync.
 - Dark mode for long reading sessions.
 - The vocabulary review area shows a group of words at a time and flips to the next group **every five seconds**. Words seen at least twice are prioritized and marked with `🌟`.
 - Quick actions start a random cloze, reading, or Part B unit.

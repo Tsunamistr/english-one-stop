@@ -298,6 +298,21 @@
 - **入口顺序（`App.vue`）**：桌面侧栏由 Home / Library / Mistakes / Vocabulary / Import / Reading / AI Tutor / Settings 调整为 **Home / Library / Mistakes / Vocabulary / Reading / Import / AI Tutor / Settings**，`Reading / 外刊阅读` 紧接在 `Vocabulary / 单词本` 下方，路由、图标与 `/reading` 高亮逻辑不变；移动端「更多」面板同步把 Reading 排到 Import 之前（Reading / Import / AI Tutor / Settings）。
 - **验证**：`pnpm run build` 通过；Playwright 在中英文桌面端确认侧栏 8 项的顺序与链接分别为 `/`、`/library`、`/wrong`、`/vocabulary`、`/reading`、`/imports`、`/assistant`、`/settings`，移动端「更多」面板顺序为 Reading / Import / AI Tutor / Settings；1620 与 900 宽度无横向溢出、0 console/page error；截图 `nav-reading-below-vocabulary-light-en.png`、`nav-reading-below-vocabulary-dark-zh.png`、`nav-reading-mobile-more.png`。
 
+### 第二十九轮：主页登录统计与点亮日期（2026-12-28，代码提交 `97ea13f`）
+
+- **背景**：用户参考 Login streak / Public activity 截图，希望主页增加登录统计；明确不做等级或进度条，只展示最长连续登录天数和点亮日期。
+- **后端**：
+  - `database.py` 的 `SCHEMA` 新增 `activity_days(day TEXT PRIMARY KEY, first_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`，随本地主库备份，不区分题库配置。
+  - 新增 `services/activity.py`：`check_in(connection, day)` 对本地自然日 `YYYY-MM-DD` 幂等写入（`INSERT OR IGNORE`），缺省用服务器本地日期；统计 `current_streak / longest_streak / total_days`，并返回周一起始的 16 周窗口（`window_start / window_end / weeks / days / window_days`），窗口外的历史仍计入累计与最长连续；非法日期抛 `ApiError('activity_day_invalid', ...)`。
+  - 新增 `routers/activity.py`：`POST /api/activity/check-in`（可选 body `{day}`）；`schemas.py` 增加 `ActivityCheckIn`，`main.py` 注册路由，`services/apiErrorText.ts` 增加 `activity_day_invalid` 中英文映射。
+- **前端**：
+  - 新增 `services/activity.ts`：共享响应式打卡状态与按浏览器本地日期发送的 `checkIn()`，合并启动时的并发调用；`App.vue` 在任意页面启动即打卡，并每 60 秒检查一次以覆盖跨午夜的使用。
+  - `views/DashboardView.vue` 在「Today / 学习待办」与「题型练习」之间新增登录统计卡片：左侧大号衬线数字显示最长连续登录天数，辅助小字显示当前连续天数与累计点亮天数；右侧「点亮日期 / Lit dates」为近 16 周 × 周一至周日网格（已点亮为荧光黄方块、今天带墨色描边、未来日期淡框；单元格悬浮提示日期与状态），下方有「已点亮 / 今天」图例，不包含任何进度条或等级。卡片位于页面上半部，1620×1000 首屏可见；≤1100px 折为单列、≤640px 上下排列。
+- **验证**：
+  - 新增 `tests/test_activity.py` 4 项：打卡幂等且默认记录当天、当前/最长连续随断档和反超变化、16 周周一起始窗口且历史累计不丢、非法日期返回 `activity_day_invalid`；连同 reading/backup/dictionary 共 30 项通过。
+  - `pnpm run build` 通过。隔离临时副本后端预置 13 个历史登录日后，Playwright 打开主页自动记录今天：显示最长连续 8 天、当前连续 8 天、累计点亮 14 天；网格 112 格（16 周 × 7 天）、14 格点亮、今天 1 格带描边、6 个未来格；`POST /api/activity/check-in` 每次页面加载只发出 1 次（App 与首页并发去重）并返回 200；中英文/明暗主题截图与 1620、1280、980、760 宽度检查均无横向溢出、0 console/page error；接口对非法日期返回 400 及对应中英文 `activity_day_invalid` 消息。截图 `home-checkin-light-en.png`、`home-checkin-dark-zh.png`、`home-checkin-light-en-1280.png`、`home-checkin-light-en-980.png`、`home-checkin-dark-en-760.png`。
+  - 真实数据后端已切回新代码并创建空的 `activity_days` 表（首次打开主页即记录当天），没有写入测试登录日期；真实阅读缓存与单词本未改动。
+
 ## 构建
 
 在 `frontend` 目录执行：
