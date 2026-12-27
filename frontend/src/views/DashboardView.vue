@@ -100,6 +100,7 @@ const checkinAriaLabel = computed(() => {
     `最长连续登录 ${summary.longest_streak} 天。近 ${summary.weeks} 周点亮 ${summary.window_days} 天，累计点亮 ${summary.total_days} 天。`,
   )
 })
+const streakDigits = computed(() => String(activityState.summary?.longest_streak ?? 0).length)
 const studyTodos = computed(() => {
   if (!data.value) return null
   const session = data.value.resume_session
@@ -280,7 +281,10 @@ async function randomPractice(type: string) {
           class="checkin-card"
           :aria-label="t('Login statistics', '登录统计')"
         >
-          <div class="checkin-stat">
+          <div
+            class="checkin-stat"
+            :class="{ 'is-double': streakDigits === 2, 'is-triple': streakDigits === 3, 'is-many': streakDigits >= 4 }"
+          >
             <span class="checkin-label">{{ t('Longest streak', '最长连续登录') }}</span>
             <strong class="checkin-number">{{ activityState.summary.longest_streak }}</strong>
           </div>
@@ -430,7 +434,7 @@ async function randomPractice(type: string) {
   flex: none;
   flex-direction: column;
   align-items: flex-end;
-  gap: 36px;
+  gap: 54px;
   width: 204px;
 }
 .checkin-card {
@@ -441,11 +445,17 @@ async function randomPractice(type: string) {
   column-gap: 2px;
   width: 100%;
 }
-.checkin-stat { display: grid; gap: 3px; min-width: 0; transform: translateY(-24px); }
+.checkin-stat { display: grid; gap: 3px; min-width: 0; transform: translateY(-34px); }
+.checkin-stat.is-double { transform: translateY(-26px); }
+.checkin-stat.is-double .checkin-number { font-size: 2.35rem; }
+.checkin-stat.is-triple { transform: translateY(-19px); }
+.checkin-stat.is-triple .checkin-number { font-size: 1.6rem; }
+.checkin-stat.is-many { transform: translateY(-10px); }
+.checkin-stat.is-many .checkin-number { font-size: 1.2rem; }
 .checkin-label {
   color: var(--muted);
   font-family: var(--font-ui);
-  font-size: .61rem;
+  font-size: .68rem;
   font-weight: 600;
   line-height: 1.05;
   white-space: nowrap;
@@ -454,13 +464,13 @@ async function randomPractice(type: string) {
   display: block;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 2.4rem;
+  font-size: 3.15rem;
   font-weight: 500;
   line-height: .9;
   letter-spacing: -.035em;
   font-variant-numeric: tabular-nums;
 }
-.checkin-dots { min-width: 0; }
+.checkin-dots { min-width: 0; transform: translateY(10px); }
 .checkin-weekdays {
   display: grid;
   grid-template-columns: repeat(7, var(--checkin-dot));
