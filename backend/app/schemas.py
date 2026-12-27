@@ -232,6 +232,29 @@ class VocabularyReview(BaseModel):
     mode: Literal["scheduled", "reinforcement"] = "scheduled"
 
 
+class ReadingFeedCreate(BaseModel):
+    url: str = Field(min_length=8, max_length=2048)
+    title: str = Field(default="", max_length=200)
+
+
+class ReadingFeedUpdate(BaseModel):
+    enabled: bool | None = None
+    title: str | None = Field(default=None, max_length=200)
+
+
+class ReadingRefreshRequest(BaseModel):
+    feed_id: int | None = Field(default=None, ge=1)
+
+
+class ReadingOpmlImport(BaseModel):
+    opml: str = Field(min_length=1, max_length=4_000_000)
+
+
+class ReadingArticleUpdate(BaseModel):
+    is_read: bool | None = None
+    is_saved: bool | None = None
+
+
 class VocabularyStudyRate(BaseModel):
     word: str = Field(min_length=1, max_length=64)
     book: str = Field(min_length=1, max_length=24)

@@ -13,3 +13,4 @@ pdfplumber==0.11.10
 sherpa-onnx==1.13.8
 
 fsrs==6.3.4
+feedparser==6.0.14

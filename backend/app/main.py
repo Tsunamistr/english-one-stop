@@ -24,6 +24,7 @@ from .routers import (
     practice,
     question_bank_profiles,
     question_banks,
+    reading,
     remote_question_banks,
     speech,
     subjective,
@@ -60,6 +61,8 @@ async def lifespan(_: FastAPI):
         recover_stale_grading(connection)
         purge_expired(connection)
         repair_published_listening_assets(connection)
+        from .services.reading import ensure_builtin_feeds
+        ensure_builtin_feeds(connection)
     recover_extraction_jobs()
     threading.Thread(
         target=ensure_automatic_snapshot,
@@ -105,6 +108,7 @@ async def api_error_handler(_: Request, error: ApiError) -> JSONResponse:
 app.include_router(dashboard.router, prefix="/api")
 app.include_router(backup.router, prefix="/api")
 app.include_router(dictionary.router, prefix="/api")
+app.include_router(reading.router, prefix="/api")
 app.include_router(papers.router, prefix="/api")
 app.include_router(practice.router, prefix="/api")
 app.include_router(paper_exams.router, prefix="/api")

@@ -13,7 +13,7 @@ Copyright (C) 2026 往事随风k
 考生回忆与整理校对内容，并非官方试题发布；具体使用声明以包内
 `manifest.json`、`README.md` 和 `LICENSE.txt`（如有）为准。
 
-项目使用的第三方 Python 和 JavaScript 依赖继续适用各自许可证。
+项目使用的第三方 Python 和 JavaScript 依赖继续适用各自许可证（包括用于解析 RSS/Atom 的 feedparser，BSD-2-Clause）。
 
 ## 离线词典与复习调度
 

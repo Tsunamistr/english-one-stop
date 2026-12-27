@@ -19,6 +19,14 @@ const ERROR_TEXT: Record<string, [string, string]> = {
   backup_safety_snapshot_failed: ['Could not create a safety snapshot before restoring.', '恢复前无法创建安全快照。'],
   backup_restore_failed: ['Restoring the backup failed. Your previous data was kept.', '恢复备份失败，已尽量保留原数据。'],
   backup_upload_empty: ['Choose a backup zip file first.', '请先选择备份 zip 文件。'],
+  // Reading feeds
+  reading_feed_invalid_url: ['Enter a valid http(s) feed URL.', '请输入有效的 http(s) RSS 地址。'],
+  reading_feed_exists: ['You already follow this feed.', '已经订阅过这个 RSS 地址。'],
+  reading_feed_not_found: ['This feed no longer exists.', '该订阅源不存在。'],
+  reading_feed_unreachable: ['The feed could not be reached. Check the URL or your network connection.', '无法连接该订阅源，请检查地址或网络连接。'],
+  reading_feed_invalid: ['This URL does not return a valid RSS or Atom feed.', '该地址没有返回有效的 RSS 或 Atom 订阅内容。'],
+  reading_article_not_found: ['This article no longer exists.', '这篇文章已不存在。'],
+  reading_opml_invalid: ['This file is not a valid OPML subscription list.', '该文件不是有效的 OPML 订阅列表。'],
   // Vocabulary & offline dictionary
   vocabulary_study_invalid_book: ['Choose a wordbook from the list.', '请选择列表中的词书。'],
   vocabulary_study_invalid_result: ['This word could not be recorded. Try again.', '无法记录这个单词，请重试。'],

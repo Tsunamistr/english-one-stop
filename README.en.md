@@ -79,6 +79,7 @@ The project currently ships `1.0.1`. The main practice, wrong-answer, vocabulary
 | Submission | Unit submission, paper submission, unanswered-question navigation, score/correct/wrong feedback |
 | Wrong answers | Year → unit navigation, redo/analysis, frequent mistakes, cached reports, and retry-gated re-analysis |
 | Vocabulary | Right-click capture, translation after leaving practice, synonyms/antonyms/similar-form comparison |
+| Reading | RSS/Atom feeds, built-in open sources (The Conversation, NASA, ScienceDaily), OPML import, article reader, select-to-look-up and add to vocabulary |
 | AI assistant | Multiple API profiles, multi-session chat, model sync, wrong-answer analysis, labels, and draft correction |
 | Question bank | Multiple bank profiles, recycle bin, Word/PDF drafts, answer/audio attachments, ESQ 1.1, batch import |
 | Data | Local storage, folder backup, Windows DPAPI encryption for API keys |
@@ -185,6 +186,16 @@ The vocabulary book provides:
 - **Offline dictionary**: a bundled ECDICT subset (about 38,000 entries with phonetics, Chinese meanings, exam tags, Collins stars and word forms; MIT licensed) lets you look up words on the Vocabulary page, add them directly to the vocabulary book, or preview a selected word’s meaning during practice without a network connection.
 - Global display controls for synonyms, antonyms, and similarly spelled words. Similar forms prefer local vocabulary-book matching, while the model adds only natural relationships.
 - Completed or manually edited meanings are never silently overwritten by automatic translation.
+
+### 4.1 Reading (RSS feeds)
+
+**Reading** in the sidebar is a standalone, continuously updated reading module:
+
+- Three built-in open feeds: **The Conversation** (full text, CC BY-ND 4.0), **NASA Breaking News**, and **ScienceDaily** (summary + link to the original). Feeds refresh automatically on first open or when older than three hours, and can be refreshed manually.
+- Add any http(s) RSS/Atom URL (optional display name) or import an OPML subscription list. The Sources dialog lets you pause/enable or delete feeds; deleting a feed removes its downloaded and saved articles.
+- Filter by source in the left rail, and by All / Unread / Saved plus title or summary search at the top. Save articles for later; opening an article marks it read automatically and you can toggle read/unread manually.
+- The reader uses a serif editorial layout with images, lists, quotes and tables, and keeps author, date, source, license and the original link. Select any English word or phrase to open the offline dictionary popup and add it to your vocabulary (reusing ECDICT and the FSRS review queue; words missing from the dictionary can be added and translated by AI in the background).
+- Feeds and cached articles live in the local SQLite database (included in backups). Article HTML is sanitised with a strict whitelist on ingest (scripts, event attributes and embedded frames are removed, relative links resolved, external links open in a new tab). Reading content is excluded from ESQ exports and LAN sharing by default.
 
 ### 5. AI learning assistant and model settings
 
