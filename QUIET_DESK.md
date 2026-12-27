@@ -263,6 +263,22 @@
   - `pnpm run build` 通过。在隔离临时数据副本后端上用真实网络验证：刷新 3 个内置源成功（The Conversation 30、NASA 10、ScienceDaily 30，共 70 篇，0 错误）；Playwright 验证列表、来源筛选、搜索、收藏标签、阅读视图（The Conversation 全文 6710 字符）、划词查词 `useless` 并加入单词本（待复习 +1）、添加自定义源 `ScienceDaily Health`（新增 30 篇并自动切源）、重复添加报错 `You already follow this feed.`、OPML 重复项跳过提示、删除自定义源确认流程；明暗 × 英中及 1280 宽度扫描 `/reading` 与阅读页无横向溢出、无界面文案泄漏，中文/暗色截图正常；另在全新数据副本上验证首次打开自动刷新并加载文章（0 console/page error）。截图 `reading-list-light-en.png`、`reading-reader-light-en.png`、`reading-lookup-light-en.png`、`reading-sources-light-en.png`、`reading-custom-feed-light-en.png`、`reading-list-dark-zh-1620.png`、`reading-reader-dark-zh.png`、`reading-list-dark-en-1280.png`。
   - 真实数据后端已还原：迁移创建 reading 表并仅写入 3 个内置源（文章数 0），未写入任何测试文章或单词；打开 `/reading` 时会自动拉取首批文章。
 
+### 第二十五轮：外刊阅读改为常考主题源 + 考纲词覆盖排序（2026-12-28，代码提交 `9deb3aa`）
+
+- **背景**：原内置 3 个源全是科技类，主题偏窄；本轮改为考试常考主题的开放订阅源，并增加与考研大纲词库的重合度指标和排序。
+- **内置源替换（`services/reading.py`）**：新增一次性迁移 `reading-builtin-feeds-v2`：移除 v1 的 `conversation` / `nasa` / `sciencedaily`（仍有收藏文章的来源转为暂停的自定义来源保留，不丢收藏；无收藏则删除），写入 9 个内置源：
+  - The Conversation 6 个主题频道全文（CC BY-ND 4.0）：Politics + Society、Economy、Education、Arts + Culture、Health、Environment；
+  - Psyche · Psychology、Smithsonian · History & Culture、NPR · World News（RSS 摘要 + 原文链接）。
+- **考纲词指标与排序**：
+  - `reading_articles` 新增 `topic / exam_words / exam_coverage` 列（同时加 `_ensure_column` 兼容旧库）；入库时按主题关键词分类（未命中回退为来源分类），并用离线 ECDICT 中的考研大纲词库（`dictionary.book_words("kaoyan")`，4801 词）统计标题 + 正文里出现的不同大纲词数及占不同词比例（估算值，非官方统计）。
+  - `list_articles` 与 `GET /api/reading/articles` 新增 `sort=latest|exam`（默认 `latest`）；`exam` 按 `exam_words DESC, exam_coverage DESC, published_at DESC, id DESC` 排序；响应回显 `sort` 并在条目中返回 `topic / exam_words / exam_coverage`。
+- **前端（`ReadingView.vue`）**：副标题说明常考主题与考纲词排序；列表头新增「最新 / 考纲词优先」分段开关（`localStorage['reading-sort']` 持久化），考纲词优先时标题改为「考纲词优先 / Exam-word picks」，文章卡片元信息显示「考纲词 N」徽标并悬浮提示大纲词数与覆盖率；来源栏加宽到 272px、来源名最多两行；≤1180px 自动收为单列。
+- **验证**：
+  - `tests/test_reading.py` 新增 3 项（旧科技源迁移保留收藏、主题分类与考纲词指标、考纲词排序），共 11 项通过；连同 `test_backup`、`test_dictionary_study` 共 24 项通过。
+  - 在隔离临时数据副本（含 v1 旧库）上用新代码启动：自动迁移为 9 个内置源；真实网络刷新 9 个源耗时 4.6s，全部成功、0 错误，共 190 篇（The Conversation 6×25、Psyche 20、Smithsonian 10、NPR 10）；最新排序覆盖各来源，考纲词优先首条为 Education 频道文章（179 个大纲词，覆盖 30.0%）；`pnpm run build` 通过。
+  - Playwright 验证 9 个来源列表、最新/考纲词优先切换与标题变化、来源筛选、阅读页打开，以及明暗 × 中英 × 1620/1440/1280/1100 宽度无横向溢出、无界面中文泄漏、0 console/page error；截图 `reading-topics-*.png`（`reading-topics-list-light-en.png`、`reading-topics-exam-light-en.png`、`reading-topics-reader-light-en.png`、`reading-topics-dark-zh-1620.png`、`reading-topics-dark-zh-1440.png`、`reading-topics-light-en-1280.png` 等）。
+  - 真实数据后端已切回新代码：迁移后仅含 9 个内置源、0 篇文章（首次打开 `/reading` 会自动抓取），未写入任何测试文章或单词。
+
 ## 构建
 
 在 `frontend` 目录执行：
