@@ -120,6 +120,13 @@
 - 弹窗内部重新布局：创建输入框改成主题化的 40px 高、9px 圆角、`var(--surface)` 底与 `var(--line-strong)` 边，聚焦蓝边 + focus ring；`Create` 按钮同样 40px 高并把 `+` 与文字收紧；列表行 `Rename / Delete` 从红色实心大按钮改为 32px 高轻量文字按钮（Rename muted、Delete 红色文字 + hover 红底浅底），行高与分隔线重新统一；修正了 Dashboard 路由后加载的 `.bank-switcher-main .button` 样式覆盖 Create 高度的问题。
 - 验证：`pnpm run build` 通过；Playwright 实测弹窗左缘与 Manage 按钮一致（`732.14 = 732.14`）、间距 8px，输入框 40px、Create 40px、Rename/Delete 32px 且 Delete 背景透明；明暗截图见 `../english-practice-machine-design/english-redesign/bank-manager-light-1620.png` / `bank-manager-dark-1620.png` 及 `bank-manager-*-zoom.png`，无 console/page error。
 
+### 第十五轮：Models & API 页面重设计（2026-12-27，代码提交 `2c2a08d`）
+
+- 重写 `desktop-settings.css` 的模型配置页样式：页宽收紧到 1100px，页头增加说明副标题并统一 Add API profile 按钮尺寸；配置卡片改为 14px 圆角扁平卡（高度约 78px），图标 38px 蓝色浅底、名称加粗无衬线、Default 徽标改蓝色浅底胶囊、状态用轻量灰字；开关缩小为 38×22、启用态使用主题蓝；删除图标改为透明 34px 图标按钮，hover 才显示红色浅底，不再是带边框垃圾桶。
+- 帮助与关于改成单行扁平卡片，Help guide / Send feedback 按钮高度 36px、圆角 8px；`FeedbackButton` 去掉 QQ 企鹅图标，改为 `MessageCircle` 线性图标，并接入中英文 `t()` 文案。
+- 为 SettingsView 主要界面文案接入 `t(en, zh)`：页头、添加配置表单、配置卡片状态、连接与密钥、默认模型、推理设置、模型显示列表、操作按钮、删除确认、帮助与关于及模型选择弹层；新增 `displayProfileName`（英文模式将「本地模型」显示为 Local model、全角括号改成 `·`），后端存储的品牌名不变。
+- 验证：`pnpm run build` 通过；Playwright 检查明暗主题下配置卡片圆角 14px / 高度 78px、图标 38px、开关 38×22、删除按钮透明无边框、无 console/page error；截图见 `../english-practice-machine-design/english-redesign/models-api-light-1620.png`、`models-api-dark-1620.png` 及展开态 `models-api-*-expanded-1620.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
