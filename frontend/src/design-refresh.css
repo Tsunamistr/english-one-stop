@@ -216,11 +216,110 @@ html:root body #app .bank-switcher-main .button.ghost:hover:not(:disabled) {
   color: var(--ink);
 }
 html:root body #app .bank-manager {
-  background: var(--surface-raised);
+  padding: 14px 16px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 14px;
+  background: var(--surface-raised);
   box-shadow: var(--shadow);
 }
+html:root body #app .bank-manager .bank-manager-create {
+  gap: 8px;
+  padding-bottom: 14px;
+}
+html:root body #app .bank-manager .bank-manager-create input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: .86rem;
+  outline: none;
+  box-shadow: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+html:root body #app .bank-manager .bank-manager-create input::placeholder { color: var(--muted); opacity: .85; }
+html:root body #app .bank-manager .bank-manager-create input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus);
+}
+html:root body #app .bank-manager .bank-manager-create-button {
+  flex: none;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 14px;
+  gap: 6px;
+  border-color: transparent;
+  border-radius: 9px;
+  font-family: var(--font-ui);
+  font-size: .82rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+html:root body #app .glass-dashboard .bank-switcher-main .bank-manager .bank-manager-create-button {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 9px;
+  gap: 6px;
+}
+html:root body #app .bank-manager .bank-manager-create-button:hover:not(:disabled),
+html:root body #app .glass-dashboard .bank-switcher-main .bank-manager .bank-manager-create-button:hover:not(:disabled) { transform: none; box-shadow: none; }
+html:root body #app .bank-manager .bank-manager-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+html:root body #app .bank-manager .bank-manager-row > span:first-child { display: grid; gap: 3px; min-width: 0; }
+html:root body #app .bank-manager .bank-manager-row strong {
+  font-size: .9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+html:root body #app .bank-manager .bank-manager-row small {
+  color: var(--muted);
+  font-size: .76rem;
+  line-height: 1.4;
+}
+html:root body #app .bank-manager .bank-manager-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+html:root body #app .bank-manager .bank-manager-actions .button,
+html:root body #app .bank-manager .bank-manager-actions .button.ghost,
+html:root body #app .bank-manager .bank-manager-actions .button.danger {
+  min-height: 32px;
+  height: 32px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  font-family: var(--font-ui);
+  font-size: .78rem;
+  font-weight: 550;
+  color: var(--muted);
+}
+html:root body #app .bank-manager .bank-manager-actions .button:hover:not(:disabled) {
+  background: var(--bg-soft);
+  color: var(--ink);
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+html:root body #app .bank-manager .bank-manager-actions .button.danger { color: var(--danger); }
+html:root body #app .bank-manager .bank-manager-actions .button.danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+html:root body #app .bank-manager .warning { margin: 10px 0 0; font-size: .8rem; }
 
 html:root body #app .app-dialog,
 html:root body #app .app-sheet {

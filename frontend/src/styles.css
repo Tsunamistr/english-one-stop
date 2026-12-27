@@ -788,13 +788,14 @@ h2, h3 { margin: 0; }
 }
 .bank-switcher { position: relative; margin: 0 0 18px; }
 .bank-switcher-main { display:flex; align-items:center; gap:10px; flex-wrap:wrap; width:100%; }
+.bank-manage-anchor { position:relative; flex:none; display:flex; align-items:center; }
 .dashboard-bank-row .bank-switcher { display:block; flex:1 1 100%; min-width:0; }
 .dashboard-bank-row .bank-switcher-main .option-sheet-trigger { flex:1 1 220px; width:auto; min-width:0; }
 .bank-switcher select { min-width:190px; padding:9px 34px 9px 12px; border:1px solid var(--line, #d9dfd7); border-radius:12px; background:var(--surface, #fff); color:inherit; }
 .button.compact { min-height:42px; padding:9px 14px; }
 .button.ghost { background:transparent; color:inherit; border:1px solid var(--line, #d9dfd7); }
 .button.danger { color:#a33c32; border-color:#e6c2bd; }
-.bank-manager { position:absolute; z-index:30; top:46px; left:0; width:min(560px, calc(var(--app-vw) - 48px)); padding:14px; box-shadow:0 18px 50px rgba(31,47,39,.16); }
+.bank-manager { position:absolute; z-index:30; top:calc(100% + 8px); left:0; width:min(440px, calc(var(--app-vw) - 40px)); padding:14px 16px; border-radius:14px; box-shadow:var(--shadow); }
 .bank-manager-create,.bank-manager-row,.bank-manager-actions { display:flex; align-items:center; gap:10px; }
 .bank-manager-create input { flex:1; }
 .bank-manager-row { justify-content:space-between; padding:12px 0; border-top:1px solid var(--line, #e5e9e4); }

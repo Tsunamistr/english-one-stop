@@ -86,24 +86,26 @@ async function removeProfile(profile: any) {
         :disabled="questionBankProfilesState.loading"
         @update:model-value="activate"
       />
-      <button v-if="props.showManagement" class="button ghost compact" type="button" @click="managing = !managing"><Settings2 :size="15" />{{ t('Manage', '管理') }}</button>
+      <div v-if="props.showManagement" class="bank-manage-anchor">
+        <button class="button ghost compact" type="button" :aria-expanded="managing" @click="managing = !managing"><Settings2 :size="15" />{{ t('Manage', '管理') }}</button>
+        <div v-if="managing" class="bank-manager card">
+          <div class="bank-manager-create">
+            <input v-model="newName" maxlength="80" :placeholder="t('New question bank name', '新题库配置名称')" @keyup.enter="createProfile">
+            <button class="button compact bank-manager-create-button" type="button" :disabled="!newName.trim()" @click="createProfile"><Plus :size="14" />{{ t('Create', '新建') }}</button>
+          </div>
+          <div v-for="profile in questionBankProfilesState.items" :key="profile.id" class="bank-manager-row">
+            <span><strong>{{ displayBankName(profile.name) }}</strong><small>{{ profile.paper_count || 0 }} {{ t('papers', '套试卷') }} · {{ profile.question_count || 0 }} {{ t('questions', '题') }}</small></span>
+            <span class="bank-manager-actions">
+              <button class="button ghost compact" type="button" @click="renameProfile(profile)">{{ t('Rename', '重命名') }}</button>
+              <button class="button ghost danger compact" type="button" @click="removeProfile(profile)">{{ t('Delete', '删除') }}</button>
+            </span>
+          </div>
+          <p v-if="error" class="warning">{{ error }}</p>
+        </div>
+      </div>
       <RouterLink v-if="props.showManagement" class="button ghost compact" to="/trash"><Trash2 :size="15" />{{ t('Trash', '回收站') }}</RouterLink>
       <RouterLink v-if="props.showLibraryLink" class="button ghost compact bank-library-link" to="/library"><BookOpen :size="17" />{{ t('Browse all papers', '查看全部题库') }}<ArrowRight :size="16" /></RouterLink>
       <slot name="actions" />
-    </div>
-    <div v-if="managing && props.showManagement" class="bank-manager card">
-      <div class="bank-manager-create">
-        <input v-model="newName" maxlength="80" :placeholder="t('New question bank name', '新题库配置名称')" @keyup.enter="createProfile">
-        <button class="button compact" type="button" :disabled="!newName.trim()" @click="createProfile"><Plus :size="15" />{{ t('Create', '新建') }}</button>
-      </div>
-      <div v-for="profile in questionBankProfilesState.items" :key="profile.id" class="bank-manager-row">
-        <span><strong>{{ displayBankName(profile.name) }}</strong><small>{{ profile.paper_count || 0 }} {{ t('papers', '套试卷') }} · {{ profile.question_count || 0 }} {{ t('questions', '题') }}</small></span>
-        <span class="bank-manager-actions">
-          <button class="button ghost compact" type="button" @click="renameProfile(profile)">{{ t('Rename', '重命名') }}</button>
-          <button class="button ghost danger compact" type="button" @click="removeProfile(profile)">{{ t('Delete', '删除') }}</button>
-        </span>
-      </div>
-      <p v-if="error" class="warning">{{ error }}</p>
     </div>
   </div>
 </template>
