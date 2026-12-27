@@ -23,4 +23,4 @@ Copyright (C) 2026 往事随风k
   `backend/app/assets/ECDICT-LICENSE.txt`。词典中中文释义与例句的准确性以 ECDICT 原项目为准。
 - 间隔重复调度使用 **py-fsrs**（https://github.com/open-spaced-repetition/py-fsrs ，MIT License），
   算法为 FSRS-6。
-- 词典排版字体 Newsreader（Production Type，SIL Open Font License 1.1）见 `frontend/public/fonts/`。
+- 词典与界面排版字体 Newsreader（Production Type，SIL OFL 1.1）、Public Sans（USWDS，SIL OFL 1.1，许可文本见 `frontend/public/fonts/PublicSans-OFL.txt`）见 `frontend/public/fonts/`。

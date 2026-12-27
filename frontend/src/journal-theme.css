@@ -1,0 +1,853 @@
+/* ==========================================================================
+   Ink & Marker — an editorial "study journal" skin for English One-Stop.
+   Loaded last so it overrides the earlier skin layers through tokens and a
+   small set of structural rules. Remove this file + its import in main.ts to
+   return to the previous look.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Public Sans";
+  src: url("/fonts/public-sans-latin-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Public Sans";
+  src: url("/fonts/public-sans-latin-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* ---- Tokens ------------------------------------------------------------- */
+html:root {
+  color-scheme: light;
+  --bg: #eeebe2;
+  --bg-soft: #e5e1d5;
+  --sidebar-bg: #e8e4d9;
+  --surface: #fbfaf5;
+  --surface-solid: #fbfaf5;
+  --surface-raised: #fffef9;
+  --ink: #172033;
+  --ink-soft: #334158;
+  --muted: #5e6978;
+  --line: #d8d3c5;
+  --line-strong: #bdb7a5;
+  --primary: #1f3f96;
+  --primary-hover: #142f78;
+  --primary-soft: #f4e5b6;
+  --primary-faint: #faf3dd;
+  --on-primary: #fbfaf5;
+  --action-bg: #1f3f96;
+  --action-hover: #142f78;
+  --action-ink: #fbfaf5;
+  --gold: #886017;
+  --gold-soft: #f1e1b5;
+  --lavender: #e5e7ee;
+  --apricot: #f5e6d2;
+  --blue: #dce6f6;
+  --danger: #b03a2e;
+  --danger-soft: #f4dbd3;
+  --danger-solid: #b03a2e;
+  --danger-solid-hover: #912c22;
+  --danger-ink: #fff9f3;
+  --success: #2e6a4e;
+  --focus: rgba(31, 63, 150, .30);
+  --shadow-sm: 0 1px 0 rgba(23, 32, 51, .05);
+  --shadow: 0 26px 64px rgba(23, 32, 51, .18);
+  --shadow-hover: 4px 4px 0 rgba(23, 32, 51, .08);
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --font-display: "Newsreader", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --font-ui: "Public Sans", "Noto Sans SC", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  --font-reading: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-editorial: "Newsreader", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --font-quote: "Newsreader", "Noto Serif SC Light", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --marker: #f2ce58;
+  --marker-soft: rgba(242, 206, 88, .32);
+  --marker-faint: rgba(242, 206, 88, .14);
+  --paper-dot: rgba(23, 32, 51, .09);
+  --ledger-bg: #1a2a49;
+  --ledger-ink: #f5efe1;
+  --ledger-muted: #b7c2da;
+}
+
+html:root.dark {
+  color-scheme: dark;
+  --bg: #0f141c;
+  --bg-soft: #161d29;
+  --sidebar-bg: #0b1017;
+  --surface: #151c27;
+  --surface-solid: #151c27;
+  --surface-raised: #1b2431;
+  --ink: #ece7db;
+  --ink-soft: #c9cbd3;
+  --muted: #9aa4b3;
+  --line: #27313f;
+  --line-strong: #3d4a5d;
+  --primary: #9ab2ff;
+  --primary-hover: #c0d0ff;
+  --primary-soft: rgba(242, 206, 88, .16);
+  --primary-faint: rgba(242, 206, 88, .08);
+  --on-primary: #0e1522;
+  --action-bg: #8fa8ff;
+  --action-hover: #a9bdff;
+  --action-ink: #101725;
+  --gold: #e2c46c;
+  --gold-soft: rgba(226, 196, 108, .13);
+  --lavender: #1b2433;
+  --apricot: #241f16;
+  --blue: #15253d;
+  --danger: #ff9b8d;
+  --danger-soft: rgba(210, 80, 62, .18);
+  --danger-solid: #c8493a;
+  --danger-solid-hover: #de5a4a;
+  --danger-ink: #fff8f2;
+  --success: #7fc6a1;
+  --focus: rgba(154, 178, 255, .38);
+  --shadow-sm: 0 1px 0 rgba(0, 0, 0, .3);
+  --shadow: 0 26px 64px rgba(0, 0, 0, .5);
+  --shadow-hover: 4px 4px 0 rgba(0, 0, 0, .24);
+  --marker: #f2ce58;
+  --marker-soft: rgba(242, 206, 88, .18);
+  --marker-faint: rgba(242, 206, 88, .08);
+  --paper-dot: rgba(236, 231, 219, .07);
+  --ledger-bg: #192a4b;
+  --ledger-ink: #f1eadc;
+  --ledger-muted: #b4c1da;
+}
+
+/* ---- Canvas & basics ---------------------------------------------------- */
+html:root body {
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--paper-dot) 0.7px, transparent 0.8px);
+  background-size: 22px 22px;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+html:root body #app ::selection { background: var(--marker-soft); color: var(--ink); }
+html:root body #app :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* ---- Sidebar ------------------------------------------------------------ */
+html:root body #app .sidebar {
+  background-color: var(--sidebar-bg);
+  border-right: 1px solid var(--line-strong);
+  box-shadow: -5px 0 0 -4px var(--line) inset;
+}
+html:root body #app .brand { gap: 12px; padding: 2px 4px 26px; align-items: center; }
+html:root body #app .brand-mark {
+  width: 40px;
+  height: 40px;
+  flex-basis: 40px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: 3px 3px 0 var(--marker);
+  overflow: visible;
+}
+html:root body #app .brand-mark svg { width: 21px; height: 21px; stroke-width: 1.65; }
+html:root body #app .brand strong {
+  color: var(--ink);
+  font-family: var(--font-editorial);
+  font-size: 1.23rem;
+  font-weight: 560;
+  letter-spacing: -.015em;
+  line-height: 1.12;
+}
+html:root body #app .brand small {
+  margin-top: 4px;
+  color: var(--muted);
+  font-family: var(--font-editorial);
+  font-size: .82rem;
+  font-style: italic;
+  font-weight: 420;
+  letter-spacing: .005em;
+  line-height: 1.3;
+  text-transform: none;
+}
+html:root body #app .desktop-nav { gap: 3px; }
+html:root body #app .desktop-nav a {
+  position: relative;
+  min-height: 46px;
+  padding: 9px 12px;
+  gap: 12px;
+  border-radius: 5px;
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: .95rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  transition: background-color .16s ease, color .16s ease;
+}
+html:root body #app .desktop-nav a > svg {
+  width: 19px;
+  height: 19px;
+  flex-basis: 19px;
+  color: var(--muted);
+  stroke-width: 1.65;
+  transition: color .16s ease;
+}
+html:root body #app .desktop-nav a:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+html:root body #app .desktop-nav a:hover > svg { color: var(--ink); }
+html:root body #app .desktop-nav a.router-link-active {
+  color: #18203a;
+  background: linear-gradient(100deg, var(--marker) 0%, #f5d568 62%, #f7dc7a 100%);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink) 66%, transparent);
+  font-weight: 600;
+}
+html:root body #app .desktop-nav a.router-link-active > svg { color: #18203a; }
+html:root body #app.dark .desktop-nav a.router-link-active,
+html:root.dark body #app .desktop-nav a.router-link-active { color: #15203a; background: linear-gradient(100deg, #ecc65a 0%, #f6d465 70%, #f1cd60 100%); box-shadow: 2px 2px 0 rgba(0, 0, 0, .45); }
+html:root.dark body #app .desktop-nav a.router-link-active > svg { color: #15203a; }
+
+html:root body #app .sidebar-note {
+  margin-top: auto;
+  padding: 14px 4px 0;
+  border-left: 0;
+  border-top: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-family: var(--font-editorial);
+  font-size: .9rem;
+  font-style: italic;
+  line-height: 1.5;
+}
+html:root body #app .sidebar-note p { gap: 2px; }
+html:root body #app .sidebar-note strong {
+  margin-bottom: 2px;
+  color: var(--ink);
+  font-family: var(--font-editorial);
+  font-size: 1rem;
+  font-style: normal;
+  font-weight: 560;
+  letter-spacing: -.005em;
+}
+html:root body #app .theme-button {
+  margin-top: 10px;
+  min-height: 38px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .82rem;
+  font-weight: 500;
+}
+html:root body #app .theme-button:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
+
+/* ---- Typography & page mastheads ---------------------------------------- */
+html:root body #app h1,
+html:root body #app h2,
+html:root body #app h3 { font-family: var(--font-display); font-optical-sizing: auto; }
+html:root body #app .page-head {
+  align-items: flex-end;
+  gap: 24px;
+  margin-bottom: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line-strong);
+}
+html:root body #app .page-head h1 {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(2.05rem, 2.7vw, 2.65rem);
+  font-weight: 540;
+  line-height: 1.08;
+  letter-spacing: -.022em;
+}
+html:root body #app .page-head .lead,
+html:root body #app .page-head > div > p,
+html:root body #app .page-head > p {
+  margin: 0;
+  max-width: 64ch;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .92rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+html:root body #app .eyebrow {
+  color: var(--primary);
+  font-family: var(--font-editorial);
+  font-size: .82rem;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+html:root body #app .lead { color: var(--muted); font-size: .9rem; line-height: 1.7; }
+
+/* Settings subpage header + hub */
+html:root body #app .settings-subpage-head {
+  padding-bottom: 16px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line-strong);
+}
+html:root body #app .settings-back-link { margin-bottom: 10px; color: var(--muted); font-size: .8rem; }
+html:root body #app .settings-back-link:hover { color: var(--primary); }
+html:root body #app .settings-title-row { gap: 12px; }
+html:root body #app .settings-title-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: 3px 3px 0 var(--marker);
+}
+html:root body #app .settings-subpage-head h1 {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 2.5vw, 2.45rem);
+  font-weight: 540;
+  line-height: 1.08;
+  letter-spacing: -.02em;
+}
+html:root body #app .settings-subtitle { max-width: 64ch; margin-top: 8px; font-size: .9rem; line-height: 1.6; color: var(--muted); }
+
+html:root body #app .settings-hub .page-head { margin: 0 0 26px; }
+html:root body #app .settings-hub .settings-hub-group-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 0;
+  color: var(--ink-soft);
+  font-family: var(--font-editorial);
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: .01em;
+  text-transform: none;
+}
+html:root body #app .settings-hub .settings-hub-group-title::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--line);
+}
+html:root body #app .settings-hub .settings-hub-rows {
+  border-radius: 8px;
+  border-color: var(--line-strong);
+  background: var(--surface);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent);
+}
+html:root body #app .settings-hub .settings-hub-row { min-height: 64px; padding: 10px 14px; }
+html:root body #app .settings-hub .settings-hub-row.link:hover { background: var(--marker-faint); }
+html:root body #app .settings-hub .settings-hub-row-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 5px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+html:root body #app .settings-hub .settings-hub-row.link:hover .settings-hub-row-icon { background: var(--ink); color: var(--surface); }
+html:root body #app .settings-hub .settings-hub-row strong { font-family: var(--font-display); font-size: 1rem; font-weight: 560; letter-spacing: -.005em; }
+html:root body #app .settings-hub .settings-hub-row-copy small { font-size: .79rem; line-height: 1.45; color: var(--muted); }
+html:root body #app .settings-hub .settings-hub-chevron { color: var(--muted); }
+html:root body #app .settings-language-row .button,
+html:root body #app .settings-hub .settings-language-row .button { border-radius: 4px; }
+
+/* ---- Controls ----------------------------------------------------------- */
+html:root body #app .card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
+}
+html:root body #app .button {
+  border-radius: 6px;
+  border: 1px solid transparent;
+  color: var(--action-ink);
+  background: var(--action-bg);
+  font-family: var(--font-ui);
+  font-weight: 560;
+  letter-spacing: .005em;
+  box-shadow: none;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease;
+}
+html:root body #app .button:hover:not(:disabled) {
+  background: var(--action-hover);
+  color: var(--action-ink);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink) 72%, transparent);
+  transform: none;
+}
+html:root body #app .button:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+html:root body #app .button.secondary {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--ink-soft);
+}
+html:root body #app .button.secondary:hover:not(:disabled) {
+  background: var(--marker-soft);
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: none;
+  transform: none;
+}
+html:root body #app .button.ghost {
+  background: transparent;
+  color: var(--ink-soft);
+  border-color: transparent;
+}
+html:root body #app .button.ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+  box-shadow: none;
+  transform: none;
+}
+html:root body #app .button.ghost.danger,
+html:root body #app .button.ghost.danger-text { color: var(--danger); background: transparent; }
+html:root body #app .button.ghost.danger:hover:not(:disabled),
+html:root body #app .button.ghost.danger-text:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+html:root body #app .button.danger { background: var(--danger-solid); color: var(--danger-ink); border-color: transparent; }
+html:root body #app .button.danger:hover:not(:disabled) { background: var(--danger-solid-hover); color: var(--danger-ink); box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink) 60%, transparent); }
+html:root body #app .button.compact { border-radius: 5px; }
+html:root body #app .button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px currentColor; }
+
+html:root body #app .pill,
+html:root body #app .badge {
+  border-radius: 4px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-family: var(--font-ui);
+  font-weight: 560;
+  letter-spacing: .01em;
+}
+html:root body #app .field input,
+html:root body #app .field select,
+html:root body #app .field textarea {
+  border-radius: 6px;
+  border-color: var(--line-strong);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+html:root body #app .field input:focus,
+html:root body #app .field select:focus,
+html:root body #app .field textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus);
+}
+html:root body #app .search-field {
+  border-radius: 6px;
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+html:root body #app .search-field:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--focus); }
+html:root body #app .option-sheet-trigger {
+  border-radius: 6px;
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  box-shadow: none;
+}
+html:root body #app .option-sheet-trigger:hover { border-color: var(--ink-soft); background: var(--surface-raised); }
+html:root body #app .app-dialog,
+html:root body #app .app-sheet,
+html:root body #app .review-card {
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+html:root body #app .app-dialog-head h2 { font-family: var(--font-display); font-weight: 560; letter-spacing: -.01em; }
+html:root body #app .app-dialog-icon,
+html:root body #app .review-icon { border-radius: 6px; background: var(--primary-soft); color: var(--primary); }
+html:root body #app .empty .empty-icon { border-radius: 6px; background: var(--primary-soft); color: var(--primary); }
+html:root body #app .warning { border-left: 3px solid var(--danger); border-radius: 4px; background: var(--danger-soft); color: var(--danger); }
+html:root body #app .vocab-panel-icon,
+html:root body #app .help-card-icon,
+html:root body #app .settings-hub-row-icon,
+html:root body #app .practice-icon,
+html:root body #app .todo-item > svg:first-child { border-radius: 6px; }
+
+/* ---- Homepage: masthead, date leaf, index rows, ink ledger -------------- */
+html:root body #app .page.glass-dashboard { gap: 32px; }
+html:root body #app .page.glass-dashboard .dashboard-masthead { align-items: flex-end; gap: 32px; padding: 10px 2px 4px; }
+html:root body #app .page.glass-dashboard .masthead-copy h1 {
+  font-family: var(--font-quote);
+  font-size: clamp(2.8rem, 4.5vw, 4rem);
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -.018em;
+  color: var(--ink);
+}
+html:root body #app .page.glass-dashboard .masthead-attribution {
+  margin-top: 16px;
+  color: var(--ink-soft);
+  font-family: var(--font-editorial);
+  font-size: 1.02rem;
+  font-style: italic;
+  font-weight: 380;
+  letter-spacing: .012em;
+}
+html:root body #app .page.glass-dashboard .masthead-lede { margin-top: 20px; gap: 12px 18px; }
+html:root body #app .page.glass-dashboard .masthead-copy p { color: var(--muted); font-size: .93rem; line-height: 1.7; letter-spacing: .002em; }
+html:root body #app .page.glass-dashboard .masthead-cta {
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: .85rem;
+  font-weight: 560;
+}
+html:root body #app .page.glass-dashboard .masthead-cta-label { transform: none; }
+
+/* Tear-off calendar leaf with a highlighter offset print shadow */
+html:root body #app .page.glass-dashboard .masthead-date {
+  position: relative;
+  gap: 14px;
+  padding: 12px 20px 12px 18px;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--marker);
+}
+html:root body #app .page.glass-dashboard .masthead-date::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: 18px;
+  left: 18px;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--line-strong) 0 6px, transparent 6px 11px);
+  opacity: .65;
+}
+html:root body #app .page.glass-dashboard .masthead-date .date-day {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 3.8vw, 3.7rem);
+  font-weight: 450;
+  line-height: .88;
+  letter-spacing: -.04em;
+}
+html:root body #app .page.glass-dashboard .masthead-date .date-month { color: var(--ink); font-size: .8rem; font-weight: 650; }
+html:root body #app .page.glass-dashboard .masthead-date .date-weekday { color: var(--muted); font-size: .76rem; font-weight: 500; }
+html:root body #app .page.glass-dashboard .masthead-date .date-year { color: var(--primary); font-size: .68rem; font-weight: 650; letter-spacing: .08em; }
+
+html:root body #app .page.glass-dashboard .dashboard-bank-row { margin-top: -8px; }
+html:root body #app .page.glass-dashboard .bank-switcher-main .option-sheet-trigger {
+  min-height: 44px;
+  border-radius: 6px;
+  border-color: var(--line-strong);
+  background: var(--surface);
+  font-family: var(--font-ui);
+  font-size: .86rem;
+}
+html:root body #app .page.glass-dashboard .bank-switcher-main .button { border-radius: 5px; }
+html:root body #app .page.glass-dashboard .bank-switcher-label { color: var(--muted); font-family: var(--font-editorial); font-size: .92rem; font-style: italic; }
+html:root body #app .page.glass-dashboard .bank-library-link { color: var(--primary); font-weight: 550; }
+
+/* Section labels on the home board */
+html:root body #app .page.glass-dashboard .todos-heading h2,
+html:root body #app .page.glass-dashboard .board-heading h2,
+html:root body #app .page.glass-dashboard .ticker-heading h3 {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.42rem;
+  font-weight: 540;
+  line-height: 1.25;
+  letter-spacing: -.012em;
+}
+html:root body #app .page.glass-dashboard .todos-heading,
+html:root body #app .page.glass-dashboard .board-heading {
+  align-items: baseline;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-strong);
+}
+html:root body #app .page.glass-dashboard .board-heading p { color: var(--muted); font-family: var(--font-editorial); font-size: .92rem; font-style: italic; }
+html:root body #app .page.glass-dashboard .todos-heading { display: flex; align-items: baseline; }
+
+/* Study todos as paper slips */
+html:root body #app .page.glass-dashboard .todo-item {
+  min-height: 92px;
+  padding: 16px 18px;
+  gap: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: none;
+  transition: border-color .16s ease, background-color .16s ease;
+}
+html:root body #app .page.glass-dashboard .todo-item:hover,
+html:root body #app .page.glass-dashboard .todo-item:focus-visible {
+  border-color: var(--ink-soft);
+  background: var(--surface-raised);
+  transform: none;
+}
+html:root body #app .page.glass-dashboard .todo-item > svg:first-child {
+  width: 20px;
+  height: 20px;
+  padding: 9px;
+  border-radius: 5px;
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+html:root body #app .page.glass-dashboard .todo-item:last-child > svg:first-child { color: var(--primary); background: var(--primary-soft); }
+html:root body #app .page.glass-dashboard .todo-copy strong { font-family: var(--font-ui); font-size: .95rem; font-weight: 560; letter-spacing: 0; }
+html:root body #app .page.glass-dashboard .todo-copy b { color: var(--primary); font-family: var(--font-display); font-size: 1.42rem; font-weight: 500; }
+html:root body #app .page.glass-dashboard .todo-copy > span { font-size: .8rem; }
+html:root body #app .page.glass-dashboard .todo-item > svg:last-child { color: var(--muted); }
+html:root body #app .page.glass-dashboard .todo-item:hover > svg:last-child { color: var(--primary); transform: translateX(2px); }
+html:root body #app .todos-empty {
+  min-height: 60px;
+  padding: 12px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+html:root body #app .todos-empty-icon { border-radius: 5px; background: var(--primary-soft); color: var(--primary); }
+html:root body #app .todos-empty strong { font-family: var(--font-ui); font-weight: 560; }
+
+/* Practice by section: one ruled index sheet instead of four stacked cards */
+html:root body #app .page.glass-dashboard .practice-list {
+  display: grid;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
+}
+html:root body #app .page.glass-dashboard .practice-row {
+  grid-template-columns: 38px minmax(0, 1fr) 26px;
+  gap: 15px;
+  min-height: 74px;
+  padding: 13px 20px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: background-color .16s ease;
+}
+html:root body #app .page.glass-dashboard .practice-row + .practice-row { border-top: 1px solid var(--line); }
+html:root body #app .page.glass-dashboard .practice-row:hover,
+html:root body #app .page.glass-dashboard .practice-row:focus-visible {
+  background: var(--marker-faint);
+  transform: none;
+  box-shadow: none;
+  border-color: var(--line);
+}
+html:root body #app .page.glass-dashboard .practice-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+html:root body #app .page.glass-dashboard .practice-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 5px;
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+html:root body #app .page.glass-dashboard .practice-row:hover .practice-icon,
+html:root body #app .page.glass-dashboard .practice-row:focus-visible .practice-icon {
+  background: var(--ink);
+  color: var(--surface);
+}
+html:root body #app .page.glass-dashboard .practice-copy { gap: 1px; }
+html:root body #app .page.glass-dashboard .practice-copy strong { font-family: var(--font-display); font-size: 1.16rem; font-weight: 560; letter-spacing: -.005em; }
+html:root body #app .page.glass-dashboard .practice-copy small { font-size: .78rem; }
+html:root body #app .page.glass-dashboard .practice-copy small b { color: var(--primary); font-family: var(--font-display); font-size: 1.04rem; font-weight: 560; }
+html:root body #app .page.glass-dashboard .practice-row-arrow {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+}
+html:root body #app .page.glass-dashboard .practice-row:hover .practice-row-arrow,
+html:root body #app .page.glass-dashboard .practice-row:focus-visible .practice-row-arrow {
+  background: transparent;
+  color: var(--ink);
+  transform: translateX(3px);
+}
+
+/* Ink-blue library ledger with highlighter offset shadow */
+html:root body #app .page.glass-dashboard .bank-ledger {
+  position: relative;
+  padding: 22px 24px 18px;
+  border: 1px solid #101c36;
+  border-radius: 8px;
+  background: var(--ledger-bg);
+  color: var(--ledger-ink);
+  box-shadow: 5px 5px 0 var(--marker);
+  overflow: hidden;
+}
+html:root body #app .page.glass-dashboard .bank-ledger::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--marker) 0 34%, transparent 34% 100%);
+}
+html:root body #app .page.glass-dashboard .ledger-head h2 {
+  color: var(--ledger-ink);
+  font-family: var(--font-ui);
+  font-size: .84rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: none;
+}
+html:root body #app .page.glass-dashboard .ledger-list > div { border-top-color: color-mix(in srgb, var(--ledger-ink) 16%, transparent); }
+html:root body #app .page.glass-dashboard .ledger-list dt { color: var(--ledger-muted); font-family: var(--font-editorial); font-size: .92rem; font-style: italic; letter-spacing: 0; }
+html:root body #app .page.glass-dashboard .ledger-list dd { color: var(--ledger-ink); font-family: var(--font-display); font-size: 2.05rem; font-weight: 450; letter-spacing: -.02em; }
+html:root body #app .page.glass-dashboard .ledger-link {
+  border-top-color: color-mix(in srgb, var(--ledger-ink) 16%, transparent);
+  color: var(--marker);
+  font-family: var(--font-ui);
+  font-size: .82rem;
+  font-weight: 560;
+}
+html:root body #app .page.glass-dashboard .ledger-link:hover,
+html:root body #app .page.glass-dashboard .ledger-link:focus-visible { color: #fff4c8; }
+html:root body #app .page.glass-dashboard .ledger-link:focus-visible { outline-color: var(--marker); }
+
+/* Vocabulary ticker on the home page */
+html:root body #app .page.glass-dashboard .vocabulary-ticker {
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+}
+html:root body #app .page.glass-dashboard .ticker-heading h3 { font-size: 1.3rem; }
+html:root body #app .page.glass-dashboard .ticker-heading a { color: var(--primary); font-weight: 550; }
+html:root body #app .page.glass-dashboard .ticker-word strong { font-family: var(--font-editorial); font-weight: 540; font-size: 1.15rem; }
+html:root body #app .page.glass-dashboard .ticker-group { column-gap: 0; row-gap: 0; }
+html:root body #app .page.glass-dashboard .ticker-word { border-right-color: var(--line); }
+
+/* ---- Library, cards & lists --------------------------------------------- */
+html:root body #app .paper-card {
+  padding: 22px 22px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
+  transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
+}
+html:root body #app .paper-card:hover {
+  transform: none;
+  border-color: var(--ink-soft);
+  background: var(--surface-raised);
+  box-shadow: 3px 3px 0 var(--marker-soft);
+}
+html:root body #app .paper-card h3 {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.42rem;
+  font-weight: 560;
+  line-height: 1.22;
+  letter-spacing: -.012em;
+}
+html:root body #app .paper-card .lead { color: var(--muted); font-size: .82rem; line-height: 1.55; }
+html:root body #app .paper-card .paper-card-head svg { color: var(--primary); opacity: .9; }
+html:root body #app .paper-card .paper-actions { gap: 8px; padding-top: 16px; }
+html:root body #app .paper-card .paper-actions .button { min-height: 40px; padding: 7px 13px; border-radius: 5px; font-size: .82rem; }
+html:root body #app .library-page .option-sheet-trigger { border-radius: 6px; border-color: var(--line-strong); background: var(--surface); }
+html:root body #app .library-toolbar .button,
+html:root body #app .paper-toolbar .button { border-radius: 5px; }
+
+/* ---- Vocabulary refinements --------------------------------------------- */
+html:root body #app .vocab-head-actions .button { border-radius: 6px; }
+html:root body #app .vocabulary-page .vocab-stat-chip {
+  font-family: var(--font-ui);
+  font-size: .84rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+html:root body #app .vocabulary-page .vocab-stat-chip strong {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: .98rem;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+html:root body #app .vocabulary-page .vocab-stat-chip.active { color: var(--ink); font-weight: 560; }
+html:root body #app .vocabulary-page .vocab-stat-chip.active strong { color: var(--primary); }
+html:root body #app .vocabulary-page .vocab-stat-chip.active::after { height: 4px; background: var(--marker); }
+html:root body #app .vocab-reinforcement { border-radius: 8px; border-color: var(--line); }
+html:root body #app .vocab-reinforcement-actions .button { border-radius: 5px; }
+html:root body #app .vocab-study-panel,
+html:root body #app .vocab-dict-panel { border-radius: 8px; border-color: var(--line-strong); background: var(--surface); }
+html:root body #app .vocab-panel-head h2 { font-family: var(--font-display); font-size: 1.13rem; font-weight: 560; letter-spacing: -.008em; }
+html:root body #app .vocab-panel-head p { font-size: .8rem; line-height: 1.55; }
+html:root body #app .vocab-panel-icon { background: var(--primary-soft); color: var(--primary); }
+html:root body #app .vocab-book-picker select,
+html:root body #app .vocab-dict-search,
+html:root body #app .vocab-study-book select { border-color: var(--line-strong); border-radius: 6px; background-color: var(--surface); }
+html:root body #app .vocab-study-metrics { border-color: var(--line); border-radius: 6px; background: var(--bg-soft); }
+html:root body #app .vocab-study-metrics dd,
+html:root body #app .vocab-study-done-stats dd { font-family: var(--font-display); font-weight: 560; }
+html:root body #app .vocab-study-metrics dt { font-family: var(--font-ui); }
+html:root body #app .vocab-study-start { border-radius: 6px; }
+html:root body #app .vocab-list.card { border-radius: 8px; border-color: var(--line-strong); }
+html:root body #app .vocab-list-item { border-bottom-color: var(--line); }
+html:root body #app .vocab-list-head strong { font-family: var(--font-editorial); font-weight: 560; }
+html:root body #app .vocab-study-card { border-radius: 10px; border-color: var(--line-strong); }
+html:root body #app .vocab-study-reveal { border-color: var(--line-strong); background: var(--primary-faint); border-left: 3px solid var(--marker); }
+html:root body #app .vocab-study-actions .button { border-radius: 6px; }
+html:root body #app .vocab-panel-error,
+html:root body #app .vocab-dict-notice { font-family: var(--font-ui); }
+
+html:root body #app .vocabulary-layout.is-new-empty .vocab-list.card { box-shadow: none; }
+
+/* ---- AI Tutor: keep the workspace quiet, highlighter only on navigation -- */
+html:root body #app .ai-workspace {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+}
+html:root body #app .ai-conversation-sidebar {
+  background: var(--bg-soft);
+  border-right-color: var(--line);
+}
+html:root body #app .ai-chat-panel { background: var(--surface); }
+html:root body #app .ai-new-chat {
+  border-radius: 6px;
+  min-height: 42px;
+  font-family: var(--font-ui);
+  font-weight: 560;
+}
+html:root body #app .ai-composer {
+  width: calc(100% - 40px);
+  margin: 0 auto 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent);
+}
+html:root body #app .ai-composer:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus);
+}
+html:root body #app .ai-empty-state > span {
+  border-radius: 8px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+/* Review card & study actions */
+html:root body #app .vocabulary-review-card { border-color: var(--line-strong); border-radius: 10px; }
+html:root body #app .review-controls .review-rate { border-radius: 6px; }
+html:root body #app .review-controls .review-rate:not(.secondary) { background: var(--action-bg); color: var(--action-ink); }
+html:root body #app .review-controls .review-rate:not(.secondary):hover:not(:disabled) { background: var(--action-hover); color: var(--action-ink); }
+html:root body #app .review-actions .button { font-family: var(--font-ui); }
+
+/* ---- Small screens & motion --------------------------------------------- */
+@media (max-width: 980px) {
+  html:root body #app .sidebar { box-shadow: none; }
+  html:root body #app .desktop-nav a.router-link-active { box-shadow: none; }
+}
+@media (max-width: 760px) {
+  html:root body #app .page-head { align-items: flex-start; padding-bottom: 14px; gap: 14px; }
+  html:root body #app .page.glass-dashboard .masthead-copy h1 { font-size: 1.82rem; line-height: 1.3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root body #app *, html:root body #app *::before, html:root body #app *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
