@@ -530,6 +530,11 @@ html:root body #app .page.glass-dashboard .masthead-date .date-day {
 html:root body #app .page.glass-dashboard .masthead-date .date-month { color: var(--ink); font-size: .8rem; font-weight: 650; }
 html:root body #app .page.glass-dashboard .masthead-date .date-weekday { color: var(--muted); font-size: .76rem; font-weight: 500; }
 html:root body #app .page.glass-dashboard .masthead-date .date-year { color: var(--primary); font-size: .68rem; font-weight: 650; letter-spacing: .08em; }
+html:root body #app .page.glass-dashboard .masthead-aside .masthead-date {
+  box-sizing: border-box;
+  min-width: 204px;
+  justify-content: space-between;
+}
 
 html:root body #app .page.glass-dashboard .dashboard-bank-row { margin-top: -8px; }
 html:root body #app .page.glass-dashboard .bank-switcher-main .option-sheet-trigger {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { TextCursorInput, ListOrdered, Headphones, ArrowRight, BookOpen, Star, CalendarCheck2 } from 'lucide-vue-next'
+import { TextCursorInput, ListOrdered, Headphones, ArrowRight, BookOpen, Star } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { get, post } from '../api'
@@ -268,23 +268,28 @@ async function randomPractice(type: string) {
           class="checkin-card"
           :aria-label="t('Login statistics', '登录统计')"
         >
-          <div class="checkin-head">
-            <span class="checkin-label"><CalendarCheck2 :size="13" aria-hidden="true" />{{ t('Login streak', '登录统计') }}</span>
-            <span class="checkin-best">{{ t('Longest', '最长连续') }} <strong>{{ activityState.summary.longest_streak }}</strong> {{ t(activityState.summary.longest_streak === 1 ? 'day' : 'days', '天') }}</span>
+          <div class="checkin-stat">
+            <span class="checkin-label">{{ t('Longest streak', '最长连续登录') }}</span>
+            <span class="checkin-number-row">
+              <strong class="checkin-number">{{ activityState.summary.longest_streak }}</strong>
+              <span class="checkin-unit">{{ t(activityState.summary.longest_streak === 1 ? 'day' : 'days', '天') }}</span>
+            </span>
           </div>
-          <div class="checkin-weekdays" aria-hidden="true">
-            <span v-for="(initial, index) in checkinWeekdayInitials" :key="`weekday-${index}`">{{ initial }}</span>
-          </div>
-          <div class="checkin-grid" role="img" :aria-label="checkinAriaLabel">
-            <template v-for="week in checkinWeeks" :key="week.key">
-              <span
-                v-for="(day, weekday) in week.days"
-                :key="`${week.key}-${weekday}`"
-                class="checkin-cell"
-                :class="{ lit: day.active, today: day.today, future: day.future }"
-                :title="day.title"
-              ></span>
-            </template>
+          <div class="checkin-dots">
+            <div class="checkin-weekdays" aria-hidden="true">
+              <span v-for="(initial, index) in checkinWeekdayInitials" :key="`weekday-${index}`">{{ initial }}</span>
+            </div>
+            <div class="checkin-grid" role="img" :aria-label="checkinAriaLabel">
+              <template v-for="week in checkinWeeks" :key="week.key">
+                <span
+                  v-for="(day, weekday) in week.days"
+                  :key="`${week.key}-${weekday}`"
+                  class="checkin-cell"
+                  :class="{ lit: day.active, today: day.today, future: day.future }"
+                  :title="day.title"
+                ></span>
+              </template>
+            </div>
           </div>
         </section>
         <time
@@ -428,74 +433,66 @@ async function randomPractice(type: string) {
   flex: none;
   flex-direction: column;
   align-items: flex-end;
-  gap: 16px;
-  width: 208px;
+  gap: 10px;
+  width: 204px;
 }
 .checkin-card {
   --checkin-dot: 8px;
   display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 8px;
   width: 100%;
 }
-.checkin-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
-}
+.checkin-stat { display: grid; gap: 3px; min-width: 0; }
 .checkin-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   color: var(--muted);
   font-family: var(--font-ui);
-  font-size: .65rem;
-  font-weight: 650;
-  line-height: 1.2;
-  letter-spacing: .07em;
-  text-transform: uppercase;
+  font-size: .61rem;
+  font-weight: 600;
+  line-height: 1.05;
   white-space: nowrap;
 }
-.checkin-label svg { flex: none; opacity: .85; }
-.checkin-best {
-  color: var(--muted);
-  font-family: var(--font-ui);
-  font-size: .67rem;
-  font-weight: 500;
-  line-height: 1.2;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.checkin-best strong {
-  margin: 0 1px;
+.checkin-number-row { display: flex; align-items: baseline; gap: 5px; }
+.checkin-number {
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 1.08rem;
-  font-weight: 540;
-  line-height: 1;
-  letter-spacing: -.02em;
+  font-size: 1.95rem;
+  font-weight: 500;
+  line-height: .9;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
 }
+.checkin-unit {
+  color: var(--ink-soft);
+  font-family: var(--font-editorial);
+  font-size: .86rem;
+  font-style: italic;
+  font-weight: 480;
+  line-height: 1;
+  white-space: nowrap;
+}
+.checkin-dots { min-width: 0; }
 .checkin-weekdays {
   display: grid;
   grid-template-columns: repeat(7, var(--checkin-dot));
   justify-content: space-between;
-  margin-bottom: 9px;
+  margin-bottom: 6px;
 }
 .checkin-weekdays span {
   display: grid;
   place-items: center;
   color: var(--muted);
   font-family: var(--font-ui);
-  font-size: .66rem;
+  font-size: .63rem;
   font-weight: 600;
   line-height: 1;
-  letter-spacing: .02em;
 }
 .checkin-grid {
   display: grid;
   grid-template-columns: repeat(7, var(--checkin-dot));
   justify-content: space-between;
-  row-gap: 12px;
+  row-gap: 9px;
 }
 .checkin-cell {
   display: block;
