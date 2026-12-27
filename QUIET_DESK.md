@@ -414,6 +414,18 @@
   - `pnpm run build` 通过；Playwright 路由拦截 4 周模拟摘要：1620/1440/1280/1180 中英文主标题均 2 行、无横向溢出、0 console/page error；`overlapLabelDate / overlapLabelDots / overlapNumDots / overlapDotsBank` 全为 false；760px 统计隐藏、日期可见。截图 `home-checkin-balance-light-en.png`、`home-checkin-balance-dark-zh.png`、`home-checkin-balance-light-en-1440.png`、`home-checkin-balance-light-en-1280.png`、`home-checkin-balance-dark-zh-1180.png`、`home-checkin-balance-double-digit-en.png`。
   - 本轮未改后端；真实 `activity_days` 保持实际使用记录的 `2026-12-28`（1 天）。
 
+### 第四十轮：星期字母居中对齐、点亮改主题黄、多位数自适应与标签上移（2026-12-28，代码提交 `ba20d0f`）
+
+- **反馈**：① 星期字母与圆点没对齐；② 达到三位数打卡时可能出现遮挡；③ 最长打卡文字与日期卡又隔得太远；④ 点亮的日子改成主题黄色。
+- **对齐修复（`DashboardView.vue`）**：`.checkin-weekdays span` 原先为 `display:grid; place-items:center`，8px 宽的格子内隐式轨道被文字 max-content 撑宽并向右溢出，导致 M/W 右偏 1.5–1.8px、中文星期全部右偏 2px。改为 `display:flex; align-items:center; justify-content:center` 后，中英文所有星期字母字形中心与对应圆点列中心偏差均为 **0px**（Playwright 逐列验证）。
+- **点亮颜色**：`.checkin-cell.lit` 由墨色改为主题黄 `var(--marker)`（实测 `rgb(242, 206, 88)`），加 22% 墨色内描边保证浅色纸面也清晰；今天仍为空心墨色圆环（2px inset），未登录 20% 墨色、未来 9% 墨色。
+- **间距微调**：统计整体由 -34px 上移到 **-40px**，圆点区由 +10px 上移到 **+4px**；标签距日期卡从 20px 收回到 **14px**，圆点区底部由基线下方 10px 收回到 4px，距下方题库行 24px；大数字腰部（238）与圆点区顶部（238.3）仍对齐（偏差 0.3px）。
+- **多位数排版优化**：位数 class 从统计列移到 `.checkin-card`（`is-double / is-triple / is-many`）。
+  - 两位数及以上：统计列 56px → **88px**、列间距 2px → **4px**，圆点区自动收紧为 **112px**（`x=1457..1569`，右缘仍对齐日期卡）；标签宽 92px 恰好到圆点区左缘上方，不遮挡。
+  - 字号：单数字 3.15rem、两位数 2.85rem、三位数 2.3rem、四位数及以上 1.8rem；上移/下移：double -38/+3、triple -36/0、many -33/-1，保证各情况腰部与表顶对齐。
+  - 实测：28 → 宽 62.3px、距圆点 29.7px、腰部偏差 -0.2px；365/999 → 宽 74.1px、距圆点 **17.9px**、腰部偏差 0.3px、无重叠；1024 → 距圆点 15.9px、无重叠。
+- **验证**：`pnpm run build` 通过；Playwright 路由拦截模拟数据：1620/1440/1280/1180 中英文与 365 天/28 天均主标题 2 行、无横向溢出、0 console/page error；`overlapNumDots / overlapLabelDots / overlapDotsBank` 全 false、`colDiffs` 全 0；760px 统计隐藏、日期可见。截图 `home-checkin-yellow-light-en.png`、`home-checkin-yellow-dark-zh.png`、`home-checkin-yellow-light-en-1440.png`、`home-checkin-yellow-light-en-1280.png`、`home-checkin-yellow-dark-zh-1180.png`、`home-checkin-yellow-double-light-en.png`、`home-checkin-yellow-triple-light-en.png`。本轮未改后端。
+
 ## 构建
 
 在 `frontend` 目录执行：
