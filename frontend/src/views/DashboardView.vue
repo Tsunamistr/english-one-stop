@@ -253,8 +253,8 @@ async function randomPractice(type: string) {
           <i class="ledger-folder-paper"></i>
           <i class="ledger-folder-body"></i>
           <svg class="ledger-folder-tab" viewBox="0 0 30 300" preserveAspectRatio="none" focusable="false">
-            <path class="ledger-folder-fill" d="M0 0 H19 C25.5 0 30 4.5 30 11 V86 C30 93 28.7 97 26.8 101 L18 123 C16.2 128 14 132 12 134 H0 Z" />
-            <path class="ledger-folder-edge" d="M19 0 C25.5 0 30 4.5 30 11 V86 C30 93 28.7 97 26.8 101 L18 123 C16.2 128 14 132 12 134" fill="none" />
+            <path class="ledger-folder-fill" d="M0 0 H20 A10 10 0 0 1 30 10 V82 Q30 90 28.06 97.76 L13.94 154.24 Q12 162 12 170 H0 Z" />
+            <path class="ledger-folder-edge" d="M20 0 A10 10 0 0 1 30 10 V82 Q30 90 28.06 97.76 L13.94 154.24 Q12 162 12 170" fill="none" />
             <rect class="ledger-folder-slot" x="19.5" y="24" width="3" height="16" rx="1.5" />
           </svg>
         </span>
