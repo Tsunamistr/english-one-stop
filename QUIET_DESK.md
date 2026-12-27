@@ -386,6 +386,17 @@
   - `pnpm run build` 通过；Playwright 路由拦截 4 周模拟摘要：1620 / 1440 / 1280 / 1180 主标题均 2 行、无横向溢出、0 console/page error；`overlapUnitDots=false`、`overlapLabelDots=false`；760px 统计隐藏、日期可见。截图 `home-checkin-layered-light-en.png`、`home-checkin-layered-dark-zh.png`、`home-checkin-layered-light-en-1440.png`、`home-checkin-layered-light-en-1280.png`、`home-checkin-layered-dark-zh-1180.png`。
   - 本轮未改后端；真实 `activity_days` 保持实际使用记录的 `2026-12-28`（1 天）。
 
+### 第三十七轮：去掉 days/天 单位，保持规整圆点网格并校准错位幅度（2026-12-28，代码提交 `d94aed9`）
+
+- **背景**：用户提出不必写 `day/天`，大数字本身就能表达天数；同时说明上一张手绘图只是手绘不规整，重点是「统计与图表上下错位/侵入的幅度」，并不是要把圆点列做成波浪错位（试做的列阶梯方案已立即撤回，未进入提交）。
+- **前端（`DashboardView.vue`，纯前端改动）**：
+  - 移除 `.checkin-number-row` 与 `.checkin-unit`，`.checkin-number` 直接渲染大数字，字号 2.1rem → **2.4rem**（去掉单位后数字更醒目）；`aria-label` 仍完整说明单位为天。
+  - 圆点网格保持规整的 7 列 × 4 行：28 个圆点按 4 行对齐、7 个星期字母同一水平线，不做任何按列位移。
+  - 保留上一轮校准出的错位幅度：日期卡到圆点区 36px，统计整体上移 24px（标签距日期卡 12px、大数字顶部仅比圆点区高 8px、数字下半段落在圆点区的垂直范围内），圆点行距 10px；左右仍与日期卡外框 0px 对齐。
+- **验证**：
+  - `pnpm run build` 通过；Playwright 路由拦截 4 周模拟摘要：1620 下日期卡 `y=118..198`，标签 `y=210..223`，大数字 8 `y=226..267`（41px 高），圆点区 `y=234..314`；`unitExists=0`，卡片可见文本为 `Longest streak | 8 | M | T | W | T | F | S | S`；`weekdaysAligned=true`、`cellsAligned=true`；数字/标签与圆点包围盒无重叠；1440/1280/1180 主标题均 2 行、无溢出、0 console/page error；760px 统计隐藏、日期可见。截图 `home-checkin-final-light-en.png`、`home-checkin-final-dark-zh.png`、`home-checkin-final-light-en-1440.png`、`home-checkin-final-light-en-1280.png`、`home-checkin-final-dark-zh-1180.png`。
+  - 本轮未改后端与数据；真实 `activity_days` 保持实际使用记录的 `2026-12-28`（1 天）。
+
 ## 构建
 
 在 `frontend` 目录执行：
