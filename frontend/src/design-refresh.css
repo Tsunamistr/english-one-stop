@@ -21,8 +21,8 @@ html:root body #app .brand-mark {
   overflow: hidden;
 }
 html:root body #app .brand-mark svg { width: 21px; height: 21px; stroke-width: 1.7; }
-html:root body #app .brand strong { font-family: var(--font-display); font-size: .98rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; white-space: nowrap; }
-html:root body #app .brand small { color: var(--muted); margin-top: 3px; font-size: .66rem; letter-spacing: .005em; white-space: nowrap; }
+html:root body #app .brand strong { font-family: var(--font-editorial); font-size: 1.15rem; font-weight: 560; letter-spacing: .005em; line-height: 1.15; white-space: nowrap; }
+html:root body #app .brand small { color: var(--muted); margin-top: 5px; font-family: var(--font-ui); font-size: .55rem; font-weight: 600; letter-spacing: .065em; line-height: 1.35; text-transform: uppercase; white-space: nowrap; }
 
 @media (min-width: 981px) {
   html:root body #app .app-shell { grid-template-columns: 264px minmax(0, 1fr); }
