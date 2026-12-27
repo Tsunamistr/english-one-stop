@@ -1,12 +1,12 @@
 <div align="center">
 
-  <img src="docs/images/cover.webp" alt="英语刷题机 Windows封面" width="100%">
+  <img src="docs/images/cover.webp" alt="英语一站式 Windows封面" width="100%">
 
-  # 英语刷题机
+  # 英语一站式
 
-  **题库自由 · 模型自由 · 数据本地 · 自由刷题**
+  **One-stop English learning · 题库 · 阅读 · 写作 · 词汇 · AI 复盘**
 
-  面向英语客观题学习者的 Windows 本地刷题与复习工具
+  面向一站式英语学习者的本地学习工具
 
   <p>
     <a href="README.en.md">English</a> · <a href="docs/question-bank-format.md">题库格式</a> · <a href="LICENSE">GPL-3.0-only</a>
@@ -36,13 +36,13 @@
 
 覆盖安装会保留本地题库、练习记录和模型配置。应用内检查更新会先核对文件大小与 SHA-256，再启动安装程序。
 
-![英语刷题机主界面](docs/images/homepage-public.png)
+![英语一站式主界面](docs/images/homepage-public.png)
 
 *README 截图使用项目自建演示题库，不包含个人 API、做题记录或单词本数据库。*
 
 ## 让有限的题目，也能反复刷出新鲜感
 
-英语刷题机（English Practice Machine）是一款面向有长期、大量英语客观题（选择题）练习需求的学习者的 Windows 本地应用。
+英语一站式（English One-Stop，原英语刷题机 / English Practice Machine）是一款面向长期英语学习者的本地一站式学习应用，覆盖题库练习、听力、写作、词汇与 AI 复盘。
 
 它不是一套内容固定、无法扩展的封闭题库，而是一套可以由使用者持续导入、整理和分享题库的英语学习工具。项目目前支持考研英语（一/二）以及大学英语四、六级的主要客观题型，并可通过开放的题库格式扩展到其他英语考试。
 
@@ -50,7 +50,7 @@
 
 项目采用 local-first 设计：题库、做题记录、错题本、单词本和模型配置默认保存在本机 SQLite 数据库中；基础刷题和判分不依赖大模型。
 
-![英语刷题机功能一图看懂](docs/images/feature-overview-public.webp)
+![英语一站式功能一图看懂](docs/images/feature-overview-public.webp)
 
 *信息图中的词汇卡片为展示用画面，不是随仓库分发的单词本数据。*
 

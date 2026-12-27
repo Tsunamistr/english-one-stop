@@ -178,7 +178,7 @@ export async function copyText(text: string): Promise<void> {
 
 export function issueReportTemplate(): string {
   return [
-    '# 英语刷题机公测问题报告',
+    '# 英语一站式 问题报告',
     `应用版本：${APP_VERSION}`,
     '问题发生时间：',
     '所在功能：',

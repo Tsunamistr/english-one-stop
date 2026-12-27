@@ -1,6 +1,6 @@
-# 英语刷题机 ESQ 1.0/1.1 题库格式
+# 英语一站式 ESQ 1.0/1.1 题库格式
 
-ESQ（English Study Question bank）是英语刷题机的公开题库交换格式。
+ESQ（English Study Question bank）是英语一站式的公开题库交换格式。
 `.esq` 文件本质上是 ZIP，所有 JSON 文件使用 UTF-8 编码。
 
 ## 目录结构

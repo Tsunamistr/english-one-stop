@@ -24,7 +24,7 @@ def protect_text(value: str) -> str:
     output_blob = DATA_BLOB()
     if not ctypes.windll.crypt32.CryptProtectData(
         ctypes.byref(input_blob),
-        "英语刷题机 API Key",
+        "英语一站式 API Key",
         None,
         None,
         None,

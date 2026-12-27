@@ -8,7 +8,7 @@
   #define OutputDir "..\..\outputs\windows-public\installer"
 #endif
 
-#define MyAppName "英语刷题机公测版"
+#define MyAppName "英语一站式"
 #define MyAppExeName "EnglishPracticeMachinePublic.exe"
 
 [Setup]
@@ -32,7 +32,7 @@ CloseApplications=yes
 RestartApplications=no
 UninstallDisplayIcon={app}\{#MyAppExeName}
 VersionInfoVersion={#MyAppVersion}
-VersionInfoDescription=英语刷题机公测版安装程序
+VersionInfoDescription=英语一站式安装程序
 VersionInfoProductName={#MyAppName}
 
 [Files]

@@ -46,7 +46,7 @@ $pythonw = Join-Path $projectRoot ".venv\Scripts\pythonw.exe"
 $launcher = Join-Path $projectRoot "run_app.py"
 $icon = Join-Path $projectRoot "frontend\public\assets\icons\brand-mark.ico"
 $desktop = [Environment]::GetFolderPath("Desktop")
-$shortcutPath = Join-Path $desktop "英语刷题机.lnk"
+$shortcutPath = Join-Path $desktop "英语一站式.lnk"
 
 foreach ($requiredPath in @($pythonw, $launcher, $icon)) {
     if (-not (Test-Path -LiteralPath $requiredPath)) {
@@ -61,7 +61,7 @@ $shortcut.Arguments = '"' + $launcher + '"'
 $shortcut.WorkingDirectory = $projectRoot
 $shortcut.IconLocation = $icon + ",0"
 $shortcut.WindowStyle = 7
-$shortcut.Description = "英语刷题机"
+$shortcut.Description = "英语一站式"
 $shortcut.Save()
 
 Write-Host "Setup complete. Desktop shortcut: $shortcutPath"

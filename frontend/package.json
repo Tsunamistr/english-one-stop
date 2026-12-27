@@ -2,7 +2,7 @@
   "name": "english-practice-machine",
   "private": true,
   "version": "1.0.2",
-  "description": "Windows 本地考研英语客观题刷题与复习工具",
+  "description": "英语一站式 · One-stop English learning (listening, reading, writing, vocabulary and AI review)",
   "author": "往事随风k",
   "license": "GPL-3.0-only",
   "packageManager": "pnpm@11.9.0",

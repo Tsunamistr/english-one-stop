@@ -672,7 +672,7 @@ def chat(
     else:
         messages.append({"role": "user", "content": user_text})
     system_prompt = (
-        "你是英语刷题机中的考研英语学习助手。回答要准确、清晰、直接。"
+        "你是英语一站式中的考研英语学习助手。回答要准确、清晰、直接。"
         "用户可能在做题时提问，但除非用户明确要求，不要主动泄露当前题目的标准答案。"
     )
     if profile["system_prompt"].strip():

@@ -103,7 +103,7 @@ const groups = computed(() => [
         <div class="settings-hub-rows">
           <RouterLink class="settings-hub-row link" to="/help">
             <span class="settings-hub-row-icon"><BookOpen :size="19" /></span>
-            <span><strong>{{ t('How to use Quiet Desk', '使用帮助') }}</strong></span>
+            <span><strong>{{ t('How to use English One-Stop', '使用帮助') }}</strong></span>
             <b class="settings-hub-chevron" aria-hidden="true">›</b>
           </RouterLink>
           <a class="settings-hub-row link" href="https://api.xiaoheihe.cn/v3/bbs/app/api/web/share?h_camp=link&amp;h_src=YXBwX3NoYXJl&amp;link_id=0ad4723fda0b" target="_blank" rel="noopener noreferrer">

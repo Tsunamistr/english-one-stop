@@ -1511,18 +1511,18 @@ def export_package(
         "schemaVersion": "1.1" if any(p.get("examType") for p in manifest_papers) else "1.0",
         "packageId": package_id,
         "contentVersion": "1.0.0",
-        "title": f"英语刷题机导出题库 {package_suffix}",
+        "title": f"英语一站式导出题库 {package_suffix}",
         "subject": "考研英语（一）",
         "language": "en",
         "locale": "zh-CN",
-        "publisher": "英语刷题机用户",
+        "publisher": "英语一站式用户",
         "license": {
             "spdx": "NOASSERTION",
             "notice": "导出内容请根据原始来源和个人使用范围传播。",
         },
         "source": {
             "type": "local_export",
-            "description": "从英语刷题机本地题库导出",
+            "description": "从英语一站式本地题库导出",
         },
         "papers": manifest_papers,
         "features": {
@@ -1531,7 +1531,7 @@ def export_package(
             "hasAssets": bool(asset_payloads),
             "hasSubjective": has_subjective,
         },
-        "generator": {"name": "英语刷题机", "version": "0.1.0"},
+        "generator": {"name": "英语一站式", "version": "0.1.0"},
     }
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -1560,6 +1560,6 @@ def export_package(
                 archive.writestr(metadata["path"], data)
         archive.writestr(
             "LICENSE.txt",
-            "请根据题库原始来源确认传播范围。英语刷题机只负责数据交换格式。\n",
+            "请根据题库原始来源确认传播范围。英语一站式只负责数据交换格式。\n",
         )
     return buffer.getvalue(), f"english-practice-{package_suffix}.esq"

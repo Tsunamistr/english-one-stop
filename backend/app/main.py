@@ -64,7 +64,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="英语刷题机",
+    title="英语一站式",
     version="0.1.0",
     contact={"name": "往事随风k"},
     lifespan=lifespan,

@@ -1,12 +1,12 @@
 <div align="center">
 
-  <img src="docs/images/cover.webp" alt="English Practice Machine Windows cover" width="100%">
+  <img src="docs/images/cover.webp" alt="English One-Stop Windows cover" width="100%">
 
-  # English Practice Machine
+  # English One-Stop
 
-  **Open question banks · Your models · Local data · Practice freely**
+  **One-stop English learning · Question banks · Writing · Vocabulary · AI review**
 
-  A local Windows practice and review tool for English objective questions
+  A local all-in-one English learning workspace
 
   <p>
     <a href="README.md">简体中文</a> · <a href="docs/question-bank-format.md">Question-bank format</a> · <a href="LICENSE">GPL-3.0-only</a>

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://english-practice-machine.local/schemas/esq-1.0.schema.json",
-  "title": "英语刷题机 ESQ 1.0",
+  "title": "英语一站式 ESQ 1.0",
   "type": "object",
   "required": [
     "format",

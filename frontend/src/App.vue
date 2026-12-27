@@ -49,7 +49,7 @@ onMounted(() => {
     <aside class="sidebar" v-if="!route.path.startsWith('/practice')">
       <RouterLink class="brand" to="/">
         <span class="brand-mark" aria-hidden="true"><BookOpenText :size="24" :stroke-width="1.7" /></span>
-        <span class="brand-copy"><strong>{{ t('Quiet Desk', '英语刷题机') }}</strong><small>{{ t('English exam practice', '本地题库 · 静心学习') }}</small></span>
+        <span class="brand-copy"><strong>{{ t('English One-Stop', '英语一站式') }}</strong><small>{{ t('One-stop English learning', '一站式英语学习') }}</small></span>
       </RouterLink>
       <nav class="desktop-nav" aria-label="Main navigation">
         <RouterLink to="/"><House :size="21" :stroke-width="1.7" /><span>{{ t('Home', '首页') }}</span></RouterLink>

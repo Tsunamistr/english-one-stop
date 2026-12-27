@@ -512,7 +512,7 @@ def _label_published_paper(
 
 
 def _parse_args(argv: list[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="英语刷题机可恢复批量导入工具")
+    parser = argparse.ArgumentParser(description="英语一站式可恢复批量导入工具")
     parser.add_argument(
         "--source",
         required=True,

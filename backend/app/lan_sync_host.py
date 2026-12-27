@@ -75,7 +75,7 @@ class RequestBodyLimitMiddleware:
 
         await self.app(scope, replay_body, send)
 
-lan_sync_app = FastAPI(title="英语刷题机局域网同步", docs_url=None, redoc_url=None, openapi_url=None)
+lan_sync_app = FastAPI(title="英语一站式局域网同步", docs_url=None, redoc_url=None, openapi_url=None)
 lan_sync_app.add_middleware(
     RequestBodyLimitMiddleware,
     max_bytes=LAN_SYNC_MAX_REQUEST_BYTES,

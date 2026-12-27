@@ -15,7 +15,7 @@
 
 ## 使用前准备
 
-- 先启动 Windows 本地版英语刷题机。
+- 先启动 Windows 本地版英语一站式。
 - 在“模型与 API”中保存并启用基元律动配置。
 - Base URL 使用 `https://tokenrhythm.studio/v1`。
 - 拉取模型列表后选择 `deepseek-v4-flash`，或记录需要使用的模型 ID。

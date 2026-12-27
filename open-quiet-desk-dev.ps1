@@ -48,7 +48,7 @@ else {
     Add-Type -AssemblyName PresentationFramework
     [System.Windows.MessageBox]::Show(
         '源码开发服务未能就绪。请确认端口 8765 与 5173 空闲，然后在项目目录运行 .\start-dev.ps1 查看输出。',
-        '英语刷题机 · Quiet Desk 源码模式',
+        '英语一站式 · 源码模式',
         'OK',
         'Warning'
     ) | Out-Null
