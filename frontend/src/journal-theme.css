@@ -539,7 +539,7 @@ html:root body #app .page.glass-dashboard .masthead-aside .masthead-date {
 }
 html:root.dark body #app .page.glass-dashboard .checkin-card .checkin-cell.lit:not(.today) {
   background: var(--ledger-bg);
-  box-shadow: 3px 3px 0 var(--marker);
+  box-shadow: inset 0 0 0 1px #000, 2px 2px 0 var(--marker);
 }
 
 html:root body #app .page.glass-dashboard .dashboard-bank-row { margin-top: -8px; }
