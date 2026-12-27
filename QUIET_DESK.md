@@ -356,6 +356,18 @@
 - **调整**：按用户建议，`DashboardView.vue` 的 `.masthead-aside` 内部顺序改为**日期叶在上、登录统计在下**；两块仍为 204px 同宽、间距 10px，右列总高 150px，底边与左侧文案底部齐平。
 - **验证**：`pnpm run build` 通过；Playwright 路由拦截 3 周模拟摘要（不写入真实库）：1620 下日期叶 `y=164..244`、统计块 `y=254..314`，均 `x=1365..1569`；主标题 2 行，1440 / 1280 / 1180 均无横向溢出，0 console/page error；移动端规则不变（≤760px 隐藏统计、保留日期叶）。截图 `home-checkin-swapped-light-en.png`、`home-checkin-swapped-dark-zh.png`、`home-checkin-swapped-light-en-1440.png`、`home-checkin-swapped-light-en-1280.png`、`home-checkin-swapped-dark-zh-1180.png`。本轮只改模板顺序，未改后端与数据。
 
+### 第三十四轮：登录统计与日期卡内部网格对齐，间距拉开并做上下错位（2026-12-28，代码提交 `b128895`）
+
+- **反馈**：日期卡与登录统计间距 10px 太近；下方统计块外边缘虽与日期卡同宽，但内部元素与日期卡没有对齐锚点，像浮在旁边；最长统计与圆点顶部死板对齐，缺少设计感。
+- **前端（`DashboardView.vue`，纯前端改动）**：
+  - `.masthead-aside` 间距从 10px 增到 **18px**（日期叶 `y=156..236`，统计块 `y=254..314`），右列底边仍与左侧文案底部（314）齐平。
+  - 统计块不再撑满日期卡 204px 外框，而是收缩为 **164px 并右移 21px**，精确落在日期卡的内部文字列中：左缘 `x=1384` 与日期数字「28」左缘完全一致（偏差 0px），右缘 `x=1548` 与日期卡右侧月份/星期/年份文字右缘完全一致（偏差 0px）。
+  - 左侧统计列宽 55px，标签精简为 `Longest / 最长连续`，数字 1.9rem、单位 .82rem、列间距 7px；右侧圆点区宽 102px，仍为 8px 圆点 × 7 列 × 3 行、周一开头、墨色实心=已登录、空心环=今天、浅灰=未登录、更浅=未来；英文单位右缘距圆点区 8px，中文 22px，无重叠。
+  - 上下错位：`.checkin-stat { transform: translateY(8px) }`，标签与数字整体比圆点区下移 **8px**，与圆点顶部不再共用死板基线；卡片布局高度仍为 60px，底部圆点仍对齐文案底部。
+- **验证**：
+  - `pnpm run build` 通过；Playwright 路由拦截 3 周模拟摘要（不写入真实库）：1620 / 1440 / 1280 / 1180 下左对齐偏差与右对齐偏差均为 0px、日期到统计间距 18px、统计相对圆点下移 8px、主标题 2 行、无横向溢出、0 console/page error；760px 统计隐藏、日期可见。截图 `home-checkin-anchored-light-en.png`、`home-checkin-anchored-dark-zh.png`、`home-checkin-anchored-light-en-1440.png`、`home-checkin-anchored-light-en-1280.png`、`home-checkin-anchored-dark-zh-1180.png`。
+  - 未改后端与数据；真实 `activity_days` 保持实际使用记录的 `2026-12-28`（1 天）。
+
 ## 构建
 
 在 `frontend` 目录执行：
