@@ -27,6 +27,9 @@ def sample_feed(url="https://example.com/feed.xml", *, title="Example Journal"):
                 "published_at": "2026-12-20T08:00:00+00:00",
                 "word_count": 120,
                 "reading_minutes": 1,
+                "topic": "society",
+                "exam_words": 48,
+                "exam_coverage": 61.5,
             },
             {
                 "guid": "post-2",
@@ -39,6 +42,9 @@ def sample_feed(url="https://example.com/feed.xml", *, title="Example Journal"):
                 "published_at": "2026-12-21T08:00:00+00:00",
                 "word_count": 240,
                 "reading_minutes": 1,
+                "topic": "science",
+                "exam_words": 12,
+                "exam_coverage": 20.0,
             },
         ],
     }
@@ -57,12 +63,16 @@ class ReadingServiceTest(unittest.TestCase):
 
     def test_builtin_feeds_are_seeded_once(self):
         feeds = reading.list_feeds(self.db)
-        self.assertEqual([feed["builtin_key"] for feed in feeds if feed["is_builtin"]], ["conversation", "nasa", "sciencedaily"])
+        self.assertEqual(
+            [feed["builtin_key"] for feed in feeds if feed["is_builtin"]],
+            ["conversation-politics", "conversation-economy", "conversation-education", "conversation-arts",
+             "conversation-health", "conversation-environment", "psyche", "smithsonian", "npr"],
+        )
         first_id = feeds[0]["id"]
         reading.delete_feed(self.db, first_id)
         reading.ensure_builtin_feeds(self.db)
         remaining = [feed["builtin_key"] for feed in reading.list_feeds(self.db)]
-        self.assertNotIn("conversation", remaining)
+        self.assertNotIn("conversation-politics", remaining)
 
     def test_add_feed_fetches_sanitizes_and_dedupes(self):
         with patch.object(reading, "fetch_feed", return_value=sample_feed()) as fetch:
@@ -165,7 +175,7 @@ class ReadingServiceTest(unittest.TestCase):
             <outline type="rss" text="Feed One" xmlUrl="https://one.example/rss.xml" />
             <outline type="rss" text="Feed Two" xmlUrl="https://two.example/atom.xml" />
             <outline type="rss" text="Bad" xmlUrl="javascript:alert(1)" />
-            <outline type="rss" text="Conversation" xmlUrl="https://theconversation.com/us/articles.atom" />
+            <outline type="rss" text="Conversation" xmlUrl="https://theconversation.com/us/education/articles.atom" />
             <outline text="Folder without feed" />
           </outline>
         </body></opml>"""
@@ -181,6 +191,60 @@ class ReadingServiceTest(unittest.TestCase):
         self.assertEqual(invalid.exception.code, "reading_opml_invalid")
         # OPML feeds are imported without immediate network calls.
         self.assertTrue(all(feed["last_status"] == "pending" for feed in result["feeds"] if not feed["is_builtin"]))
+
+    def test_legacy_science_feeds_are_replaced_but_saved_articles_are_kept(self):
+        fresh = sqlite3.connect(":memory:")
+        fresh.row_factory = sqlite3.Row
+        fresh.executescript(SCHEMA)
+        fresh.execute("INSERT INTO app_migrations (migration_key) VALUES ('reading-builtin-feeds-v1')")
+        cursor = fresh.execute(
+            "INSERT INTO reading_feeds (title, url, site_url, category, is_builtin, builtin_key, enabled, last_status) "
+            "VALUES ('Old Conversation', 'https://theconversation.com/us/articles.atom', '', 'ideas', 1, 'conversation', 1, 'ok')"
+        )
+        old_id = int(cursor.lastrowid)
+        fresh.execute(
+            "INSERT INTO reading_articles (feed_id, guid, title, is_saved) VALUES (?, 'g1', 'Saved classic', 1)", (old_id,)
+        )
+        old_empty = fresh.execute(
+            "INSERT INTO reading_feeds (title, url, site_url, category, is_builtin, builtin_key, enabled, last_status) "
+            "VALUES ('NASA', 'https://www.nasa.gov/feed/', '', 'science', 1, 'nasa', 1, 'ok')"
+        ).lastrowid
+        fresh.execute("INSERT INTO reading_articles (feed_id, guid, title) VALUES (?, 'n1', 'Unsaved')", (int(old_empty),))
+        fresh.commit()
+        reading.ensure_builtin_feeds(fresh)
+        legacy = fresh.execute("SELECT * FROM reading_feeds WHERE id = ?", (old_id,)).fetchone()
+        self.assertEqual(legacy["builtin_key"], "legacy-conversation")
+        self.assertEqual(legacy["is_builtin"], 0)
+        self.assertEqual(legacy["enabled"], 0)
+        self.assertEqual(fresh.execute("SELECT title FROM reading_articles WHERE feed_id = ?", (old_id,)).fetchone()[0], "Saved classic")
+        self.assertIsNone(fresh.execute("SELECT 1 FROM reading_feeds WHERE id = ?", (int(old_empty),)).fetchone())
+        builtin_keys = {row["builtin_key"] for row in fresh.execute("SELECT builtin_key FROM reading_feeds WHERE is_builtin = 1")}
+        self.assertIn("conversation-education", builtin_keys)
+        self.assertIn("psyche", builtin_keys)
+        fresh.close()
+
+    def test_topic_classification_and_exam_word_metrics(self):
+        with patch.object(reading, "_kaoyan_words", return_value=frozenset({"student", "learning", "school", "government", "health"})):
+            hits, coverage = reading._exam_metrics("Student learning at school; school policy and health.")
+            self.assertEqual(hits, 4)
+            self.assertGreater(coverage, 40)
+            self.assertEqual(reading._exam_metrics(""), (0, 0.0))
+        self.assertEqual(reading.classify_topic("Students and teachers at school", "Education policy and university life"), "education")
+        self.assertEqual(reading.classify_topic("Climate change and renewable energy in the ocean", ""), "environment")
+        self.assertEqual(reading.classify_topic("A quiet afternoon", "", default="culture"), "culture")
+
+    def test_exam_sort_prioritizes_articles_with_exam_vocabulary(self):
+        with patch.object(reading, "fetch_feed", return_value=sample_feed()):
+            added = reading.add_feed(self.db, {"url": "https://example.com/feed.xml"})
+        feed_id = added["feed"]["id"]
+        latest = reading.list_articles(self.db, feed_id=feed_id)
+        self.assertEqual(latest["items"][0]["title"], "Second reading")
+        self.assertEqual(latest["items"][0]["exam_words"], 12)
+        self.assertEqual(latest["items"][1]["topic"], "society")
+        by_exam = reading.list_articles(self.db, feed_id=feed_id, sort="exam")
+        self.assertEqual(by_exam["sort"], "exam")
+        self.assertEqual(by_exam["items"][0]["title"], "First reading")
+        self.assertEqual(by_exam["items"][0]["exam_words"], 48)
 
     def test_feed_update_toggle_and_delete(self):
         with patch.object(reading, "fetch_feed", return_value=sample_feed()):
@@ -201,4 +265,3 @@ class ReadingServiceTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

@@ -54,6 +54,9 @@ type ArticleSummary = {
   is_saved: boolean
   word_count: number
   reading_minutes: number
+  topic: string
+  exam_words: number
+  exam_coverage: number
   feed_title: string
   feed_site_url: string
   feed_license: string
@@ -78,6 +81,7 @@ const total = ref(0)
 const counts = ref({ all: 0, unread: 0, saved: 0 })
 const selectedFeedId = ref<number | null>(null)
 const stateFilter = ref<ListState>('all')
+const sortMode = ref<'latest' | 'exam'>(localStorage.getItem('reading-sort') === 'exam' ? 'exam' : 'latest')
 const search = ref('')
 const loadingFeeds = ref(true)
 const loadingArticles = ref(false)
@@ -129,6 +133,7 @@ const listHeading = computed(() => {
   if (selectedFeed.value) return selectedFeed.value.title
   if (stateFilter.value === 'saved') return t('Saved articles', '收藏的文章')
   if (stateFilter.value === 'unread') return t('Unread articles', '未读文章')
+  if (sortMode.value === 'exam') return t('Exam-word picks', '考纲词优先')
   return t('Latest articles', '最新文章')
 })
 
@@ -158,7 +163,7 @@ async function loadFeeds() {
 }
 
 function articleUrl(limit = PAGE_SIZE, offset = 0) {
-  const params = new URLSearchParams({ state: stateFilter.value, limit: String(limit), offset: String(offset) })
+  const params = new URLSearchParams({ state: stateFilter.value, sort: sortMode.value, limit: String(limit), offset: String(offset) })
   if (selectedFeedId.value !== null) params.set('feed_id', String(selectedFeedId.value))
   if (search.value.trim()) params.set('search', search.value.trim())
   return `/reading/articles?${params.toString()}`
@@ -234,6 +239,13 @@ function chooseFeed(feedId: number | null) {
 function changeState(state: ListState) {
   if (stateFilter.value === state) return
   stateFilter.value = state
+  void loadArticles(true)
+}
+
+function setSort(mode: 'latest' | 'exam') {
+  if (sortMode.value === mode) return
+  sortMode.value = mode
+  try { localStorage.setItem('reading-sort', mode) } catch { /* storage is optional */ }
   void loadArticles(true)
 }
 
@@ -583,7 +595,7 @@ onBeforeUnmount(() => {
     <header class="page-head reading-head">
       <div>
         <h1>{{ t('Reading', '外刊阅读') }}</h1>
-        <p>{{ t('Fresh English articles from open feeds. Select any word to look it up offline and save it to your vocabulary.', '持续更新的英文外刊与资讯；阅读时选中单词即可查离线词典并加入单词本。') }}</p>
+        <p>{{ t('Politics, economy, education, culture and more — sorted by exam-word overlap. Select any word for offline lookup and vocabulary capture.', '政治、经济、教育、文化等常考主题外刊，可按考纲词覆盖优先排序；选中单词即可离线查词并加入单词本。') }}</p>
       </div>
       <div class="reading-head-actions">
         <button class="button secondary" type="button" :disabled="refreshing" @click="refreshAll(false)">
@@ -688,7 +700,13 @@ onBeforeUnmount(() => {
           </div>
           <div class="reading-list-head">
             <h2>{{ listHeading }}</h2>
-            <span v-if="total">{{ t(`${total} article${total === 1 ? '' : 's'}`, `${total} 篇文章`) }}</span>
+            <div class="reading-list-tools">
+              <span v-if="total">{{ t(`${total} article${total === 1 ? '' : 's'}`, `${total} 篇文章`) }}</span>
+              <div class="reading-sort" role="group" :aria-label="t('Sort articles', '文章排序')">
+                <button type="button" :class="{ active: sortMode === 'latest' }" :aria-pressed="sortMode === 'latest'" @click="setSort('latest')">{{ t('Latest', '最新') }}</button>
+                <button type="button" :class="{ active: sortMode === 'exam' }" :aria-pressed="sortMode === 'exam'" :title="t('Prioritise articles with more postgraduate exam vocabulary', '优先显示考纲词更多的文章')" @click="setSort('exam')">{{ t('Exam words', '考纲词优先') }}</button>
+              </div>
+            </div>
           </div>
 
           <div v-if="loadingArticles && !articles.length" class="reading-empty card" role="status" aria-busy="true">
@@ -735,6 +753,7 @@ onBeforeUnmount(() => {
                   <span v-if="article.published_at" class="reading-sep" aria-hidden="true">·</span>
                   <time v-if="article.published_at" :datetime="article.published_at">{{ relativeDate(article.published_at) }}</time>
                   <template v-if="article.reading_minutes"><span class="reading-sep" aria-hidden="true">·</span><span>{{ readingTime(article.reading_minutes) }}</span></template>
+                  <template v-if="article.exam_words > 0"><span class="reading-sep" aria-hidden="true">·</span><span class="reading-exam-badge" :title="t(`${article.exam_words} postgraduate wordbook words · ${article.exam_coverage}% of distinct words`, `包含 ${article.exam_words} 个考研大纲词 · 覆盖全文不同词的 ${article.exam_coverage}%`)">{{ t('Exam words', '考纲词') }} {{ article.exam_words }}</span></template>
                   <span v-if="!article.is_read" class="reading-unread-dot" :aria-label="t('Unread', '未读')"></span>
                 </span>
                 <strong class="reading-item-title">{{ article.title }}</strong>
@@ -853,9 +872,9 @@ onBeforeUnmount(() => {
 .reading-refresh-warning ul { margin: 3px 0 0; padding-left: 17px; }
 .reading-notice { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-left: 3px solid var(--marker); background: var(--primary-faint); color: var(--ink); font-size: .82rem; }
 
-.reading-layout { display: grid; grid-template-columns: 258px minmax(0, 1fr); gap: 20px; align-items: start; }
+.reading-layout { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 20px; align-items: start; }
 .reading-rail { display: flex; flex-direction: column; gap: 6px; padding: 14px 10px 12px; border-radius: 10px; border-color: var(--line-strong); position: sticky; top: 18px; }
-.reading-rail-item { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 7px; width: 100%; min-height: 38px; padding: 7px 9px; border: 0; border-radius: 5px; background: transparent; color: var(--ink-soft); font-family: var(--font-ui); font-size: .84rem; font-weight: 500; text-align: left; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.reading-rail-item { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 7px; width: 100%; min-height: 40px; padding: 6px 8px; border: 0; border-radius: 5px; background: transparent; color: var(--ink-soft); font-family: var(--font-ui); font-size: .84rem; font-weight: 500; text-align: left; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
 .reading-rail-item:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
 .reading-rail-item.active { background: var(--marker); color: #18203a; font-weight: 600; box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink) 62%, transparent); }
 .reading-rail-all { min-height: 42px; margin-bottom: 4px; padding: 8px 9px; border-bottom: 1px solid var(--line); border-radius: 5px; }
@@ -865,7 +884,7 @@ onBeforeUnmount(() => {
 .reading-rail-dot { width: 7px; height: 7px; margin-left: 3px; border-radius: 50%; background: var(--line-strong); }
 .reading-rail-item.active .reading-rail-dot { background: #18203a; }
 .reading-rail-item.off .reading-rail-name { opacity: .55; }
-.reading-rail-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reading-rail-name { display: -webkit-box; min-width: 0; overflow: hidden; line-height: 1.35; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-wrap: pretty; }
 .reading-rail-alert { display: inline-grid; place-items: center; width: 14px; height: 14px; margin-left: 5px; border-radius: 50%; background: var(--danger-soft); color: var(--danger); font-size: .65rem; font-weight: 700; vertical-align: 1px; }
 .reading-rail-count { min-width: 22px; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted); font-size: .7rem; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
 .reading-rail-item.active .reading-rail-count { background: color-mix(in srgb, #18203a 14%, transparent); color: #18203a; }
@@ -889,7 +908,13 @@ onBeforeUnmount(() => {
 .reading-search { display: flex; align-items: center; gap: 7px; min-width: 220px; max-width: 300px; flex: 0 1 280px; min-height: 40px; padding: 0 11px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--muted); }
 .reading-search:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--focus); color: var(--primary); }
 .reading-search input { width: 100%; min-width: 0; height: 36px; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: .84rem; }
-.reading-list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.reading-list-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
+.reading-list-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.reading-list-tools > span { color: var(--muted); font-size: .78rem; }
+.reading-sort { display: inline-flex; align-items: center; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.reading-sort button { min-height: 28px; padding: 4px 9px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font-family: var(--font-ui); font-size: .74rem; font-weight: 550; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.reading-sort button:hover { color: var(--ink); }
+.reading-sort button.active { background: var(--ink); color: var(--surface); }
 .reading-list-head h2 { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: 1.32rem; font-weight: 560; line-height: 1.25; letter-spacing: -.012em; }
 .reading-list-head span { color: var(--muted); font-size: .78rem; }
 
@@ -902,6 +927,7 @@ onBeforeUnmount(() => {
 .reading-source { color: var(--primary); font-weight: 600; }
 .reading-sep { opacity: .55; }
 .reading-unread-dot { width: 6px; height: 6px; margin-left: 3px; border-radius: 50%; background: var(--primary); }
+.reading-exam-badge { padding: 1px 6px; border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--line)); border-radius: 4px; background: var(--primary-faint); color: var(--primary); font-size: .67rem; font-weight: 600; line-height: 1.45; font-variant-numeric: tabular-nums; }
 .reading-item-title { color: var(--ink); font-family: var(--font-display); font-size: 1.15rem; font-weight: 560; line-height: 1.3; letter-spacing: -.008em; text-wrap: pretty; }
 .reading-item-summary { display: -webkit-box; margin: 1px 0 0; overflow: hidden; color: var(--muted); font-size: .82rem; line-height: 1.6; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-wrap: pretty; }
 .reading-save-button { display: grid; place-items: center; width: 34px; height: 34px; margin: 11px 12px 0 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
@@ -1002,7 +1028,7 @@ onBeforeUnmount(() => {
 
 .spin { animation: reading-spin .9s linear infinite; }
 @keyframes reading-spin { to { transform: rotate(360deg); } }
-@media (max-width: 1020px) {
+@media (max-width: 1180px) {
   .reading-layout { grid-template-columns: minmax(0, 1fr); }
   .reading-rail { position: static; }
   .reading-rail-list { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }

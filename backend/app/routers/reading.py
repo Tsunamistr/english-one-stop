@@ -61,12 +61,13 @@ def reading_articles(
     state: Literal["all", "unread", "saved"] = "all",
     feed_id: int | None = Query(default=None, ge=1),
     search: str = Query(default="", max_length=120),
+    sort: Literal["latest", "exam"] = "latest",
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     connection: sqlite3.Connection = Depends(get_db),
 ) -> dict:
     return service.list_articles(
-        connection, state=state, feed_id=feed_id, search=search, limit=limit, offset=offset
+        connection, state=state, feed_id=feed_id, search=search, sort=sort, limit=limit, offset=offset
     )
 
 

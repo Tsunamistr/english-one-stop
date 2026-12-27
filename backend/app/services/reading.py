@@ -9,6 +9,7 @@ from __future__ import annotations
 import concurrent.futures
 import hashlib
 import re
+from functools import lru_cache
 import sqlite3
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
@@ -21,6 +22,7 @@ import httpx
 from lxml import html as lxml_html
 
 from ..api_errors import ApiError
+from . import dictionary
 
 FEED_TIMEOUT_SECONDS = 15.0
 MAX_FEED_BYTES = 6 * 1024 * 1024
@@ -32,33 +34,102 @@ FEED_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) EnglishOneStop/1.0 
 
 BUILTIN_FEEDS: tuple[dict[str, Any], ...] = (
     {
-        "builtin_key": "conversation",
-        "title": "The Conversation",
-        "url": "https://theconversation.com/us/articles.atom",
-        "site_url": "https://theconversation.com/us",
-        "description": "Academic voices on news, science, health and society. Full-text feed under CC BY-ND 4.0.",
-        "category": "ideas",
+        "builtin_key": "conversation-politics",
+        "title": "The Conversation · Politics + Society",
+        "url": "https://theconversation.com/us/politics/articles.atom",
+        "site_url": "https://theconversation.com/us/politics",
+        "description": "Politics, government and society explained by academics. Full-text feed under CC BY-ND 4.0.",
+        "category": "society",
         "license": "CC BY-ND 4.0",
     },
     {
-        "builtin_key": "nasa",
-        "title": "NASA Breaking News",
-        "url": "https://www.nasa.gov/feed/",
-        "site_url": "https://www.nasa.gov/",
-        "description": "Space missions, Earth science and astronomy updates from NASA.",
-        "category": "science",
-        "license": "Public domain · NASA media guidelines",
+        "builtin_key": "conversation-economy",
+        "title": "The Conversation · Economy",
+        "url": "https://theconversation.com/us/business/articles.atom",
+        "site_url": "https://theconversation.com/us/business",
+        "description": "Economy, business, work and finance. Full-text feed under CC BY-ND 4.0.",
+        "category": "economy",
+        "license": "CC BY-ND 4.0",
     },
     {
-        "builtin_key": "sciencedaily",
-        "title": "ScienceDaily",
-        "url": "https://www.sciencedaily.com/rss/all.xml",
-        "site_url": "https://www.sciencedaily.com/",
-        "description": "Research news across science, health and technology. Summaries link to the original articles.",
-        "category": "science",
+        "builtin_key": "conversation-education",
+        "title": "The Conversation · Education",
+        "url": "https://theconversation.com/us/education/articles.atom",
+        "site_url": "https://theconversation.com/us/education",
+        "description": "Schools, universities, learning and education policy. Full-text feed under CC BY-ND 4.0.",
+        "category": "education",
+        "license": "CC BY-ND 4.0",
+    },
+    {
+        "builtin_key": "conversation-arts",
+        "title": "The Conversation · Arts + Culture",
+        "url": "https://theconversation.com/us/arts/articles.atom",
+        "site_url": "https://theconversation.com/us/arts",
+        "description": "Books, film, art, history and culture. Full-text feed under CC BY-ND 4.0.",
+        "category": "culture",
+        "license": "CC BY-ND 4.0",
+    },
+    {
+        "builtin_key": "conversation-health",
+        "title": "The Conversation · Health",
+        "url": "https://theconversation.com/us/health/articles.atom",
+        "site_url": "https://theconversation.com/us/health",
+        "description": "Medicine, public health, psychology and wellbeing. Full-text feed under CC BY-ND 4.0.",
+        "category": "health",
+        "license": "CC BY-ND 4.0",
+    },
+    {
+        "builtin_key": "conversation-environment",
+        "title": "The Conversation · Environment",
+        "url": "https://theconversation.com/us/environment/articles.atom",
+        "site_url": "https://theconversation.com/us/environment",
+        "description": "Climate, energy, ecology and sustainability. Full-text feed under CC BY-ND 4.0.",
+        "category": "environment",
+        "license": "CC BY-ND 4.0",
+    },
+    {
+        "builtin_key": "psyche",
+        "title": "Psyche · Psychology",
+        "url": "https://psyche.co/feed.rss",
+        "site_url": "https://psyche.co/",
+        "description": "Short essays on psychology, behaviour and ideas. Summaries link to the original.",
+        "category": "psychology",
+        "license": "RSS feed · personal reading",
+    },
+    {
+        "builtin_key": "smithsonian",
+        "title": "Smithsonian · History & Culture",
+        "url": "https://www.smithsonianmag.com/rss/latest_articles/",
+        "site_url": "https://www.smithsonianmag.com/",
+        "description": "History, art, culture and discovery stories. Summaries link to the original.",
+        "category": "history",
+        "license": "RSS feed · personal reading",
+    },
+    {
+        "builtin_key": "npr",
+        "title": "NPR · World News",
+        "url": "https://feeds.npr.org/1001/rss.xml",
+        "site_url": "https://www.npr.org/",
+        "description": "Daily current affairs and world news.",
+        "category": "news",
         "license": "RSS feed · personal reading",
     },
 )
+
+# Topic keyword groups tuned to common postgraduate / CET reading themes.
+TOPIC_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "society": ("society", "social", "community", "family", "gender", "race", "immigra", "inequal", "urban", "city", "housing", "crime", "police", "media", "youth", "generation", "population", "rural", "poverty", "welfare"),
+    "politics": ("politic", "government", "congress", "parliament", "election", "senate", "vote", "democracy", "policy", "president", "minister", "lawmaker", "court", "constitution", "war", "diploma", "republican", "democrat"),
+    "economy": ("econom", "business", "market", "trade", "finance", "financial", "bank", "inflation", "tax", "company", "industry", "worker", "job", "employment", "wage", "invest", "profit", "consumer", "price", "tariff", "startup"),
+    "education": ("educat", "student", "school", "university", "college", "teacher", "learning", "curriculum", "exam", "campus", "classroom", "degree", "tuition", "literacy", "academic", "scholarship"),
+    "culture": ("culture", "cultural", "arts", "artist", "artists", "artwork", "artworks", "book", "books", "film", "films", "music", "museum", "museums", "literature", "literary", "history", "histor", "theatre", "theater", "novel", "novels", "author", "authors", "painting", "paintings", "festival", "festivals", "religion", "architecture", "poet", "poetry", "exhibition"),
+    "health": ("health", "disease", "medical", "medicine", "doctor", "hospital", "patient", "mental", "diet", "sleep", "cancer", "virus", "vaccine", "therapy", "clinic", "drug", "nutrition", "disorder", "symptom"),
+    "environment": ("climate", "environment", "energy", "carbon", "pollution", "nature", "wildlife", "species", "ocean", "forest", "sustainab", "ecolog", "biodivers", "emission", "renewable", "water", "planet", "temperature"),
+    "psychology": ("psycholog", "behaviour", "behavior", "emotion", "memory", "attention", "anxiety", "depress", "happiness", "cognitive", "personality", "motivation", "stress", "loneliness", "habit", "mind", "empathy"),
+    "science": ("science", "scientist", "research", "space", "nasa", "physics", "biology", "genome", "technology", "algorithm", "artificial intelligence", "robot", "quantum", "experiment", "laboratory", "discovery", "astronomy"),
+}
+
+LEGACY_BUILTIN_KEYS = ("conversation", "nasa", "sciencedaily")
 
 DROP_TAGS = {
     "script", "style", "noscript", "iframe", "object", "embed", "form", "input",
@@ -217,6 +288,58 @@ def _first_image(html_text: str) -> str:
     return match.group(1) if match else ""
 
 
+_TOPIC_PATTERNS: dict[str, re.Pattern[str]] | None = None
+
+
+def _topic_patterns() -> dict[str, re.Pattern[str]]:
+    global _TOPIC_PATTERNS
+    if _TOPIC_PATTERNS is None:
+        _TOPIC_PATTERNS = {
+            topic: re.compile(
+                r"\b(?:" + "|".join(re.escape(word) + r"[a-z]*" for word in words) + r")\b",
+                re.IGNORECASE,
+            )
+            for topic, words in TOPIC_KEYWORDS.items()
+        }
+    return _TOPIC_PATTERNS
+
+
+def classify_topic(*parts: Any, default: str = "general") -> str:
+    text = " ".join(clean_text(part) for part in parts if part)
+    if not text:
+        return default
+    best_topic = default
+    best_score = 0
+    patterns = _topic_patterns()
+    for topic, pattern in patterns.items():
+        score = len(pattern.findall(text))
+        if score > best_score:
+            best_topic, best_score = topic, score
+    return best_topic
+
+
+@lru_cache(maxsize=1)
+def _kaoyan_words() -> frozenset[str]:
+    """Postgraduate exam wordbook used to estimate vocabulary overlap."""
+    try:
+        return frozenset(word.lower() for word in dictionary.book_words("kaoyan"))
+    except Exception:
+        return frozenset()
+
+
+def _exam_metrics(text: str) -> tuple[int, float]:
+    words = [word.lower().strip("'’") for word in re.findall(r"[A-Za-z][A-Za-z'’\-]*", text)]
+    words = [word for word in words if len(word) > 1]
+    if not words:
+        return 0, 0.0
+    vocabulary = _kaoyan_words()
+    if not vocabulary:
+        return 0, 0.0
+    unique = set(words)
+    hits = unique & vocabulary
+    return len(hits), round(len(hits) / len(unique) * 100, 1)
+
+
 def fetch_feed(url: str) -> dict[str, Any]:
     """Download and parse one feed. Network failures become ApiError."""
     url = normalize_feed_url(url)
@@ -288,6 +411,8 @@ def fetch_feed(url: str) -> dict[str, Any]:
             summary = summary.rstrip(" ,.;:") + "…"
         words = len(re.findall(r"[A-Za-z][A-Za-z'’\-]*", plain))
         reading_minutes = max(1, round(words / 220)) if words else 0
+        topic = classify_topic(title, summary_plain or plain)
+        exam_words, exam_coverage = _exam_metrics(f"{title} {plain}")
         published_at = _entry_published_at(entry)
         guid = clean_text(entry.get("id") or entry.get("guid") or link or "")
         if not guid:
@@ -310,6 +435,9 @@ def fetch_feed(url: str) -> dict[str, Any]:
             "published_at": published_at,
             "word_count": words,
             "reading_minutes": reading_minutes,
+            "topic": topic,
+            "exam_words": exam_words,
+            "exam_coverage": exam_coverage,
         })
     return {
         "title": feed_title[:200],
@@ -321,10 +449,27 @@ def fetch_feed(url: str) -> dict[str, Any]:
 
 def ensure_builtin_feeds(connection: sqlite3.Connection) -> None:
     done = connection.execute(
-        "SELECT 1 FROM app_migrations WHERE migration_key = 'reading-builtin-feeds-v1'"
+        "SELECT 1 FROM app_migrations WHERE migration_key = 'reading-builtin-feeds-v2'"
     ).fetchone()
     if done:
         return
+    # v1 shipped science-heavy feeds. Replace them with the topic-balanced set;
+    # legacy feeds that still own saved articles are kept as paused custom feeds.
+    legacy_rows = connection.execute(
+        "SELECT * FROM reading_feeds WHERE is_builtin = 1 AND builtin_key IN ('conversation', 'nasa', 'sciencedaily')"
+    ).fetchall()
+    for row in legacy_rows:
+        saved = connection.execute(
+            "SELECT COUNT(*) FROM reading_articles WHERE feed_id = ? AND is_saved = 1", (row["id"],)
+        ).fetchone()[0]
+        if saved:
+            connection.execute(
+                "UPDATE reading_feeds SET is_builtin = 0, builtin_key = ?, enabled = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (f"legacy-{row['builtin_key']}", row["id"]),
+            )
+        else:
+            connection.execute("DELETE FROM reading_articles WHERE feed_id = ?", (row["id"],))
+            connection.execute("DELETE FROM reading_feeds WHERE id = ?", (row["id"],))
     for feed in BUILTIN_FEEDS:
         connection.execute(
             """
@@ -338,7 +483,7 @@ def ensure_builtin_feeds(connection: sqlite3.Connection) -> None:
             ),
         )
     connection.execute(
-        "INSERT OR IGNORE INTO app_migrations (migration_key) VALUES ('reading-builtin-feeds-v1')"
+        "INSERT OR IGNORE INTO app_migrations (migration_key) VALUES ('reading-builtin-feeds-v2')"
     )
     connection.commit()
 
@@ -396,6 +541,12 @@ def _store_entries(connection: sqlite3.Connection, feed: sqlite3.Row, info: dict
     feed_id = int(feed["id"])
     new_count = 0
     for entry in info.get("entries", []):
+        topic = str(entry.get("topic") or "").strip()
+        feed_category = str(feed["category"] or "").strip()
+        if not topic or topic == "general":
+            topic = feed_category if feed_category and feed_category != "custom" else (topic or "general")
+        exam_words = int(entry.get("exam_words") or 0)
+        exam_coverage = float(entry.get("exam_coverage") or 0)
         exists = connection.execute(
             "SELECT 1 FROM reading_articles WHERE feed_id = ? AND guid = ?",
             (feed_id, entry["guid"]),
@@ -406,8 +557,8 @@ def _store_entries(connection: sqlite3.Connection, feed: sqlite3.Row, info: dict
             """
             INSERT INTO reading_articles
                 (feed_id, guid, title, link, author, summary, content_html, image_url,
-                 published_at, word_count, reading_minutes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 published_at, word_count, reading_minutes, topic, exam_words, exam_coverage)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(feed_id, guid) DO UPDATE SET
                 title = excluded.title,
                 link = excluded.link,
@@ -419,12 +570,16 @@ def _store_entries(connection: sqlite3.Connection, feed: sqlite3.Row, info: dict
                 published_at = excluded.published_at,
                 word_count = excluded.word_count,
                 reading_minutes = excluded.reading_minutes,
+                topic = excluded.topic,
+                exam_words = excluded.exam_words,
+                exam_coverage = excluded.exam_coverage,
                 fetched_at = CURRENT_TIMESTAMP
             """,
             (
                 feed_id, entry["guid"], entry["title"], entry["link"], entry["author"],
                 entry["summary"], entry["content_html"], entry["image_url"],
                 entry["published_at"], entry["word_count"], entry["reading_minutes"],
+                topic, exam_words, exam_coverage,
             ),
         )
     now = utc_now_iso()
@@ -628,11 +783,13 @@ def list_articles(
     state: str = "all",
     feed_id: int | None = None,
     search: str = "",
+    sort: str = "latest",
     limit: int = 50,
     offset: int = 0,
 ) -> dict[str, Any]:
     if state not in {"all", "unread", "saved"}:
         state = "all"
+    sort_mode = "exam" if sort == "exam" else "latest"
     conditions = ["1 = 1"]
     params: list[Any] = []
     if feed_id is not None:
@@ -649,6 +806,11 @@ def list_articles(
         search_sql = " AND (a.title LIKE ? OR a.summary LIKE ? OR a.author LIKE ?)"
         needle = f"%{search_text}%"
         search_params = [needle, needle, needle]
+    order_sql = (
+        "a.exam_words DESC, a.exam_coverage DESC, datetime(a.published_at) DESC, a.id DESC"
+        if sort_mode == "exam"
+        else "datetime(a.published_at) DESC, a.id DESC"
+    )
     size = max(1, min(100, int(limit or 50)))
     start = max(0, int(offset or 0))
     count_row = connection.execute(
@@ -659,12 +821,13 @@ def list_articles(
         f"""
         SELECT a.id, a.feed_id, a.title, a.link, a.author, a.summary, a.published_at,
                a.fetched_at, a.is_read, a.is_saved, a.word_count, a.reading_minutes, a.image_url,
+               a.topic, a.exam_words, a.exam_coverage,
                f.title AS feed_title, f.site_url AS feed_site_url, f.license AS feed_license,
                f.is_builtin AS feed_is_builtin, f.builtin_key AS feed_builtin_key
         FROM reading_articles a
         JOIN reading_feeds f ON f.id = a.feed_id
         WHERE {' AND '.join(conditions)}{search_sql}
-        ORDER BY datetime(a.published_at) DESC, a.id DESC
+        ORDER BY {order_sql}
         LIMIT ? OFFSET ?
         """,
         [*params, *search_params, size, start],
@@ -694,6 +857,7 @@ def list_articles(
         "items": items,
         "total": total,
         "state": state,
+        "sort": sort_mode,
         "feed_id": feed_id,
         "search": search_text,
         "counts": {

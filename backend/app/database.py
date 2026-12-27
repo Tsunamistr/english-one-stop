@@ -302,6 +302,9 @@ CREATE TABLE IF NOT EXISTS reading_articles (
     is_saved INTEGER NOT NULL DEFAULT 0,
     word_count INTEGER NOT NULL DEFAULT 0,
     reading_minutes INTEGER NOT NULL DEFAULT 0,
+    topic TEXT NOT NULL DEFAULT 'general',
+    exam_words INTEGER NOT NULL DEFAULT 0,
+    exam_coverage REAL NOT NULL DEFAULT 0,
     UNIQUE(feed_id, guid)
 );
 
@@ -820,6 +823,9 @@ def _run_migrations(connection: sqlite3.Connection) -> None:
     _ensure_column(connection, "vocabulary_entries", "fsrs_step", "INTEGER")
     _ensure_column(connection, "vocabulary_entries", "fsrs_stability", "REAL NOT NULL DEFAULT 0")
     _ensure_column(connection, "vocabulary_entries", "fsrs_difficulty", "REAL NOT NULL DEFAULT 0")
+    _ensure_column(connection, "reading_articles", "topic", "TEXT NOT NULL DEFAULT 'general'")
+    _ensure_column(connection, "reading_articles", "exam_words", "INTEGER NOT NULL DEFAULT 0")
+    _ensure_column(connection, "reading_articles", "exam_coverage", "REAL NOT NULL DEFAULT 0")
     _ensure_column(connection, 'wrong_stats', 'attempt_ledger', 'TEXT')
     _ensure_column(connection, 'practice_sessions', 'sync_id', 'TEXT')
     _ensure_column(connection, 'practice_sessions', 'updated_at', 'TEXT')
