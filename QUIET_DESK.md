@@ -114,6 +114,12 @@
 - 侧栏底部便签去掉图标与大色块，改为蓝色竖线 + 两行文字：`Your desk, your pace. / Progress stays on this device.`（中文「你的书桌，你的节奏。/ 学习记录仅保存在本机。」）。
 - 验证：`pnpm run build` 通过；明暗英文/中文首页截图见 `../english-practice-machine-design/english-redesign/home-light-1620.png`、`home-dark-1620.png`、`brand-one-stop-en-1620.png`、`brand-one-stop-zh-1620.png`，无 console/page error。
 
+### 第十四轮：题库管理弹窗重排与控件样式修正（2026-12-27，代码提交 `18ef27c`）
+
+- 题库切换器把 `Manage` 按钮与 `.bank-manager` 弹窗包进 `.bank-manage-anchor`（`position: relative`），弹窗从原先相对整个 switcher 偏移改为 `top: calc(100% + 8px); left: 0`，直接贴在 `Manage` 按钮正下方左对齐；弹窗宽度 440px，阴影/圆角/内边距统一。
+- 弹窗内部重新布局：创建输入框改成主题化的 40px 高、9px 圆角、`var(--surface)` 底与 `var(--line-strong)` 边，聚焦蓝边 + focus ring；`Create` 按钮同样 40px 高并把 `+` 与文字收紧；列表行 `Rename / Delete` 从红色实心大按钮改为 32px 高轻量文字按钮（Rename muted、Delete 红色文字 + hover 红底浅底），行高与分隔线重新统一；修正了 Dashboard 路由后加载的 `.bank-switcher-main .button` 样式覆盖 Create 高度的问题。
+- 验证：`pnpm run build` 通过；Playwright 实测弹窗左缘与 Manage 按钮一致（`732.14 = 732.14`）、间距 8px，输入框 40px、Create 40px、Rename/Delete 32px 且 Delete 背景透明；明暗截图见 `../english-practice-machine-design/english-redesign/bank-manager-light-1620.png` / `bank-manager-dark-1620.png` 及 `bank-manager-*-zoom.png`，无 console/page error。
+
 ## 构建
 
 在 `frontend` 目录执行：
