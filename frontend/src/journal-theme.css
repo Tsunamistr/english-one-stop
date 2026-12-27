@@ -538,7 +538,8 @@ html:root body #app .page.glass-dashboard .masthead-aside .masthead-date {
   justify-content: space-between;
 }
 html:root.dark body #app .page.glass-dashboard .checkin-card .checkin-cell.lit:not(.today) {
-  box-shadow: 2px 2px 0 rgba(0, 0, 0, .45);
+  background: rgba(0, 0, 0, .55);
+  box-shadow: 3px 3px 0 var(--marker);
 }
 
 html:root body #app .page.glass-dashboard .dashboard-bank-row { margin-top: -8px; }
