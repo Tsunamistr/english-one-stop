@@ -397,6 +397,23 @@
   - `pnpm run build` 通过；Playwright 路由拦截 4 周模拟摘要：1620 下日期卡 `y=118..198`，标签 `y=210..223`，大数字 8 `y=226..267`（41px 高），圆点区 `y=234..314`；`unitExists=0`，卡片可见文本为 `Longest streak | 8 | M | T | W | T | F | S | S`；`weekdaysAligned=true`、`cellsAligned=true`；数字/标签与圆点包围盒无重叠；1440/1280/1180 主标题均 2 行、无溢出、0 console/page error；760px 统计隐藏、日期可见。截图 `home-checkin-final-light-en.png`、`home-checkin-final-dark-zh.png`、`home-checkin-final-light-en-1440.png`、`home-checkin-final-light-en-1280.png`、`home-checkin-final-dark-zh-1180.png`。
   - 本轮未改后端与数据；真实 `activity_days` 保持实际使用记录的 `2026-12-28`（1 天）。
 
+### 第三十八轮：把登录圆点表向左“怼”近数字（2026-12-28，代码提交 `29ead0e`）
+
+- **反馈**：用户希望左侧统计与右侧圆点表的水平间隔再近一些，把“登录表格”往数字方向怼进去。
+- **前端（`DashboardView.vue`）**：`.checkin-card` 左列 86px → **56px**、列间距 6px → **2px**；圆点区由 112px 扩为 **146px**（7 列 8px 圆点两端对齐，列距约 15px），左缘从 `x=1457` 移到 **`x=1423`**（向数字靠近 34px），右缘仍与日期卡右边对齐（`x=1569`）；标签 `Longest streak` 右端位于 `x=1448`，与下方圆点区有 30px 以上垂直间距（此轮时 11px），无文字遮挡。
+- **验证**：Playwright 模拟 4 周摘要：1620 下数字文字右缘到圆点区从 69px 缩到 **32px**，28 个圆点仍规整 7×4，无溢出、0 console/page error。截图 `home-checkin-snug-*.png`。
+
+### 第三十九轮：放大输入数字、拉开与日期卡间距，圆点表顶对齐数字腰部（2026-12-28，代码提交 `5fe9752`）
+
+- **反馈**：上一版把数字上移过多，导致「最长连续登录」紧贴日期卡（标签距日期卡仅 6px），且 2.4rem 的数字偏小。
+- **前端（`DashboardView.vue`）**：
+  - 标签 `.68rem`（原 .61rem），大数字 **3.15rem**（原 2.4rem，文字高 60px）；`.masthead-aside` 间距 36px → **54px**；`.checkin-stat { transform: translateY(-34px) }`（原 -30）；`.checkin-dots { transform: translateY(10px) }`（原 +6）。
+  - 最终几何（1620 英文）：日期卡 `y=100..180`，标签 `y=200..214`（距日期卡 **20px**），大数字文字 `y=214..274`（中腰 **244**），圆点区 `y=244..324` —— **表格顶部（星期字母顶）与数字腰部偏差 0px**；圆点区底部比左侧文案基线（314）低 10px，距题库切换行（342）仍有 18px。
+  - 多位数保护：按数字位数添加 `.is-double / .is-triple / .is-many`，两位数 2.35rem、三位数 1.6rem、四位数及以上 1.2rem，并分别微调上移量（-26 / -19 / -10px）保持腰部对齐；模拟最长连续 28 天验证：数字宽 51px、到圆点 7px、腰部对齐偏差 0px、无重叠。
+- **验证**：
+  - `pnpm run build` 通过；Playwright 路由拦截 4 周模拟摘要：1620/1440/1280/1180 中英文主标题均 2 行、无横向溢出、0 console/page error；`overlapLabelDate / overlapLabelDots / overlapNumDots / overlapDotsBank` 全为 false；760px 统计隐藏、日期可见。截图 `home-checkin-balance-light-en.png`、`home-checkin-balance-dark-zh.png`、`home-checkin-balance-light-en-1440.png`、`home-checkin-balance-light-en-1280.png`、`home-checkin-balance-dark-zh-1180.png`、`home-checkin-balance-double-digit-en.png`。
+  - 本轮未改后端；真实 `activity_days` 保持实际使用记录的 `2026-12-28`（1 天）。
+
 ## 构建
 
 在 `frontend` 目录执行：
