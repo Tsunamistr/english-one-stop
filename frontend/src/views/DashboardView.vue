@@ -270,14 +270,7 @@ async function randomPractice(type: string) {
         >
           <div class="checkin-head">
             <span class="checkin-label"><CalendarCheck2 :size="13" aria-hidden="true" />{{ t('Login streak', '登录统计') }}</span>
-            <span class="checkin-range">{{ t(`Last ${activityState.summary.weeks} weeks`, `近 ${activityState.summary.weeks} 周`) }}</span>
-          </div>
-          <div class="checkin-streak">
-            <strong class="checkin-number">{{ activityState.summary.longest_streak }}</strong>
-            <span class="checkin-number-copy">
-              <b>{{ t(activityState.summary.longest_streak === 1 ? 'day' : 'days', '天') }}</b>
-              <small>{{ t('Longest streak', '最长连续登录') }}</small>
-            </span>
+            <span class="checkin-best">{{ t('Longest', '最长连续') }} <strong>{{ activityState.summary.longest_streak }}</strong> {{ t(activityState.summary.longest_streak === 1 ? 'day' : 'days', '天') }}</span>
           </div>
           <div class="checkin-weekdays" aria-hidden="true">
             <span v-for="(initial, index) in checkinWeekdayInitials" :key="`weekday-${index}`">{{ initial }}</span>
@@ -435,110 +428,89 @@ async function randomPractice(type: string) {
   flex: none;
   flex-direction: column;
   align-items: flex-end;
-  gap: 12px;
-  width: 250px;
+  gap: 16px;
+  width: 208px;
 }
 .checkin-card {
-  --checkin-cell: 16px;
+  --checkin-dot: 8px;
   display: grid;
   width: 100%;
-  padding: 13px 16px 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .checkin-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 5px;
+  margin-bottom: 10px;
 }
 .checkin-label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   color: var(--muted);
   font-family: var(--font-ui);
-  font-size: .68rem;
+  font-size: .65rem;
   font-weight: 650;
   line-height: 1.2;
   letter-spacing: .07em;
   text-transform: uppercase;
   white-space: nowrap;
 }
-.checkin-label svg { flex: none; color: var(--primary); }
-.checkin-range {
+.checkin-label svg { flex: none; opacity: .85; }
+.checkin-best {
   color: var(--muted);
   font-family: var(--font-ui);
-  font-size: .66rem;
+  font-size: .67rem;
   font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
-}
-.checkin-streak { display: flex; align-items: flex-end; gap: 9px; margin-bottom: 11px; }
-.checkin-number {
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 2.55rem;
-  font-weight: 500;
-  line-height: .86;
-  letter-spacing: -.04em;
   font-variant-numeric: tabular-nums;
 }
-.checkin-number-copy { display: grid; gap: 1px; padding-bottom: 1px; }
-.checkin-number-copy b {
+.checkin-best strong {
+  margin: 0 1px;
   color: var(--ink);
-  font-family: var(--font-editorial);
-  font-size: .95rem;
-  font-style: italic;
-  font-weight: 500;
-  line-height: 1.1;
-}
-.checkin-number-copy small {
-  color: var(--muted);
-  font-family: var(--font-ui);
-  font-size: .7rem;
-  line-height: 1.3;
-  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 540;
+  line-height: 1;
+  letter-spacing: -.02em;
 }
 .checkin-weekdays {
   display: grid;
-  grid-template-columns: repeat(7, var(--checkin-cell));
+  grid-template-columns: repeat(7, var(--checkin-dot));
   justify-content: space-between;
-  margin-bottom: 5px;
+  margin-bottom: 9px;
 }
 .checkin-weekdays span {
   display: grid;
   place-items: center;
   color: var(--muted);
   font-family: var(--font-ui);
-  font-size: .6rem;
+  font-size: .66rem;
   font-weight: 600;
   line-height: 1;
+  letter-spacing: .02em;
 }
 .checkin-grid {
   display: grid;
-  grid-template-columns: repeat(7, var(--checkin-cell));
+  grid-template-columns: repeat(7, var(--checkin-dot));
   justify-content: space-between;
-  row-gap: 6px;
+  row-gap: 12px;
 }
 .checkin-cell {
   display: block;
-  width: var(--checkin-cell);
-  height: var(--checkin-cell);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 4%, transparent);
-  transition: background-color .15s ease, box-shadow .15s ease;
+  width: var(--checkin-dot);
+  height: var(--checkin-dot);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
+  transition: background-color .15s ease;
 }
-.checkin-cell.lit {
-  background: var(--marker);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 24%, transparent);
+.checkin-cell.lit { background: var(--ink); }
+.checkin-cell.future { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.checkin-cell.today {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
-.checkin-cell.future { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 50%, transparent); }
-.checkin-cell.today { position: relative; z-index: 1; outline: 1.5px solid var(--ink); outline-offset: 1px; }
 @media (max-width: 760px) {
   .masthead-aside { width: auto; }
   .checkin-card { display: none; }
