@@ -962,3 +962,40 @@ html:root body #app .desktop-nav .mobile-more-toggle { display: none; }
     white-space: nowrap;
   }
 }
+
+/* Vocabulary: a quiet empty wordbook under the tools, not a third heavy card. */
+html:root body #app .vocabulary-layout.is-new-empty .vocab-list.card {
+  padding: 0;
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+html:root body #app .vocabulary-layout.is-new-empty .vocab-list.card > .vocab-list-empty {
+  min-height: 0;
+  padding: 20px 16px 10px;
+  gap: 6px;
+  font-family: var(--font-ui);
+  font-size: .86rem;
+  line-height: 1.65;
+}
+html:root body #app .vocabulary-layout.is-new-empty .vocab-list-empty .empty-icon {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 2px;
+  border-radius: 12px;
+}
+html:root body #app .vocabulary-layout.is-new-empty .vocab-list-empty p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+html:root body #app .vocabulary-layout.is-new-empty .vocab-empty-actions .button {
+  min-height: 36px;
+  padding: 7px 13px;
+  gap: 6px;
+  font-size: .82rem;
+}

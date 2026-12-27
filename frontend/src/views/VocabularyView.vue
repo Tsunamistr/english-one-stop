@@ -1227,7 +1227,13 @@ function revealStatChip(event: FocusEvent) {
     <div v-if="translationProgress.queued || translationProgress.translating || translationProgress.failed" class="card vocab-notice" role="status">{{ t(`Translation progress: queued ${translationProgress.queued || 0} · translating ${translationProgress.translating || 0} · failed ${translationProgress.failed || 0}`, `翻译进度：排队 ${translationProgress.queued || 0} · 正在翻译 ${translationProgress.translating || 0} · 失败 ${translationProgress.failed || 0}`) }}</div>
 
     <VocabularyRequestNotice :progress="translationProgress" @changed="refreshTranslationStatuses" />
-    <div class="vocab-stats-summary" role="group" aria-label="Vocabulary summary">
+
+    <div v-if="!reviewMode" class="vocab-panel-grid">
+      <VocabularyStudyPanel :refresh-token="studyRefreshToken" />
+      <VocabularyDictionaryPanel @changed="onDictionaryChanged" @open="select" />
+    </div>
+
+    <div v-if="!reviewMode" class="vocab-stats-summary" role="group" :aria-label="t('Vocabulary summary', '单词本筛选')">
       <button
         v-for="chip in statChips"
         :key="chip.key"
@@ -1241,13 +1247,8 @@ function revealStatChip(event: FocusEvent) {
       </button>
     </div>
 
-    <div v-if="!reviewMode" class="vocab-panel-grid">
-      <VocabularyStudyPanel :refresh-token="studyRefreshToken" />
-      <VocabularyDictionaryPanel @changed="onDictionaryChanged" @open="select" />
-    </div>
-
     <section v-if="!reviewMode && hasAnyVocabulary" class="vocab-reinforcement card">
-      <div class="vocab-tool-row"><div class="search-field"><Search :size="16" /><input v-model="search" placeholder="Search words or meanings"></div><div class="vocab-filter-control"><button class="vocab-filter-toggle" type="button" aria-controls="vocabulary-filter-options" :aria-expanded="filtersExpanded" @click="filtersExpanded = !filtersExpanded"><span>Filter: <strong>{{ activeFilterLabel }}</strong> · {{ filterCount(filter) }}</span><ChevronDown :size="16" :class="{ rotated: filtersExpanded }" /></button><div v-if="filtersExpanded" id="vocabulary-filter-options" class="vocab-filter-options" role="group" aria-label="Vocabulary filters"><label v-for="item in listFilters" :key="item[0]" class="selection-option" :class="{ active: filter === item[0] }"><input v-model="filter" type="radio" name="vocabulary-filter" :value="item[0]" @change="filtersExpanded = false"><span>{{ item[1] }} · {{ filterCount(item[0]) }}</span></label></div></div></div>
+      <div class="vocab-tool-row"><div class="search-field"><Search :size="16" /><input v-model="search" :placeholder="t('Search words or meanings', '搜索单词或释义')"></div><div class="vocab-filter-control"><button class="vocab-filter-toggle" type="button" aria-controls="vocabulary-filter-options" :aria-expanded="filtersExpanded" @click="filtersExpanded = !filtersExpanded"><span>Filter: <strong>{{ activeFilterLabel }}</strong> · {{ filterCount(filter) }}</span><ChevronDown :size="16" :class="{ rotated: filtersExpanded }" /></button><div v-if="filtersExpanded" id="vocabulary-filter-options" class="vocab-filter-options" role="group" aria-label="Vocabulary filters"><label v-for="item in listFilters" :key="item[0]" class="selection-option" :class="{ active: filter === item[0] }"><input v-model="filter" type="radio" name="vocabulary-filter" :value="item[0]" @change="filtersExpanded = false"><span>{{ item[1] }} · {{ filterCount(item[0]) }}</span></label></div></div></div>
       <div class="vocab-reinforcement-copy"><strong>{{ t('Extra practice', '额外巩固') }}</strong><span>{{ t('Optional drills that do not change your review schedule', '可选练习，不会改变你的复习安排') }}</span></div>
       <div class="vocab-reinforcement-actions">
         <button v-for="size in [5, 10, 20]" :key="size" class="button secondary compact" type="button" @click="startReinforcement(size)">{{ t(`${size} words`, `${size} 词`) }}</button>
@@ -1317,7 +1318,7 @@ function revealStatChip(event: FocusEvent) {
       </div>
     </section>
 
-    <div v-else class="vocabulary-layout" :class="{ 'is-empty': !items.length }">
+    <div v-else class="vocabulary-layout" :class="{ 'is-empty': !items.length, 'is-new-empty': !items.length && !hasAnyVocabulary && countsLoaded }">
       <div class="vocab-list-column">
         <section ref="listScroller" class="vocab-list card">
           <template v-for="word in items" :key="word.id">
@@ -1350,14 +1351,23 @@ function revealStatChip(event: FocusEvent) {
             <template v-if="listLoading">{{ t('Loading words…', '正在加载单词…') }}</template>
             <template v-else>{{ t('Could not load the word list.', '无法加载单词列表。') }}<button class="button ghost compact" type="button" @click="load()">{{ t('Retry', '重试') }}</button></template>
           </div>
-          <div v-else-if="!items.length" class="empty vocab-list-empty">
-            <span class="empty-icon" aria-hidden="true"><BookMarked :size="24" /></span>
-            <strong>{{ hasAnyVocabulary ? t('No words match this filter', '没有符合筛选条件的单词') : t('Your vocabulary is still empty', '单词本还是空的') }}</strong>
-            <p>{{ hasAnyVocabulary ? t('Try a different filter or clear the search.', '试试其他筛选条件或清空搜索。') : t('Start word study above, or select a word during practice and choose “Don’t know · Add to vocabulary”.', '可以在上方开始背单词，或在做题时选中生词并选择“不认识 · 加入单词本”。') }}</p>
-            <RouterLink v-if="!hasAnyVocabulary" class="button compact empty-action" to="/library">{{ t('Open Library', '打开题库与练习') }}</RouterLink>
-            <button v-else class="button secondary compact empty-action" type="button" @click="search = ''; filter = 'all'">{{ t('Show all words', '显示全部单词') }}</button>
+<div v-else-if="!items.length" class="empty vocab-list-empty" :class="{ 'vocab-list-empty-quiet': !hasAnyVocabulary }">
+            <span class="empty-icon" aria-hidden="true"><BookMarked :size="22" /></span>
+            <template v-if="!hasAnyVocabulary">
+              <strong>{{ t('My vocabulary is still empty', '单词本还是空的') }}</strong>
+              <p>{{ t('Words you mark “Don’t know” or “Not sure” in word study, select during practice, or add from the offline dictionary will appear here and join the same review queue.', '背单词时选“不认识”或“模糊”的词、做题时标记“不认识 · 加入单词本”的生词，以及从上方离线词典收藏的词，都会出现在这里并进入同一复习队列。') }}</p>
+              <div class="vocab-empty-actions">
+                <RouterLink class="button compact" to="/vocabulary/study"><BookOpenCheck :size="15" />{{ t('Start word study', '开始背单词') }}</RouterLink>
+                <RouterLink class="button ghost compact" to="/library">{{ t('Open Library', '打开题库与练习') }}</RouterLink>
+              </div>
+            </template>
+            <template v-else>
+              <strong>{{ t('No words match this filter', '没有符合筛选条件的单词') }}</strong>
+              <p>{{ t('Try a different filter or clear the search.', '试试其他筛选条件或清空搜索。') }}</p>
+              <button class="button secondary compact empty-action" type="button" @click="search = ''; filter = 'all'">{{ t('Show all words', '显示全部单词') }}</button>
+            </template>
           </div>
-          <div ref="listSentinel" aria-hidden="true"></div>
+<div ref="listSentinel" aria-hidden="true"></div>
         </section>
       </div>
 
@@ -1444,7 +1454,8 @@ function revealStatChip(event: FocusEvent) {
 .review-controls .review-rate small{color:var(--muted);font-size:.68rem;font-weight:550;line-height:1.2;font-variant-numeric:tabular-nums}
 .review-controls .review-rate:not(.secondary) small{color:color-mix(in srgb,var(--action-ink) 82%,transparent)}
 @media(max-width:600px){.review-controls .review-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.vocab-panel-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:stretch}
+.vocab-panel-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:stretch;margin-bottom:26px}
+.vocab-empty-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px}
 @media(max-width:900px){.vocab-panel-grid{grid-template-columns:minmax(0,1fr)}}
 .vocab-term-meta{color:var(--muted);font-size:.875rem}
 @media(min-width:980px){.vocab-list{max-height:calc(var(--app-vh,100dvh) - 260px);min-height:180px;overflow-y:auto}}
