@@ -279,12 +279,10 @@ async function randomPractice(type: string) {
         <section
           v-if="activityState.summary && checkinWeeks.length"
           class="checkin-card"
+          :class="{ 'is-double': streakDigits === 2, 'is-triple': streakDigits === 3, 'is-many': streakDigits >= 4 }"
           :aria-label="t('Login statistics', '登录统计')"
         >
-          <div
-            class="checkin-stat"
-            :class="{ 'is-double': streakDigits === 2, 'is-triple': streakDigits === 3, 'is-many': streakDigits >= 4 }"
-          >
+          <div class="checkin-stat">
             <span class="checkin-label">{{ t('Longest streak', '最长连续登录') }}</span>
             <strong class="checkin-number">{{ activityState.summary.longest_streak }}</strong>
           </div>
@@ -445,13 +443,16 @@ async function randomPractice(type: string) {
   column-gap: 2px;
   width: 100%;
 }
-.checkin-stat { display: grid; gap: 3px; min-width: 0; transform: translateY(-34px); }
-.checkin-stat.is-double { transform: translateY(-26px); }
-.checkin-stat.is-double .checkin-number { font-size: 2.35rem; }
-.checkin-stat.is-triple { transform: translateY(-19px); }
-.checkin-stat.is-triple .checkin-number { font-size: 1.6rem; }
-.checkin-stat.is-many { transform: translateY(-10px); }
-.checkin-stat.is-many .checkin-number { font-size: 1.2rem; }
+.checkin-card.is-double,
+.checkin-card.is-triple,
+.checkin-card.is-many {
+  grid-template-columns: 88px minmax(0, 1fr);
+  column-gap: 4px;
+}
+.checkin-stat { display: grid; gap: 3px; min-width: 0; transform: translateY(-40px); }
+.checkin-card.is-double .checkin-stat { transform: translateY(-38px); }
+.checkin-card.is-triple .checkin-stat { transform: translateY(-36px); }
+.checkin-card.is-many .checkin-stat { transform: translateY(-33px); }
 .checkin-label {
   color: var(--muted);
   font-family: var(--font-ui);
@@ -470,7 +471,13 @@ async function randomPractice(type: string) {
   letter-spacing: -.035em;
   font-variant-numeric: tabular-nums;
 }
-.checkin-dots { min-width: 0; transform: translateY(10px); }
+.checkin-card.is-double .checkin-number { font-size: 2.85rem; }
+.checkin-card.is-triple .checkin-number { font-size: 2.3rem; }
+.checkin-card.is-many .checkin-number { font-size: 1.8rem; }
+.checkin-dots { min-width: 0; transform: translateY(4px); }
+.checkin-card.is-double .checkin-dots { transform: translateY(3px); }
+.checkin-card.is-triple .checkin-dots { transform: translateY(0); }
+.checkin-card.is-many .checkin-dots { transform: translateY(-1px); }
 .checkin-weekdays {
   display: grid;
   grid-template-columns: repeat(7, var(--checkin-dot));
@@ -478,8 +485,9 @@ async function randomPractice(type: string) {
   margin-bottom: 6px;
 }
 .checkin-weekdays span {
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--muted);
   font-family: var(--font-ui);
   font-size: .63rem;
@@ -500,7 +508,10 @@ async function randomPractice(type: string) {
   background: color-mix(in srgb, var(--ink) 20%, transparent);
   transition: background-color .15s ease;
 }
-.checkin-cell.lit { background: var(--ink); }
+.checkin-cell.lit {
+  background: var(--marker);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
+}
 .checkin-cell.future { background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .checkin-cell.today {
   background: transparent;
