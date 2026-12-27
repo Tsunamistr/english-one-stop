@@ -1,4 +1,5 @@
 /** A session-owned queue survives page unmounts; responses never replace drafts. */
+import { t } from './uiLanguage'
 export function createAutosave<T>(write: (value: T) => Promise<unknown>, notify: (state: string) => void, delay = 500) {
   let pending: T | undefined
   let running: Promise<void> | undefined
@@ -11,7 +12,7 @@ export function createAutosave<T>(write: (value: T) => Promise<unknown>, notify:
     invalid = false
     failed = false
     clearTimeout(timer)
-    notify('等待保存')
+    notify(t('Waiting to save', '等待保存'))
     if (immediate) void flush()
     else timer = setTimeout(() => { void flush() }, delay)
   }
@@ -21,18 +22,18 @@ export function createAutosave<T>(write: (value: T) => Promise<unknown>, notify:
       pending = undefined
       const fingerprint = JSON.stringify(value)
       if (fingerprint === saved) continue
-      notify('保存中…')
+      notify(t('Saving…', '保存中…'))
       try { await write(value); saved = fingerprint }
       catch {
         if (invalid) return
         if (pending === undefined) pending = value
         failed = true
-        notify('保存失败，点击重试')
+        notify(t('Save failed — click to retry', '保存失败，点击重试'))
         return
       }
     }
     failed = false
-    if (!invalid) notify('已保存')
+    if (!invalid) notify(t('Saved', '已保存'))
   }
   async function flush() {
     clearTimeout(timer)

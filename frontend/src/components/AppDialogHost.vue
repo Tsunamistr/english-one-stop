@@ -3,7 +3,9 @@ import { TriangleAlert } from 'lucide-vue-next'
 import { nextTick, ref, watch } from 'vue'
 import { dialogActions, dialogState } from '../platform/dialogs'
 import { pushOverlayHistory } from '../platform/overlay-history'
+import { useUiLanguage } from '../services/uiLanguage'
 
+const { t } = useUiLanguage()
 const confirmButton = ref<HTMLButtonElement | null>(null)
 const inputField = ref<HTMLInputElement | null>(null)
 let overlayHandle: { close: () => void; dispose: () => void } | null = null
@@ -72,7 +74,7 @@ function paragraphs(message: string | string[]) {
         </div>
         <footer class="app-dialog-actions">
           <button class="button secondary" type="button" :disabled="dialogState.current.busy" @click="dialogActions.cancel()">
-            {{ dialogState.current.cancelLabel || '取消' }}
+            {{ dialogState.current.cancelLabel || t('Cancel', '取消') }}
           </button>
           <button
             ref="confirmButton"
@@ -82,7 +84,7 @@ function paragraphs(message: string | string[]) {
             :disabled="dialogState.current.busy"
             @click="dialogActions.confirm()"
           >
-            {{ dialogState.current.busy ? '正在处理…' : dialogState.current.confirmLabel || '确定' }}
+            {{ dialogState.current.busy ? t('Working…', '正在处理…') : dialogState.current.confirmLabel || t('Confirm', '确定') }}
           </button>
         </footer>
       </section>

@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { put } from '../api'
-function baseIdentity(value: string) { const url = new URL(value); if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) throw new Error('请输入有效地址'); return url.origin }
+import { t } from './uiLanguage'
+function baseIdentity(value: string) { const url = new URL(value); if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) throw new Error(t('Enter a valid URL', '请输入有效地址')); return url.origin }
 import { createAutosave } from './configAutosave'
 import { forgetKeyDraft } from './keyDrafts'
 
@@ -28,9 +29,9 @@ function queue(id: number) {
 }
 export function saveProfileDraft(id: number, value: any, immediate = false) {
   try {
-    if (!value.name.trim()) throw new Error('请输入配置名称')
+    if (!value.name.trim()) throw new Error(t('Enter a profile name', '请输入配置名称'))
     baseIdentity(value.base_url)
-  } catch { queue(id).invalidate('草稿未保存：请填写名称和有效的 http(s) 地址'); return false }
+  } catch { queue(id).invalidate(t('Draft not saved: enter a name and a valid http(s) address', '草稿未保存：请填写名称和有效的 http(s) 地址')); return false }
   queue(id).schedule(value, immediate)
   return true
 }
@@ -59,7 +60,7 @@ export async function retryModelVisibility(id: number) {
   if (!visibilityDrafts.has(id) || visibilitySaveStates[id]?.busy) return
   visibilitySaveStates[id] ||= { busy: false, message: '' }
   const state = visibilitySaveStates[id]!
-  state.busy = true; state.message = '模型显示设置保存中…'
+  state.busy = true; state.message = t('Saving model visibility…', '模型显示设置保存中…')
   try {
     while (visibilityDrafts.has(id)) {
       const drafts = visibilityDrafts.get(id)!
@@ -71,9 +72,9 @@ export async function retryModelVisibility(id: number) {
       drafts.shift()
       if (!drafts.length) visibilityDrafts.delete(id)
     }
-    state.message = '模型显示设置已保存'
+    state.message = t('Model visibility saved', '模型显示设置已保存')
     window.dispatchEvent(new CustomEvent('linjian-ai-config-changed'))
-  } catch { state.message = '模型显示设置保存失败，点击重试' }
+  } catch { state.message = t('Could not save model visibility. Click to retry.', '模型显示设置保存失败，点击重试') }
   finally { state.busy = false }
 }
 export function forgetProfileDraft(id: number) {

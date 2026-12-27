@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import FeedbackButton from '../components/FeedbackButton.vue'
+import SettingsSubpageHeader from '../components/SettingsSubpageHeader.vue'
 import { focusSheet } from '../services/sheetFocus'
 import NamedModelKeys from '../components/NamedModelKeys.vue'
 import { displayProfileName } from '../services/displayLabels'
@@ -22,6 +23,7 @@ import {
   RefreshCw,
   Save,
   Server,
+  Settings2,
   PlugZap,
   Trash2,
   X,
@@ -106,7 +108,7 @@ function modelSheetVisibleCount(profile: AiProfile) {
 }
 // 自动保存的「已保存」确认在横屏收起，失败和重试仍然留在页面上可点。
 function isSavedState(text?: string) {
-  return !landscape.value || !String(text || '').endsWith('已保存')
+  return !landscape.value || !(String(text || '').endsWith('已保存') || String(text || '') === t('Saved', '已保存') || String(text || '') === 'Saved')
 }
 function onModelSheetKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
@@ -384,15 +386,17 @@ onMounted(() => {
 
 <template>
   <div class="page ai-settings-page">
-    <div class="page-head">
-      <div>
-        <h1>{{ t('Models & API', '模型与 API') }}</h1>
-        <p class="lead api-page-lede">{{ t('Connect providers and choose which models appear across English One-Stop.', '连接模型服务商，管理在英语一站式各功能中可选用的模型。') }}</p>
-      </div>
-      <button class="button" type="button" @click="creating=!creating">
-        <CirclePlus :size="17" />{{ t('Add API profile', '添加 API 配置') }}
-      </button>
-    </div>
+    <SettingsSubpageHeader
+      :icon="Settings2"
+      :title="t('Models & API', '模型与 API')"
+      :subtitle="t('Connect providers and choose which models appear across English One-Stop.', '连接模型服务商，管理在英语一站式各功能中可选用的模型。')"
+    >
+      <template #actions>
+        <button class="button" type="button" @click="creating=!creating">
+          <CirclePlus :size="17" />{{ t('Add API profile', '添加 API 配置') }}
+        </button>
+      </template>
+    </SettingsSubpageHeader>
 
     <div v-if="error" class="warning" role="alert">{{ error }}</div>
     <div v-if="message" class="settings-success"><Check :size="17" />{{ message }}</div>

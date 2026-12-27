@@ -1,3 +1,5 @@
+import { t } from '../services/uiLanguage'
+
 export type DiagnosticModule =
   | 'startup'
   | 'library'
@@ -75,7 +77,7 @@ function isModule(value: unknown): value is DiagnosticModule {
 }
 
 function genericSymptom(errorCategory: string): string {
-  return `操作未完成（${errorCategory}），请重试；如仍失败，可主动导出此诊断。`
+  return t(`The action did not finish (${errorCategory}). Try again; if it still fails, export this diagnostic.`, `操作未完成（${errorCategory}），请重试；如仍失败，可主动导出此诊断。`)
 }
 
 function projectEntry(value: unknown): DiagnosticEntry | null {

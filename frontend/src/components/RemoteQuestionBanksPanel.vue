@@ -4,6 +4,7 @@ import { CheckCircle2, CloudDownload, Download, RefreshCw, Save } from 'lucide-v
 import { computed, onMounted, onUnmounted, onActivated, onDeactivated, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { get, post, put } from '../api'
+import { useUiLanguage } from '../services/uiLanguage'
 
 type CatalogPackage = {
   packageId: string
@@ -18,6 +19,7 @@ type CatalogPackage = {
 type Catalog = { catalogVersion: 1, updatedAt: string, packages: CatalogPackage[] }
 type PackageResult = { status: 'pending' | 'success' | 'failed', message: string }
 
+const { t, uiLanguage } = useUiLanguage()
 const router = useRouter()
 const active = ref(true)
 onActivated(() => { active.value = true })
@@ -39,6 +41,11 @@ const packageKey = (item: CatalogPackage) => `${item.packageId}@${item.contentVe
 const allSelected = computed(() => Boolean(catalog.value?.packages.length)
   && catalog.value!.packages.every(item => selected.value.includes(packageKey(item))))
 
+function yearsLabel(item: CatalogPackage) {
+  if (!item.years?.length) return t('Multi-year', '多年份')
+  return item.years.join(uiLanguage.value === 'zh' ? '、' : ', ')
+}
+
 async function loadSettings() {
   try {
     const value = await get<{ question_bank_catalog_url: string }>('/remote-question-banks/settings')
@@ -55,7 +62,7 @@ async function saveSettings() {
       question_bank_catalog_url: catalogUrl.value,
     })
     catalogUrl.value = value.question_bank_catalog_url
-    notice.value = '远程题库目录已保存'
+    notice.value = t('Remote catalog URL saved', '远程题库目录已保存')
   } catch (cause) {
     error.value = String(cause)
   } finally {
@@ -67,8 +74,9 @@ async function checkCatalog() {
   busy.value = 'check'; error.value = ''; notice.value = ''; results.value = {}
   try {
     catalog.value = await post<Catalog>('/remote-question-banks/check')
+    const count = catalog.value.packages.length
     selected.value = []
-    notice.value = `已获取 ${catalog.value.packages.length} 个远程题库`
+    notice.value = t(`Loaded ${count} remote question bank${count === 1 ? '' : 's'}`, `已获取 ${count} 个远程题库`)
   } catch (cause) {
     error.value = String(cause)
   } finally {
@@ -87,21 +95,21 @@ async function createSelectedDrafts() {
   const importIds: number[] = []
   for (const item of packages) {
     const key = packageKey(item)
-    results.value[key] = { status: 'pending', message: '正在下载、校验并建立草稿' }
+    results.value[key] = { status: 'pending', message: t('Downloading, verifying and creating a draft…', '正在下载、校验并建立草稿') }
     try {
       const result = await post<{ id: number }>('/remote-question-banks/download', {
         package_id: item.packageId,
         content_version: item.contentVersion,
       })
       importIds.push(result.id)
-      results.value[key] = { status: 'success', message: '已建立导入草稿' }
+      results.value[key] = { status: 'success', message: t('Import draft created', '已建立导入草稿') }
     } catch (cause) {
       results.value[key] = { status: 'failed', message: String(cause) }
     }
   }
   busy.value = ''
   const failures = packages.length - importIds.length
-  notice.value = `已建立 ${importIds.length} 个导入草稿${failures ? `，${failures} 个失败` : ''}`
+  notice.value = t(`Created ${importIds.length} import draft${importIds.length === 1 ? '' : 's'}${failures ? `, ${failures} failed` : ''}`, `已建立 ${importIds.length} 个导入草稿${failures ? `，${failures} 个失败` : ''}`)
   if (importIds.length && active.value) await router.push({ path: '/imports', query: { esqImportId: String(importIds[0]) } })
 }
 
@@ -112,8 +120,8 @@ onMounted(loadSettings)
   <div :class="embedded ? 'remote-banks-panel' : 'page remote-banks-page'">
     <div v-if="!embedded" class="page-head">
       <div>
-        <h1>Remote banks</h1>
-        <p class="lead">从你信任的 HTTPS 目录选择 ESQ 包。下载会重新核对目录身份、大小和 SHA-256，只建立导入草稿。</p>
+        <h1>{{ t('Remote banks', '远程题库') }}</h1>
+        <p class="lead">{{ t('Choose ESQ packages from a trusted HTTPS catalog. Downloads re-check identity, size and SHA-256, and only create import drafts.', '从你信任的 HTTPS 目录选择 ESQ 包。下载会重新核对目录身份、大小和 SHA-256，只建立导入草稿。') }}</p>
       </div>
       <span class="pill"><CloudDownload :size="16" />ESQ 1.0</span>
     </div>
@@ -122,58 +130,41 @@ onMounted(loadSettings)
     <div v-if="notice" class="settings-success" role="status"><CheckCircle2 :size="17" />{{ notice }}</div>
 
     <section class="remote-section">
-      <h2>目录设置</h2>
+      <h2>{{ t('Catalog source', '目录设置') }}</h2>
       <div class="field">
-        <label for="remote-catalog-url">题库目录 URL</label>
-        <input id="remote-catalog-url" v-model.trim="catalogUrl" inputmode="url" placeholder="https://github.com/wssfk12138/english-multiple-choice-practice-machine/releases/download/question-banks-v1.2.0/question-bank-catalog.json">
+        <label for="remote-catalog-url">{{ t('Question-bank catalog URL', '题库目录 URL') }}</label>
+        <input id="remote-catalog-url" v-model.trim="catalogUrl" inputmode="url" :placeholder="t('https://example.com/question-bank-catalog.json', 'https://github.com/wssfk12138/english-multiple-choice-practice-machine/releases/download/question-banks-v1.2.0/question-bank-catalog.json')">
       </div>
       <div class="actions">
-        <button class="button secondary" type="button" :disabled="Boolean(busy)" @click="saveSettings"><Save :size="16" />{{ busy === 'save' ? '保存中…' : '保存目录' }}</button>
-        <button class="button" type="button" :disabled="Boolean(busy) || !catalogUrl" @click="checkCatalog"><RefreshCw :size="16" />{{ busy === 'check' ? '获取中…' : '获取题库列表' }}</button>
+        <button class="button secondary" type="button" :disabled="Boolean(busy)" @click="saveSettings"><Save :size="16" />{{ busy === 'save' ? t('Saving…', '保存中…') : t('Save catalog', '保存目录') }}</button>
+        <button class="button" type="button" :disabled="Boolean(busy) || !catalogUrl" @click="checkCatalog"><RefreshCw :size="16" :class="{ spinning: busy === 'check' }" />{{ busy === 'check' ? t('Fetching…', '获取中…') : t('Fetch catalog', '获取题库列表') }}</button>
       </div>
-      <p class="privacy-note">目录和下载地址只允许公开 HTTPS 目标；不支持本机、局域网地址或带账号密码的 URL。</p>
+      <p class="privacy-note">{{ t('Catalog and download links must use public HTTPS addresses. Local or LAN addresses and URLs with embedded credentials are not allowed.', '目录和下载地址只允许公开 HTTPS 目标；不支持本机、局域网地址或带账号密码的 URL。') }}</p>
     </section>
 
     <section v-if="catalog" class="remote-section catalog-section">
       <div class="catalog-toolbar">
-        <div><h2>可用题库</h2><p>{{ catalog.packages.length }} 个可用，已选 {{ selected.length }} 个</p></div>
+        <div>
+          <h2>{{ t('Available question banks', '可用题库') }}</h2>
+          <p>{{ t(`${catalog.packages.length} available · ${selected.length} selected`, `${catalog.packages.length} 个可用，已选 ${selected.length} 个`) }}</p>
+        </div>
         <div class="actions">
-          <button class="button ghost compact" type="button" :disabled="Boolean(busy)" @click="toggleAll">{{ allSelected ? '清空选择' : '全选' }}</button>
-          <button class="button compact" type="button" :disabled="Boolean(busy) || !selected.length" @click="createSelectedDrafts"><Download :size="15" />{{ busy === 'download' ? '正在处理…' : `建立导入草稿（${selected.length}）` }}</button>
+          <button class="button ghost compact" type="button" :disabled="Boolean(busy)" @click="toggleAll">{{ allSelected ? t('Clear selection', '清空选择') : t('Select all', '全选') }}</button>
+          <button class="button compact" type="button" :disabled="Boolean(busy) || !selected.length" @click="createSelectedDrafts"><Download :size="15" />{{ busy === 'download' ? t('Preparing…', '正在处理…') : t(`Create import drafts (${selected.length})`, `建立导入草稿（${selected.length}）`) }}</button>
         </div>
       </div>
       <div v-if="catalog.packages.length" class="package-list">
-        <label v-for="item in catalog.packages" :key="packageKey(item)" class="package-row">
+        <label v-for="item in catalog.packages" :key="packageKey(item)" class="package-row" :class="{ selected: selected.includes(packageKey(item)) }">
           <input v-model="selected" type="checkbox" :value="packageKey(item)" :disabled="Boolean(busy)">
           <span class="package-copy">
             <strong>{{ item.title }}</strong>
-            <small>版本 {{ item.contentVersion }} · {{ item.years.join('、') || '多年份' }} · {{ Math.ceil(item.size / 1024) }} KiB</small>
+            <span class="package-meta"><em>v{{ item.contentVersion }}</em><span>{{ yearsLabel(item) }}</span><span>{{ Math.ceil(item.size / 1024) }} KiB</span></span>
             <small>{{ item.license }}</small>
-            <small v-if="results[packageKey(item)]" :class="`result-${results[packageKey(item)].status}`">{{ results[packageKey(item)].message }}</small>
+            <small v-if="results[packageKey(item)]" class="package-result" :class="`result-${results[packageKey(item)].status}`">{{ results[packageKey(item)].message }}</small>
           </span>
         </label>
       </div>
-      <p v-else class="empty-state">远程目录当前没有题库包。</p>
+      <p v-else class="empty-state">{{ t('The remote catalog has no question-bank packages yet.', '远程目录当前没有题库包。') }}</p>
     </section>
   </div>
 </template>
-
-<style scoped>
-.remote-banks-page { max-width:1040px; }
-.remote-section { padding:24px 0; border-top:1px solid var(--line); }
-.remote-section h2 { margin:0 0 16px; font-size:1.25rem; }
-.actions, .catalog-toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-.catalog-toolbar { justify-content:space-between; margin-bottom:14px; }
-.catalog-toolbar h2, .catalog-toolbar p { margin:0; }
-.catalog-toolbar p, .privacy-note, .package-copy small { color:var(--muted); }
-.privacy-note { margin:12px 0 0; line-height:1.6; }
-.package-list { display:grid; gap:8px; }
-.package-row { display:flex; align-items:flex-start; gap:12px; padding:14px 0; border-top:1px solid var(--line); }
-.package-row input { margin-top:3px; }
-.package-copy { display:grid; gap:5px; min-width:0; }
-.result-success { color:var(--success) !important; }
-.result-failed { color:var(--danger) !important; }
-.result-pending { color:var(--muted); }
-.empty-state { color:var(--muted); padding:20px 0; }
-@media (max-width:720px) { .catalog-toolbar { align-items:flex-start; } .actions { width:100%; } }
-</style>

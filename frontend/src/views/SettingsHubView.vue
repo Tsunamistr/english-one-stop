@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import {
   BookOpen,
+  ChevronRight,
   Database,
   Download,
-  Eye,
   ExternalLink,
+  Eye,
   FileWarning,
   Import,
   Languages,
@@ -37,24 +38,27 @@ function toggleTheme() {
 
 const groups = computed(() => [
   {
+    id: 'library',
     title: t('Library & data', '题库与数据'),
     items: [
-      { label: t('Import', '导入题库'), to: '/imports', icon: Import },
-      { label: t('Trash', '回收站'), to: '/trash', icon: Trash2 },
+      { label: t('Import', '导入题库'), description: t('Bring in papers, ESQ packages or exports', '导入试卷、ESQ 题库包或导出包'), to: '/imports', icon: Import },
+      { label: t('Trash', '回收站'), description: t('Restore deleted items within seven days', '恢复七天内删除的内容'), to: '/trash', icon: Trash2 },
     ],
   },
   {
+    id: 'ai',
     title: t('AI & models', 'AI 与模型'),
     items: [
-      { label: t('Models & API', '模型与 API'), to: '/settings/model', icon: Settings2 },
+      { label: t('Models & API', '模型与 API'), description: t('Connect providers and choose visible models', '连接模型服务商并选择可见模型'), to: '/settings/model', icon: Settings2 },
     ],
   },
   {
+    id: 'device',
     title: t('Device & maintenance', '设备与维护'),
     items: [
-      { label: t('Device sync', '设备同步'), to: '/settings/sync', icon: MonitorSmartphone },
-      { label: t('Updates & remote banks', '更新与远程题库'), to: '/settings/updates', icon: Download },
-      { label: t('Diagnostics', '诊断日志'), to: '/settings/diagnostics', icon: FileWarning },
+      { label: t('Device sync', '设备同步'), description: t('Pair devices on your local network', '与局域网内的设备同步学习数据'), to: '/settings/sync', icon: MonitorSmartphone },
+      { label: t('Updates & remote banks', '更新与远程题库'), description: t('Check app updates and browse remote banks', '检查程序更新并浏览远程题库'), to: '/settings/updates', icon: Download },
+      { label: t('Diagnostics', '诊断日志'), description: t('Local redacted logs for troubleshooting', '查看本机脱敏日志，用于排查问题'), to: '/settings/diagnostics', icon: FileWarning },
     ],
   },
 ])
@@ -62,76 +66,81 @@ const groups = computed(() => [
 
 <template>
   <div class="page settings-hub">
-    <div class="page-head compact-page-head">
-      <div><h1>{{ t('Settings', '设置') }}</h1></div>
+    <div class="page-head compact-page-head settings-hub-head">
+      <div>
+        <h1>{{ t('Settings', '设置') }}</h1>
+        <p class="lead">{{ t('Appearance, library data, models and device tools — all in one place.', '外观、题库数据、模型与设备维护，都在这里。') }}</p>
+      </div>
     </div>
 
-    <div class="settings-hub-groups">
-      <section class="settings-hub-group" aria-labelledby="hub-appearance-title">
-      <h2 id="hub-appearance-title" class="settings-hub-group-title">{{ t('Appearance', '外观与显示') }}</h2>
-      <div class="settings-hub-rows">
-        <div class="settings-hub-row"><span class="settings-hub-row-icon"><Moon :size="19" /></span><strong>{{ t('Dark mode', '深色模式') }}</strong><button class="settings-theme-switch" type="button" role="switch" :aria-checked="dark" :aria-label="t('Dark mode', '深色模式')" @click="toggleTheme"><span /></button></div>
-        <div class="settings-hub-row settings-language-row">
-          <span class="settings-hub-row-icon"><Languages :size="19" /></span>
-          <span class="settings-hub-row-copy"><strong>{{ t('Interface language', '界面语言') }}</strong><small>{{ t('Switch between English and Chinese interface copy', '在英文与中文界面文案之间切换') }}</small></span>
-          <div class="settings-language-switch" role="group" :aria-label="t('Interface language', '界面语言')">
-            <button class="button compact" :class="{ secondary: uiLanguage !== 'en' }" type="button" :aria-pressed="uiLanguage === 'en'" @click="setUiLanguage('en')">English</button>
-            <button class="button compact" :class="{ secondary: uiLanguage !== 'zh' }" type="button" :aria-pressed="uiLanguage === 'zh'" @click="setUiLanguage('zh')">中文</button>
+    <div class="settings-hub-columns">
+      <div class="settings-hub-column">
+        <section class="settings-hub-group" aria-labelledby="hub-appearance-title">
+          <h2 id="hub-appearance-title" class="settings-hub-group-title">{{ t('Appearance', '外观与显示') }}</h2>
+          <div class="settings-hub-rows">
+            <div class="settings-hub-row">
+              <span class="settings-hub-row-icon"><Moon :size="18" /></span>
+              <span class="settings-hub-row-copy"><strong>{{ t('Dark mode', '深色模式') }}</strong><small>{{ t('Use the low-light colour scheme', '使用更柔和的深色界面') }}</small></span>
+              <button class="settings-theme-switch" type="button" role="switch" :aria-checked="dark" :aria-label="t('Dark mode', '深色模式')" @click="toggleTheme"><span /></button>
+            </div>
+            <div class="settings-hub-row settings-language-row">
+              <span class="settings-hub-row-icon"><Languages :size="18" /></span>
+              <span class="settings-hub-row-copy"><strong>{{ t('Interface language', '界面语言') }}</strong><small>{{ t('English or Chinese interface copy', '在英文与中文界面文案之间切换') }}</small></span>
+              <div class="settings-language-switch" role="group" :aria-label="t('Interface language', '界面语言')">
+                <button class="button compact" :class="{ secondary: uiLanguage !== 'en' }" type="button" :aria-pressed="uiLanguage === 'en'" @click="setUiLanguage('en')">English</button>
+                <button class="button compact" :class="{ secondary: uiLanguage !== 'zh' }" type="button" :aria-pressed="uiLanguage === 'zh'" @click="setUiLanguage('zh')">中文</button>
+              </div>
+            </div>
+            <RouterLink class="settings-hub-row link" to="/settings/vocabulary">
+              <span class="settings-hub-row-icon"><Eye :size="18" /></span>
+              <span class="settings-hub-row-copy"><strong>{{ t('Vocabulary display', '单词本设置') }}</strong><small>{{ vocabularySummary }}</small></span>
+              <ChevronRight class="settings-hub-chevron" :size="18" aria-hidden="true" />
+            </RouterLink>
           </div>
-        </div>
-        <RouterLink class="settings-hub-row link" to="/settings/vocabulary">
-          <span class="settings-hub-row-icon"><Eye :size="19" /></span>
-          <span class="settings-hub-row-copy"><strong>{{ t('Vocabulary display', '单词本设置') }}</strong><small>{{ vocabularySummary }}</small></span>
-          <b class="settings-hub-chevron" aria-hidden="true">›</b>
-        </RouterLink>
+        </section>
+
+        <section v-for="group in groups.slice(0, 1)" :key="group.id" class="settings-hub-group" :aria-labelledby="`hub-${group.id}`">
+          <h2 :id="`hub-${group.id}`" class="settings-hub-group-title">{{ group.title }}</h2>
+          <div class="settings-hub-rows">
+            <RouterLink v-for="item in group.items" :key="item.to" class="settings-hub-row link" :to="item.to">
+              <span class="settings-hub-row-icon"><component :is="item.icon" :size="18" /></span>
+              <span class="settings-hub-row-copy"><strong>{{ item.label }}</strong><small>{{ item.description }}</small></span>
+              <ChevronRight class="settings-hub-chevron" :size="18" aria-hidden="true" />
+            </RouterLink>
+          </div>
+        </section>
       </div>
-      </section>
 
-      <section v-for="group in groups" :key="group.title" class="settings-hub-group" :aria-labelledby="`hub-${group.title}`">
-        <h2 :id="`hub-${group.title}`" class="settings-hub-group-title">{{ group.title }}</h2>
-        <div class="settings-hub-rows">
-          <RouterLink v-for="item in group.items" :key="item.label" class="settings-hub-row link" :to="item.to">
-            <span class="settings-hub-row-icon"><component :is="item.icon" :size="19" /></span>
-            <span><strong>{{ item.label }}</strong></span>
-            <b class="settings-hub-chevron" aria-hidden="true">›</b>
-          </RouterLink>
-        </div>
-      </section>
+      <div class="settings-hub-column">
+        <section v-for="group in groups.slice(1)" :key="group.id" class="settings-hub-group" :aria-labelledby="`hub-${group.id}`">
+          <h2 :id="`hub-${group.id}`" class="settings-hub-group-title">{{ group.title }}</h2>
+          <div class="settings-hub-rows">
+            <RouterLink v-for="item in group.items" :key="item.to" class="settings-hub-row link" :to="item.to">
+              <span class="settings-hub-row-icon"><component :is="item.icon" :size="18" /></span>
+              <span class="settings-hub-row-copy"><strong>{{ item.label }}</strong><small>{{ item.description }}</small></span>
+              <ChevronRight class="settings-hub-chevron" :size="18" aria-hidden="true" />
+            </RouterLink>
+          </div>
+        </section>
 
-      <section class="settings-hub-group" aria-labelledby="hub-help">
-        <h2 id="hub-help" class="settings-hub-group-title">{{ t('Help', '帮助') }}</h2>
-        <div class="settings-hub-rows">
-          <RouterLink class="settings-hub-row link" to="/help">
-            <span class="settings-hub-row-icon"><BookOpen :size="19" /></span>
-            <span><strong>{{ t('How to use English One-Stop', '使用帮助') }}</strong></span>
-            <b class="settings-hub-chevron" aria-hidden="true">›</b>
-          </RouterLink>
-          <a class="settings-hub-row link" href="https://api.xiaoheihe.cn/v3/bbs/app/api/web/share?h_camp=link&amp;h_src=YXBwX3NoYXJl&amp;link_id=0ad4723fda0b" target="_blank" rel="noopener noreferrer">
-            <span class="settings-hub-row-icon"><NotebookText :size="19" /></span>
-            <span><strong>{{ t('Send feedback', '问题反馈') }}</strong></span>
-            <ExternalLink class="settings-hub-chevron" :size="17" />
-          </a>
-        </div>
-      </section>
+        <section class="settings-hub-group" aria-labelledby="hub-help">
+          <h2 id="hub-help" class="settings-hub-group-title">{{ t('Help', '帮助') }}</h2>
+          <div class="settings-hub-rows">
+            <RouterLink class="settings-hub-row link" to="/help">
+              <span class="settings-hub-row-icon"><BookOpen :size="18" /></span>
+              <span class="settings-hub-row-copy"><strong>{{ t('How to use English One-Stop', '使用帮助') }}</strong><small>{{ t('Troubleshooting, reporting and privacy notes', '快速排查、问题反馈与隐私说明') }}</small></span>
+              <ChevronRight class="settings-hub-chevron" :size="18" aria-hidden="true" />
+            </RouterLink>
+            <a class="settings-hub-row link" href="https://api.xiaoheihe.cn/v3/bbs/app/api/web/share?h_camp=link&amp;h_src=YXBwX3NoYXJl&amp;link_id=0ad4723fda0b" target="_blank" rel="noopener noreferrer">
+              <span class="settings-hub-row-icon"><NotebookText :size="18" /></span>
+              <span class="settings-hub-row-copy"><strong>{{ t('Send feedback', '问题反馈') }}</strong><small>{{ t('Open the community feedback channel', '打开社区反馈通道') }}</small></span>
+              <ExternalLink class="settings-hub-chevron" :size="16" aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+      </div>
     </div>
 
     <div class="settings-hub-brand" aria-hidden="true"><Database :size="15" />{{ t('Study data stays on this device. Back it up any time in Device sync.', '学习数据保存在本机，可随时在设备同步中备份') }}</div>
   </div>
 </template>
-
-<style scoped>
-.settings-language-row {
-  grid-template-columns: 32px minmax(0, 1fr) auto;
-}
-.settings-language-switch {
-  display: flex;
-  gap: 6px;
-  margin-left: auto;
-  flex: none;
-}
-.settings-language-switch .button {
-  min-height: 34px;
-  padding: 5px 12px;
-  font-size: .8rem;
-}
-</style>

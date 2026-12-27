@@ -2,6 +2,7 @@
 // 都通过 confirmDialog / promptDialog 走同一主题化弹层，
 // 不再使用系统 confirm/prompt（样式失控且无法自定义按钮语义）。
 import { reactive } from 'vue'
+import { t } from '../services/uiLanguage'
 
 export type AppDialogOptions = {
   title: string
@@ -72,7 +73,7 @@ function settle(value: boolean | string | null) {
   if (dialog.input && value !== null && value !== false) {
     const text = dialog.inputValue.trim()
     if (!text && dialog.input.required) {
-      dialog.error = '请输入内容后再继续'
+      dialog.error = t('Enter something to continue.', '请输入内容后再继续')
       return
     }
     finish(text)
