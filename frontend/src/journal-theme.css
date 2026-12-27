@@ -520,6 +520,8 @@ html:root body #app .page.glass-dashboard .masthead-date::before {
   opacity: .65;
 }
 html:root body #app .page.glass-dashboard .masthead-date .date-day {
+  position: relative;
+  top: clamp(0px, calc(1.7vw - 24px), 3px);
   color: var(--ink);
   font-family: var(--font-display);
   font-size: clamp(2.8rem, 3.8vw, 3.7rem);
@@ -534,6 +536,9 @@ html:root body #app .page.glass-dashboard .masthead-aside .masthead-date {
   box-sizing: border-box;
   min-width: 204px;
   justify-content: space-between;
+}
+html:root.dark body #app .page.glass-dashboard .checkin-card .checkin-cell.lit:not(.today) {
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, .45);
 }
 
 html:root body #app .page.glass-dashboard .dashboard-bank-row { margin-top: -8px; }

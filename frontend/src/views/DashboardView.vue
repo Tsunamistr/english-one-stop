@@ -449,7 +449,7 @@ async function randomPractice(type: string) {
   grid-template-columns: 88px minmax(0, 1fr);
   column-gap: 4px;
 }
-.checkin-stat { display: grid; gap: 3px; min-width: 0; transform: translateY(-40px); }
+.checkin-stat { display: grid; gap: 8px; min-width: 0; transform: translateY(-40px); }
 .checkin-card.is-double .checkin-stat { transform: translateY(-38px); }
 .checkin-card.is-triple .checkin-stat { transform: translateY(-36px); }
 .checkin-card.is-many .checkin-stat { transform: translateY(-33px); }
@@ -474,10 +474,10 @@ async function randomPractice(type: string) {
 .checkin-card.is-double .checkin-number { font-size: 2.85rem; }
 .checkin-card.is-triple .checkin-number { font-size: 2.3rem; }
 .checkin-card.is-many .checkin-number { font-size: 1.8rem; }
-.checkin-dots { min-width: 0; transform: translateY(4px); }
-.checkin-card.is-double .checkin-dots { transform: translateY(3px); }
-.checkin-card.is-triple .checkin-dots { transform: translateY(0); }
-.checkin-card.is-many .checkin-dots { transform: translateY(-1px); }
+.checkin-dots { min-width: 0; transform: translateY(9px); }
+.checkin-card.is-double .checkin-dots { transform: translateY(8px); }
+.checkin-card.is-triple .checkin-dots { transform: translateY(5px); }
+.checkin-card.is-many .checkin-dots { transform: translateY(4px); }
 .checkin-weekdays {
   display: grid;
   grid-template-columns: repeat(7, var(--checkin-dot));
@@ -498,7 +498,7 @@ async function randomPractice(type: string) {
   display: grid;
   grid-template-columns: repeat(7, var(--checkin-dot));
   justify-content: space-between;
-  row-gap: 10px;
+  row-gap: 9px;
 }
 .checkin-cell {
   display: block;
@@ -510,7 +510,7 @@ async function randomPractice(type: string) {
 }
 .checkin-cell.lit {
   background: var(--marker);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink) 66%, transparent);
 }
 .checkin-cell.future { background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .checkin-cell.today {
