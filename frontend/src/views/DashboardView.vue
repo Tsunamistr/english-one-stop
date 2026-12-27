@@ -433,7 +433,7 @@ async function randomPractice(type: string) {
   flex: none;
   flex-direction: column;
   align-items: flex-end;
-  gap: 24px;
+  gap: 36px;
   width: 204px;
 }
 .checkin-card {
@@ -444,7 +444,7 @@ async function randomPractice(type: string) {
   column-gap: 6px;
   width: 100%;
 }
-.checkin-stat { display: grid; gap: 3px; min-width: 0; transform: translateY(-6px); }
+.checkin-stat { display: grid; gap: 3px; min-width: 0; transform: translateY(-24px); }
 .checkin-label {
   color: var(--muted);
   font-family: var(--font-ui);
@@ -492,7 +492,7 @@ async function randomPractice(type: string) {
   display: grid;
   grid-template-columns: repeat(7, var(--checkin-dot));
   justify-content: space-between;
-  row-gap: 9px;
+  row-gap: 10px;
 }
 .checkin-cell {
   display: block;
