@@ -474,6 +474,16 @@
   - 预览对比 `inset` 1.25 / 1.5 / 1.75 / 2px，选定 1.5px 黄圈（5px 青心）。浅色主题与今天空心环不变。
 - **验证**：`pnpm run build` 通过；Playwright 暗色中文实测点亮格 `8x8`、`background: rgb(242, 206, 88)`、`box-shadow: none`，`::after` 为 `inset 1.5px`、`background: rgb(25, 42, 75)`、`border-radius: 50%`；未点亮格同为 `8x8`，同一行中心 x 与今天/未点亮列完全一致；今天保持 `rgb(236,231,219) 0 0 0 2px inset`；无横向溢出、0 console/page error。截图 `home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-dark-zh-crop.png`、`home-checkin-shadow-dark-zh-2x.png`、`home-checkin-shadow-light-en.png`。本轮未改后端与数据。
 
+### 第四十七轮：暗色点亮圆点改为「对齐黄色底圆 + 左上偏移 2px 青色前圆」（2026-12-28，代码提交 `748ce70`）
+
+- **反馈示意**：用户手绘了正确效果——未点亮灰点与点亮格的黄色底圆同尺寸对齐；黄色前面再叠一个同尺寸青色圆，向左上偏移，黄色只在右下露出月牙，像两个错位的圆叠在一起，而不是同心圆环。
+- **前端（`journal-theme.css`，纯前端改动）**：
+  - `.checkin-cell.lit:not(.today)`：`position: relative; overflow: visible; background: var(--marker); box-shadow: none;` —— 8px 黄色圆作为阴影底座，与未点亮 8px 灰点同格同中心。
+  - `::after`：`position: absolute; top: -2px; left: -2px; width: var(--checkin-dot); height: var(--checkin-dot); border-radius: 50%; background: #2686a8;` —— 同样 8px 的青色圆叠在黄色上方并向左上偏移 2px，黄色底圆在右下露出约 2px 月牙。
+  - 预览对比偏移 1.25 / 1.5 / 2px 以及前景色 `#192a4b`（原深蓝，1x 下几乎看不出青色）/ `#2e6f92` / `#2686a8` / `#1f93b8`，最终选偏移 2px + 青色 `#2686a8`。
+  - 浅色主题与今天空心环不变；上一轮的同心圆环实现已被本次替换。
+- **验证**：`pnpm run build` 通过；Playwright 暗色中文实测点亮格 `8x8`、`background: rgb(242, 206, 88)`、`box-shadow: none`，`::after` 为 `8x8`、`top/left: -2px`、`background: rgb(38, 134, 168)`、`border-radius: 50%`；未点亮格同为 `8x8`，黄色底圆中心与未点亮格中心一致；今天保持米白 inset 2px 圆环；无横向溢出、0 console/page error。截图 `home-checkin-shadow-dark-zh.png`、`home-checkin-shadow-dark-zh-crop.png`、`home-checkin-shadow-dark-zh-2x.png`、`home-checkin-shadow-light-en.png`。本轮未改后端与数据。
+
 ## 构建
 
 在 `frontend` 目录执行：
