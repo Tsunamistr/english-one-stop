@@ -241,6 +241,28 @@
 
 - **验证**：`pnpm run build` 通过；Playwright 1620×1000 明暗 × 英中与 1280/1100 宽度扫描 `/`、`/library`、`/vocabulary`、`/wrong`、`/imports`、`/assistant`、`/subjective`、`/settings`、`/settings/backup`、`/settings/model`、`/settings/vocabulary`、`/vocabulary/study`、`/help` 均无横向溢出、无 console/page error。另在临时数据副本后端验证了练习页（浅/深）、计时弹窗、整卷导入弹窗无溢出或异常，真实数据库未写入。截图：`before-skill-*.png`（改造前）、`skill1-*`、`skill2-*`、`skill3-*`（改造后）。回退方法：`git switch quiet-desk`（实验提交只在 `ui-refresh-skill-experiment` 分支）。
 
+### 第二十四轮：独立「外刊阅读」模块（RSS/Atom 订阅 + 离线查词 + 单词本联动，2026-12-28，代码提交 `117fdae`）
+
+- **入口**：`App.vue` 侧栏在 Import 与 AI Tutor 之间新增 `Reading / 外刊阅读`（`nav-more-item`，移动端更多面板同步加入），`router.ts` 新增 `/reading` 懒加载 `views/ReadingView.vue`。
+- **后端（`services/reading.py`、`routers/reading.py`、`schemas.py`、`database.py`、`main.py`）**：
+  - 新增表 `reading_feeds`（标题/URL/site_url/描述/分类/许可证/是否内置/builtin_key/启用/最近抓取状态与错误）与 `reading_articles`（feed_id/guid/title/link/author/summary/content_html/image_url/published_at/已读/收藏/词数/阅读分钟，`UNIQUE(feed_id,guid)` 及排序索引）；随主库备份，不参与 LAN 同步与 ESQ 导出。
+  - 启动 lifespan 调用 `ensure_builtin_feeds`（用 `app_migrations` 标记只初始化一次），内置 3 个源：**The Conversation**（`https://theconversation.com/us/articles.atom`，CC BY-ND 4.0）、**NASA Breaking News**（`https://www.nasa.gov/feed/`，公共领域/NASA 媒体指引）、**ScienceDaily**（`https://www.sciencedaily.com/rss/all.xml`，RSS 个人阅读+原文链接）。
+  - `fetch_feed`：`httpx` 15s 超时、6 MB 上限、跟随重定向、自定义 UA，`feedparser` 解析 RSS/Atom，取 30 条/源；正文用 `lxml.html` 白名单清洗（丢弃 script/style/iframe/form 等、去掉所有事件/样式属性、相对链接与图片地址补全、链接加 `target=_blank rel=noopener noreferrer`、图片加 lazy/decoding/referrerpolicy、h1 转 h2、长度上限）；摘要优先取 feed summary 并截断 420 字，计算词数与阅读分钟，日期统一为 UTC ISO。
+  - `refresh_feeds` 使用线程池（最多 4 并发）抓取启用源，单源失败写入 `last_error` 并随响应返回 `errors`，不拖垮其它源；单源未收藏文章只保留最新 100 篇（收藏永久保留）；重复条目按 `(feed_id,guid)` upsert 且保留已读/收藏状态。
+  - API：`GET/POST /api/reading/feeds`、`POST /api/reading/feeds/refresh`、`PATCH/DELETE /api/reading/feeds/{id}`、`POST /api/reading/opml`、`GET /api/reading/articles?state=all|unread|saved&feed_id=&search=&limit=&offset=`、`GET/PATCH /api/reading/articles/{id}`；统一 `ApiError` 错误码 `reading_feed_invalid_url / reading_feed_exists / reading_feed_not_found / reading_feed_unreachable / reading_feed_invalid / reading_article_not_found / reading_opml_invalid`，前端 `apiErrorText.ts` 同步双语映射；`requirements.txt` 增加 `feedparser==6.0.14`，`NOTICE.md` 补充其 BSD-2-Clause 许可。
+- **前端（`views/ReadingView.vue`，沿用 Ink & Marker 主题）**：
+  - 页头标题/副标题 + `Refresh feeds`（刷新中显示 spinner）与 `Sources`（带订阅数徽标）；错误/刷新部分失败警告/操作通知条。
+  - 两栏布局：左侧来源栏（全部来源 + 未读计数，按来源筛选列表，底部当前来源简介与许可证、`Manage sources`），右侧内容区。
+  - 列表视图：全部 / 未读 / 收藏计数标签（荧光笔下划线）、搜索（防抖 280ms）、文章卡片（来源、相对时间、阅读分钟、未读圆点、衬线标题、两行摘要、独立收藏按钮，已读变淡）、`Load more` 分页（30/页）；空态区分加载/刷新中、搜索无结果、无收藏、未读已读完、完全无文章并给刷新/添加来源按钮。
+  - 阅读视图：`Back to list`、标为已读/未读、收藏、原文外链；加载/失败状态；文章头（来源 · 作者、衬线大标题、日期 · 阅读分钟 · 词数）、`v-html` 清洗正文（Newsreader 正文样式、图片/图注/表格/引用/代码块）、页脚（来源简介与许可证、阅读提示、前往原文）。
+  - 划词查词：选中文章正文中 1–5 个英文词后弹出离线词典浮层（音标、释义、考纲标签、变形提示），可直接「加入单词本」（`/vocabulary/from-dictionary`，ready 词条进入 FSRS 复习队列）；离线词典未收录时可「加入单词本并由 AI 翻译」（`POST /vocabulary` + `translation-runs` manual）；已在本单词本/已加入显示状态；点击外部、滚动、Esc 关闭。
+  - 订阅源弹窗：添加 RSS（URL + 可选名称，抓取成功后自动切到该来源并提示新增文章数）、导入 OPML（.opml/.xml 文件 ≤2MB，跳过重复/非法地址，导入后后台刷新）、我的订阅列表（内置/抓取失败徽标、URL/描述/错误信息、启用开关、删除需应用内确认并提示会删除文章与收藏）。
+  - 首次打开或来源超过 3 小时未更新时自动后台刷新；手动刷新和单个来源添加/删除后同步刷新列表与计数；中英文全部文案与日期/相对时间本地化。
+- **验证**：
+  - 新增 `tests/test_reading.py` 8 项全部通过：内置源只初始化一次、添加抓取/HTML 清洗/去重、重复与非法 URL 错误码、刷新保留已读收藏并新增条目、单源失败记录错误不拖垮批次、筛选/搜索/状态更新/404 错误码、OPML 导入跳过重复与非法项、启停用与删除。连同 `test_backup`、`test_dictionary_study` 共 21 项通过。
+  - `pnpm run build` 通过。在隔离临时数据副本后端上用真实网络验证：刷新 3 个内置源成功（The Conversation 30、NASA 10、ScienceDaily 30，共 70 篇，0 错误）；Playwright 验证列表、来源筛选、搜索、收藏标签、阅读视图（The Conversation 全文 6710 字符）、划词查词 `useless` 并加入单词本（待复习 +1）、添加自定义源 `ScienceDaily Health`（新增 30 篇并自动切源）、重复添加报错 `You already follow this feed.`、OPML 重复项跳过提示、删除自定义源确认流程；明暗 × 英中及 1280 宽度扫描 `/reading` 与阅读页无横向溢出、无界面文案泄漏，中文/暗色截图正常；另在全新数据副本上验证首次打开自动刷新并加载文章（0 console/page error）。截图 `reading-list-light-en.png`、`reading-reader-light-en.png`、`reading-lookup-light-en.png`、`reading-sources-light-en.png`、`reading-custom-feed-light-en.png`、`reading-list-dark-zh-1620.png`、`reading-reader-dark-zh.png`、`reading-list-dark-en-1280.png`。
+  - 真实数据后端已还原：迁移创建 reading 表并仅写入 3 个内置源（文章数 0），未写入任何测试文章或单词；打开 `/reading` 时会自动拉取首批文章。
+
 ## 构建
 
 在 `frontend` 目录执行：
