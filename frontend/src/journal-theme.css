@@ -811,6 +811,7 @@ html:root body #app .paper-card .paper-card-head svg { color: var(--primary); op
 html:root body #app .paper-card .paper-actions { gap: 8px; padding-top: 16px; }
 html:root body #app .paper-card .paper-actions .button { min-height: 40px; padding: 7px 13px; border-radius: 5px; font-size: .82rem; }
 html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary {
+  position: relative;
   min-height: 34px;
   padding: 4px 0;
   gap: 7px;
@@ -822,6 +823,17 @@ html:root body #app .paper-card .paper-actions .button.paper-primary-action.seco
   font-family: var(--font-ui);
   font-size: .92rem;
   font-weight: 600;
+}
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+  left: 0;
+  height: 1.5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 42%, transparent);
+  transition: background-color .16s ease, height .16s ease;
 }
 html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary > svg {
   width: 17px;
@@ -835,9 +847,12 @@ html:root body #app .paper-card .paper-actions .button.paper-primary-action.seco
   color: var(--primary-hover);
   box-shadow: none;
   transform: none;
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 4px;
+  text-decoration: none;
+}
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:hover::after,
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:focus-visible::after {
+  height: 2px;
+  background: var(--primary-hover);
 }
 html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:focus-visible {
   outline: 2px solid var(--primary);
