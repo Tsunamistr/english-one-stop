@@ -675,6 +675,15 @@
   - 开发服务：结束旧 Vite 进程并重新启动，确认 `http://127.0.0.1:5173/src/journal-theme.css` 已返回网格与中文偏移规则。
 - **验证**：`pnpm run build` 通过。Playwright 1620×1000（DPR1/DPR2）失败态与真实空态：`.module-empty` 计算样式为 `display:grid; align-content:center; align-items:start`；英文界面图标顶比标题行框顶低 4.0px（36.02 → 40.02），中文界面低 1.0px（47.78 → 48.78），像素级测量图标块首行比标题字形首行低 0～1px（英文 0.5px、中文 0～0.5px，DPR2 亚像素），词汇、阅读两张卡一致；空态区域仍上下居中；1280 / 1024 / 760 / 420 宽横向溢出 0，窄屏标题换行时图标与标题相对偏移保持 4px（英）/ 1px（中）。截图 `home-module-empty-final-dark-en.png`、`home-module-empty-final-dark-zh.png`、`home-module-empty-final-light-zh.png`、`home-module-empty-final-real-dark-en.png`、`home-module-empty-final-real-light-zh.png`。
 
+### 第七十轮：首页「题型练习」加入翻译与写作主观题入口（2026-12-28）
+
+- **反馈**：首页「题型练习 / Practice by section」目前只有完形、阅读、Part B（及听力），希望把主观题的翻译和写作也放进去。
+- **做法**：主观题在现有设计里绑定试卷、随整卷作答并由 AI 参考评分，因此不给主观题单独造随机练习模式，而是让两行直接打开所在试卷并定位到该题。
+  - **后端（`backend/app/routers/dashboard.py`，只读查询）**：`/startup` 新增 `subjective_type_counts`（当前题库配置下、绑定到已发布未删除试卷的主观题数）与 `subjective_targets`（每类推荐入口：最新年份试卷中顺序最靠前的该题型，含 `question_id / paper_id / title / paper_title / sequence`）。未绑定试卷的主观题不计入，切换题库配置后随 `/startup` 刷新。
+  - **首页（`DashboardView.vue`）**：题型索引表末尾按数据条件追加「翻译 / Translation」（`Languages` 图标）与「写作 / Writing」（`PenLine` 图标）两行，沿用同一套 74px 索引行样式；副标题显示题量与所在试卷，如 `1 question · 2026 Postgraduate English I` / `1 题 · 2026年考研英语一真题`。点击时 `POST /practice/sessions { mode: 'paper', paper_id, shuffle_options: true }`（已有进行中的该卷练习会自动继续），随后跳转 `/practice/:id?subjective=<questionId>`。同时补齐英文单复数（`1 question` / `360 questions`），中文客观题仍为「题可练」。
+  - **练习页（`PracticeView.vue`）**：加载整卷的主观题列表后识别 `?subjective=<id>`，自动切到该主观题标签页（翻译或小/大作文）；整卷首次进入仍沿用原有「是否计时」询问，之后复习/继续不再重复询问。
+- **验证**：`pnpm run build` 通过；后端重启后真实 `/api/startup` 返回 `subjective_type_counts: {translation: 1, writing: 2}`、`subjective_targets` 指向 2026 英语一第 18 卷（翻译 #3、小作文 #4）。为避免写入真实数据，Playwright 全部 API 代理到使用数据库副本的临时后端（8799，验证后已停止并清理）：暗色英文 / 浅色中文首页均出现 5 行题型，文案为 `Cloze / Reading / Part B / Translation / Writing` 与 `完形填空 / 阅读理解 / 阅读 Part B / 翻译 / 写作`；点击「翻译」发出 `{"mode":"paper","paper_id":18,"shuffle_options":true}` 并进入 `/practice/2?subjective=3`，页面显示「2026 English I · Translation」与 `Write your translation` 且翻译标签页为选中态；点击「写作」沿用同一进行中会话并进入 `?subjective=4`，显示「2026 English I · Writing A」；重新加载深链仍停留在该题，选择「不计时」后不再弹计时询问；1280 / 1024 / 760 / 420 宽横向溢出均为 0，0 console/page error，真实数据库 `practice_sessions` 仍为 0、`subjective_attempts` 仍为 0。截图 `home-subjective-sections-board-{dark-en,light-zh,420-dark-en}.png`、`home-subjective-sections-{dark-en,light-zh}.png`、`practice-subjective-translation-deeplink-dark-en.png`、`practice-subjective-writing-deeplink-{dark-en,light-zh}.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
