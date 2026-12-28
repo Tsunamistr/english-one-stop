@@ -693,6 +693,12 @@
   - **行高收紧（`journal-theme.css`）**：`.practice-row` 最小高度 74 → 62px、内边距 `13px 20px` → `10px 20px`、图标 36 → 30px（内部 svg 19px）、标题 `1.16rem` → `1.02rem`、数字 `1.04rem` → `.96rem`、箭头 22 → 20px。四行合计 266px，整块 325.3px，恰好等于文件夹卡片自身内容高度 317.3px + 底部 8px 外边距，右卡不再被拉长，账目行回落到自然高度 67.8px（此前 119.8px）。文件夹几何（viewBox `0 0 30 300`、`4.5 × 28` 胶囊在 `x=13.75, y=38, rx=2.25`、`#ffe066`、透明度 1）未动。
 - **验证**：`pnpm run build` 通过；重启 5173 Vite（否则仍返回旧 CSS）与 8765 后端；Playwright 全部写入走数据库副本临时后端（8799，验证后已停止并清理），真实库 `practice_sessions` / `subjective_attempts` 仍为 0。1620×1000 暗色英文 / 浅色中文首页为 4 行 `Cloze / Reading / Part B / Subjective` 与 `完形填空 / 阅读理解 / 阅读 Part B / 主观题`，hover 底色仍为 `rgba(242,206,88,.08)`（暗）/ `.14`（浅）；点击「主观题」发出 `{"mode":"paper","paper_id":18,"shuffle_options":true}`，进入 `/practice/2?subjective=3` 并激活「2026 English I · Translation」，卷内点「Writing A」切到小作文；1280 / 1024 / 760 / 560 / 420 宽横向溢出均为 0，420 宽副标题自然折成两行（行高 85.3px）；mock 去掉主观题时只剩 3 行、行不出现，只留翻译时显示 `1 question · translation 1`；mock POST 500 时按钮恢复可用并显示警告、不跳转；除故意 500 外 0 console/page error。截图 `home-merged-subjective-{dark-en,light-zh,1280-dark-en,420-dark-en,no-subjective-dark-en,one-kind-dark-en,hover-dark-en,post-error-dark-en}.png`、`practice-subjective-merged-deeplink-dark-en.png`。
 
+### 第七十二轮：「主观题」行副标题去掉附注，与上方题型行同格式（2026-12-28）
+
+- **反馈**：主观题行副标题 `3 questions · translation 1 · writing 2 · 2026 Postgraduate English I` 太长，去掉附注，和上面几行格式对齐。
+- **做法（`DashboardView.vue`）**：副标题只保留 `题数 + 单位`，直接复用 `practiceCountUnit('subjective', subjectiveTotal)` → 英文 `3 questions`（1 题时 `1 question`）、中文 `3 题可练`；移除 `subjectiveBreakdown` / `subjectiveCountUnit`。所在试卷信息移到行的 `title` 悬停提示（如 `Opens 2026 Postgraduate English I at its first subjective question; switch tabs for the rest`）。行高、文件夹卡片、点击跳转逻辑不变。
+- **验证**：`pnpm run build` 通过；Playwright 1620×1000 暗色英文 `Subjective / 3 questions`、浅色中文 `主观题 / 3 题可练`，`title` 正确；1280 / 1024 / 760 / 420 宽溢出均为 0，420 宽不再折行（行高 66.3px），整块仍为 325.3px、文件夹 317.3px（账目行 67.8px），胶囊几何与颜色不变，0 console/page error。截图 `home-merged-subjective-simple-{dark-en,light-zh}.png`、`home-merged-subjective-simple-board-{dark-en,light-zh,420-dark-en}.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
