@@ -672,10 +672,10 @@ html:root body #app .page.glass-dashboard .practice-list {
   box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
 }
 html:root body #app .page.glass-dashboard .practice-row {
-  grid-template-columns: 30px minmax(0, 1fr) 22px;
-  gap: 14px;
-  min-height: 62px;
-  padding: 10px 20px;
+  grid-template-columns: 36px minmax(0, 1fr) 24px;
+  gap: 16px;
+  min-height: 72px;
+  padding: 14px 20px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -692,13 +692,13 @@ html:root body #app .page.glass-dashboard .practice-row:focus-visible {
 }
 html:root body #app .page.glass-dashboard .practice-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 html:root body #app .page.glass-dashboard .practice-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 4px;
+  width: 36px;
+  height: 36px;
+  border-radius: 5px;
   color: var(--primary);
   background: var(--primary-soft);
 }
-html:root body #app .page.glass-dashboard .practice-icon svg { width: 19px; height: 19px; }
+html:root body #app .page.glass-dashboard .practice-icon svg { width: 22px; height: 22px; }
 html:root body #app .page.glass-dashboard .practice-row:hover .practice-icon,
 html:root body #app .page.glass-dashboard .practice-row:focus-visible .practice-icon {
   background: var(--ink);
@@ -709,8 +709,8 @@ html:root body #app .page.glass-dashboard .practice-copy strong { font-family: v
 html:root body #app .page.glass-dashboard .practice-copy small { font-size: .75rem; line-height: 1.32; }
 html:root body #app .page.glass-dashboard .practice-copy small b { color: var(--primary); font-family: var(--font-display); font-size: .96rem; font-weight: 560; }
 html:root body #app .page.glass-dashboard .practice-row-arrow {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   padding: 0;
   border: 0;
   border-radius: 0;
