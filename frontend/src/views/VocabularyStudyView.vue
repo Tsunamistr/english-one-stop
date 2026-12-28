@@ -357,8 +357,10 @@ onBeforeUnmount(() => {
 .vocab-study-ask { display: grid; justify-items: center; gap: 10px; text-align: center; }
 .vocab-study-prompt-slot { display: grid; place-items: center; min-height: 30px; margin-top: 6px; }
 /* Full-opacity ink on purpose: the meaning is only up for half a second, so a
-   fade-in made it look washed out (especially in light mode). */
+   fade-in made it look washed out. Light mode gets the soft marker tint for
+   contrast; dark mode already has plenty and keeps a clean transparent line. */
 .vocab-study-known-preview { display: inline-flex; align-items: flex-start; justify-content: center; gap: 7px; max-width: 64ch; margin: 0; padding: 1px 12px; border-radius: 5px; background: var(--primary-soft); color: var(--ink); font-size: 1rem; font-weight: 600; line-height: 1.45; letter-spacing: 0; text-wrap: pretty; }
+:global(html.dark .vocab-study-known-preview) { background: transparent; }
 .vocab-study-known-preview svg { flex: none; margin-top: .22em; color: var(--primary); stroke-width: 2.4; }
 .vocab-study-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; margin-top: 4px; }
 .vocab-study-actions .button { flex: 1 1 150px; max-width: 220px; min-height: 48px; justify-content: center; gap: 7px; border-radius: 12px; font-size: .9rem; font-weight: 600; }
