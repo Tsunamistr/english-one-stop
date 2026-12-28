@@ -656,6 +656,15 @@
 - **清理**：删除旧 `.vocabulary-ticker` / `.ticker-*` 在 `styles.css`、`dashboard-glass.css`、`journal-theme.css` 中的失效样式；保留 `.vocabulary-flip-*` 过渡，并为模块内 hover / 箭头 / 圆点 / 脚注补充 `prefers-reduced-motion` 规则。
 - **验证**：`pnpm run build` 通过。Playwright 1620×1000：暗色英文 / 浅色中文真实数据（0 词、160 未读、7 个来源）下两卡顶对齐（y=919 / 923）、各宽 616、高 367，位于练习台账下方 32px，横向溢出 0；mock 词汇（24 词 / 5 到期 / 8 已掌握 + 5 个词分两页）时 2×2 卡片、悬停背景与边框、圆点翻到第 2 页显示第 5 个词、脚注「复习到期 5 词」链接均正常；mock 无未读空态（保留收藏入口）与 3 个接口 500 的失败态文案正常；从首页点击真实文章经 `/reading?article=221` 打开读者视图（文章 PATCH 已 mock，未写库），点击「阅读未读」请求带 `state=unread` 并显示未读筛选；1280 宽双列（471+471）、1024 与 760 宽单列堆叠均无横向溢出；`prefers-reduced-motion: reduce` 下等待 6 秒不自动翻页、点圆点仍可切到第 2 页；除故意 mock 的 500 响应外 0 console/page error。截图 `home-modules-real-dark-en.png`、`home-modules-real-crop-dark-en.png`、`home-modules-real-light-zh.png`、`home-modules-populated-crop-dark-en.png`、`home-modules-populated-crop-light-zh.png`、`home-modules-empty-states-light-zh.png`、`home-modules-failed-dark-en.png`、`home-modules-width-1280.png`、`home-modules-width-1024.png`、`home-reading-click-article-dark-en.png`、`reading-deep-link-dark-en.png`。
 
+### 第六十八轮：暗色词汇卡片改用墨蓝底、空态图标与标题顶格对齐（2026-12-28，代码提交 `5ab1a9b`）
+
+- **反馈**：① 暗色首页「词汇回顾」卡片底色发灰，和主题不符；② 空态/失败态的图标块与右侧多行文字垂直居中，图标与标题没有顶格对齐，希望图标和标题顶部齐平。
+- **原因**：卡片底色沿用 `--primary-faint`，暗色下它是黄色 8% 透明（`rgba(242,206,88,.08)`），叠在墨蓝纸面 `#151c27` 上呈灰褐/炭灰色，与浅色下暖米色 `#faf3dd` 的观感不一致；空态 `.module-empty` 是 `align-items:center` 的 flex，图标相对「标题 + 说明段落」整体居中，顶边比标题行顶低约 14px。
+- **前端（`journal-theme.css`，纯前端改动）**：
+  - 仅在暗色（`html:root.dark`）下把 `.module-word` 改为墨蓝淡染：底色 `color-mix(in srgb, var(--primary) 7%, var(--surface))`、边框 `primary` 16%，悬停底色 `primary` 12%、边框 36%；浅色保持暖米色 `--primary-faint` 与 `--primary-soft` 悬停不变，黄色只保留在星标、marker 悬停等点缀处。
+  - `.module-empty` 改为 `display:grid; grid-template-columns:36px minmax(0,1fr); align-content:center; align-items:start; column-gap:12px`，图标 `margin-top:3px` 对齐衬线标题大写字高顶部；整组内容仍在空态区域垂直居中（上下留白相等）。
+- **验证**：`pnpm run build` 通过。Playwright 1620×1000：暗色英文 mock 词汇下卡片静止底色 `color(srgb .1189 .1510 .2122)`（约 `#1e2636`）、边框 `primary/16%`，悬停底色 `color(srgb .1449 .1804 .2546)`（约 `#252e41`）、边框 `primary/36%`，与墨蓝纸面 `#151c27` 同色系；浅色中文保持 `#faf3dd` / 悬停 `#f4e5b2`。失败态与真实空态下，暗/浅、中/英图标块顶边比标题行顶低 3.0px（暗英：图标顶 56.0、标题顶 36.0，约等于标题大写字高顶），空态区域上下留白对称（暗英 36.0 / 36.0，浅中 47.8 / 47.8），两卡一致；1280 / 1024 / 760 / 420 宽横向溢出均为 0；除故意 mock 的 500 外 0 console/page error。截图 `home-module-word-rest-dark-en.png`、`home-module-word-hover-dark-en.png`、`home-module-word-rest-light-zh.png`、`home-module-word-hover-light-zh.png`、`home-module-empty-aligned-dark-en.png`、`home-module-empty-aligned-light-zh.png`、`home-module-empty-aligned-dark-zh.png`、`home-module-empty-real-dark-en.png`、`home-module-empty-real-light-zh.png`；候选对比 `home-module-word-{B_raised_line,C_blue_tint,D_navy_flat,E_ink_blue}-dark-en.png`、`home-module-word-hover-H{1_blue,2_marker}-dark-en.png`、`home-module-empty-F{1_top,2_grid_center,3_grid_center_nudge}-dark-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
