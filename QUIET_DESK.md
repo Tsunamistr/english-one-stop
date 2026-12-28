@@ -572,6 +572,13 @@
   - 悬停 / 键盘聚焦（`hover:not(:disabled)`、`focus-visible`）：文字变 `var(--primary-hover)`，圆盘变为实色 `var(--primary)`，三角变为 `var(--bg)`；聚焦保留 `2px solid var(--primary)`、offset 4px 的焦点环（圆角 6px）。禁用态整体 48% 透明度，文字 `var(--muted)`、圆盘改为 16% 静音色。
 - **验证**：`pnpm run build` 通过；Playwright 暗色中文 / 浅色英文 `/library` 实测全部 18 个按钮：高度 34px、无边框、透明底、无阴影、`::after` 为 `none`、圆盘均 28×28 且 16% 主题色；圆盘左缘 23px = 标题左缘 23px；圆盘中心与文字中心偏差 -0.1px；悬停后文字 `rgb(192,208,255)` / `rgb(20,47,120)`，圆盘实色主题色、三角为卡片底色、无下划线且高度不变；键盘 Tab 聚焦时 `:focus-visible` 生效并出现 2px 主题色焦点环；批量管理禁用态 48% 透明度生效；横向溢出 0，0 console/page error。截图 `startpaper-final-card-dark-zh.png`、`startpaper-final-hover-dark-zh.png`、`startpaper-final-focus-dark-zh.png`、`startpaper-final-disabled-dark-zh.png`、`startpaper-final-card-light-en.png`、`startpaper-final-hover-light-en.png`、`library-startpaper-final-dark-zh.png`、`library-startpaper-final-light-en.png`。
 
+### 第五十九轮：把播放三角形的面积重心对准圆心（2026-12-28，代码提交 `a752db1`）
+
+- **反馈**：把三角形的重心放到圆心上面。
+- **原因**：Lucide `Play` 在 24×24 viewBox 中按外接框居中（bbox 中心 x=13，圆心在 x=12），但右指三角形的面积重心靠近底边；14px 实心 + 1.5 描边在 4× 截图实测重心比圆盘中心偏左 **0.744px**，所以看起来左重右空。
+- **前端（`journal-theme.css`，纯前端改动）**：给 `.paper-primary-action.secondary .paper-action-icon > svg` 增加 `transform: translateX(0.75px)`，把三角整体右移 0.75px；圆盘、文字、垂直光学居中（圆盘上移 1px）与其他交互样式均不变。
+- **验证**：`pnpm run build` 通过；Playwright `deviceScaleFactor: 4` 元素截图像素测量：重心水平偏移 **-0.744px → -0.042px**（≈0），垂直偏移 0.003px；明暗主题全部 18 个按钮 SVG transform 均为 `matrix(1, 0, 0, 1, 0.75, 0)`，字号 17.664px、圆盘 28×28、按钮高 34px，悬停/聚焦不位移，横向溢出 0，0 console/page error。截图 `seal-centroid-before-after.png`（左调整前/右调整后）、`seal-zoom-after.png`、`startpaper-final-card-dark-zh.png`、`startpaper-final-card-light-en.png`、`library-startpaper-final-dark-zh.png`、`library-startpaper-final-light-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
