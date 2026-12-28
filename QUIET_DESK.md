@@ -557,6 +557,21 @@
   - 悬停/键盘聚焦仍只把颜色变为 `var(--primary-hover)` 实色，不再改变高度或宽度。
 - **验证**：`pnpm run build` 通过；Playwright 暗色中文/浅色英文 `deviceScaleFactor: 2` 实测全部 18 个按钮横线高 **3px**、`bottom: 1px`、唯一背景色 34% 主题色、超出比例 **0.318**（中文总长 134.16px / 右延 42.66px，英文总长 171.09px / 右延 54.41px），横线左缘与三角形偏差 -0.04px，字形到线 3.4px；悬停后高度/宽度不变、变为实色；横线距卡片右缘仍余 246.9px（中文）/210px（英文），无卡片或页面溢出，0 console/page error。截图 `startpaper-underline-dark-zh.png`、`startpaper-underline-hover-dark-zh.png`、`startpaper-underline-light-en.png`、`library-startpaper-text-dark-zh.png`、`library-startpaper-text-light-en.png`。
 
+### 第五十八轮：撤掉下划线，把「Start paper / 开始整卷」重设计为圆形播放徽章（2026-12-28，代码提交 `eb8994d`）
+
+- **反馈**：下划线方案反复微调后仍然不好看，希望以 UI 设计师的视角重新设计这个按钮。
+- **设计诊断**：① 下划线是超链接语义，放在这里既当 CTA 的视觉重心又当装饰；向右拖出 31.8% 的尾巴不携带信息，18 张卡片重复后像悬空线条或渲染残留；② 文字 + 图标 + 横线三重提示过度装饰，横线还会和标题的衬线笔画抢注意力；③ 空心三角形笔画比文字轻，缺少稳定落点。
+- **方案比较（截图 `startpaper-concept-*` / `startpaper-seal-*`）**：
+  - A 圆形播放徽章（选中）：去掉横线，把 14px 实心播放三角放进 28px、16% 主题色的圆盘里；不画方框、不画线，圆盘本身成为视觉重心，左缘与标题对齐。
+  - A2 空心三角圆盘：比实心更轻，按钮仍略散。
+  - B 浅色底圆角胶囊：又变回“方框按钮”，与最初反馈冲突。
+  - C 裸文字 + 实心三角：干净但太轻，卡片底部缺少收束。
+- **前端改动**：
+  - `LibraryView.vue`：用 `<span class="paper-action-icon" aria-hidden="true">` 包裹 `<Play :size="16" />`，便于跨浏览器稳定绘制圆盘（不再依赖 SVG 元素自身的 padding/背景）；「继续练习」主按钮与「重新开始」不受影响。
+  - `journal-theme.css`：移除 `::after` 下划线整套规则；`.paper-primary-action.secondary` 改为透明无框、`min-height: 34px; padding: 0; gap: 10px; font-size: .92rem; font-weight: 600; color: var(--primary)`；`.paper-action-icon` 为 28×28 圆形、`background: color-mix(in srgb, var(--primary) 16%, transparent)`、`transform: translateY(-1px)` 做光学居中；内部 SVG 14×14、`fill/stroke: currentColor; stroke-width: 1.5`。
+  - 悬停 / 键盘聚焦（`hover:not(:disabled)`、`focus-visible`）：文字变 `var(--primary-hover)`，圆盘变为实色 `var(--primary)`，三角变为 `var(--bg)`；聚焦保留 `2px solid var(--primary)`、offset 4px 的焦点环（圆角 6px）。禁用态整体 48% 透明度，文字 `var(--muted)`、圆盘改为 16% 静音色。
+- **验证**：`pnpm run build` 通过；Playwright 暗色中文 / 浅色英文 `/library` 实测全部 18 个按钮：高度 34px、无边框、透明底、无阴影、`::after` 为 `none`、圆盘均 28×28 且 16% 主题色；圆盘左缘 23px = 标题左缘 23px；圆盘中心与文字中心偏差 -0.1px；悬停后文字 `rgb(192,208,255)` / `rgb(20,47,120)`，圆盘实色主题色、三角为卡片底色、无下划线且高度不变；键盘 Tab 聚焦时 `:focus-visible` 生效并出现 2px 主题色焦点环；批量管理禁用态 48% 透明度生效；横向溢出 0，0 console/page error。截图 `startpaper-final-card-dark-zh.png`、`startpaper-final-hover-dark-zh.png`、`startpaper-final-focus-dark-zh.png`、`startpaper-final-disabled-dark-zh.png`、`startpaper-final-card-light-en.png`、`startpaper-final-hover-light-en.png`、`library-startpaper-final-dark-zh.png`、`library-startpaper-final-light-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
