@@ -18,6 +18,7 @@ const bookKey = ref('kaoyan')
 const items = ref<any[]>([])
 const index = ref(0)
 const phase = ref<'question' | 'revealed'>('question')
+const confirmingKnown = ref(false)
 const lastResult = ref<any>(null)
 const finished = ref(false)
 const loading = ref(true)
@@ -29,6 +30,8 @@ const totalRemaining = ref(0)
 const sessionSummary = ref({ known: 0, added: 0 })
 let disposed = false
 let sessionToken = 0
+// How long the meaning stays on screen after "Know it" before the next word.
+const KNOWN_PREVIEW_MS = 500
 
 const books = computed(() => overview.value.books || [])
 const currentBook = computed(() => books.value.find((book: any) => book.key === bookKey.value) || null)
@@ -38,6 +41,14 @@ const progressLabel = computed(() => sessionLength.value ? `${Math.min(index.val
 const progressPercent = computed(() => sessionLength.value ? Math.round((index.value / sessionLength.value) * 100) : 0)
 const reviewDue = computed(() => Number(overview.value.review_due || 0) + sessionSummary.value.added)
 const revealedMeaning = computed(() => lastResult.value?.entry?.common_meaning || current.value?.summary || '')
+const knownPreviewMeaning = computed(() => {
+  const item = current.value
+  if (!item) return ''
+  if (item.summary) return item.summary
+  return Array.isArray(item.meanings) && item.meanings.length
+    ? item.meanings.join('；')
+    : t('Marked as known', '已标记为认识')
+})
 const revealedMeanings = computed<string[]>(() => {
   if (lastResult.value?.entry?.common_meaning) return [lastResult.value.entry.common_meaning]
   return Array.isArray(current.value?.meanings) ? current.value.meanings : []
@@ -69,6 +80,7 @@ async function loadSession(book = bookKey.value) {
     phase.value = 'question'
     lastResult.value = null
     finished.value = false
+    confirmingKnown.value = false
     sessionSummary.value = { known: 0, added: 0 }
   } catch (cause) {
     if (!disposed && token === sessionToken) error.value = apiErrorText(cause, t('Could not load words for this wordbook.', '无法加载词书的单词。'))
@@ -105,6 +117,7 @@ function changeBook(event: Event) {
 async function advance() {
   if (disposed) return
   actionError.value = ''
+  confirmingKnown.value = false
   if (index.value + 1 < items.value.length) {
     index.value += 1
     phase.value = 'question'
@@ -136,6 +149,11 @@ async function answer(result: 'known' | 'fuzzy' | 'unknown') {
     if (result === 'known') {
       sessionSummary.value.known += 1
       playKnownChime()
+      // Flash the meaning in place of the prompt for half a second so a word
+      // that was only half-remembered doesn't slip past as "known".
+      confirmingKnown.value = true
+      await new Promise<void>(resolve => { window.setTimeout(resolve, KNOWN_PREVIEW_MS) })
+      if (disposed) return
       await advance()
     } else {
       sessionSummary.value.added += 1
@@ -265,7 +283,13 @@ onBeforeUnmount(() => {
           </div>
 
           <div v-if="phase === 'question'" class="vocab-study-ask">
-            <p>{{ t('Do you know this word?', '认识这个单词吗？') }}</p>
+            <!-- Empty slot keeps the buttons from jumping; a known word briefly
+                 shows its meaning here before moving on. -->
+            <div class="vocab-study-prompt-slot">
+              <p v-if="confirmingKnown" class="vocab-study-known-preview" role="status" aria-live="polite">
+                <Check :size="16" aria-hidden="true" /><span>{{ knownPreviewMeaning }}</span>
+              </p>
+            </div>
             <div class="vocab-study-actions">
               <button class="button secondary vocab-answer-unknown" type="button" :disabled="saving" @click="answer('unknown')"><X :size="16" />{{ t('Don’t know', '不认识') }}<kbd>1</kbd></button>
               <button class="button secondary vocab-answer-fuzzy" type="button" :disabled="saving" @click="answer('fuzzy')">{{ t('Not sure', '模糊') }}<kbd>2</kbd></button>
@@ -331,7 +355,10 @@ onBeforeUnmount(() => {
 .vocab-study-word h2 { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: clamp(2.4rem, 5vw, 3.5rem); font-weight: 650; line-height: 1.08; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .vocab-study-phonetic { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px; color: var(--muted); font-family: var(--font-reading); font-size: 1.05rem; }
 .vocab-study-ask { display: grid; justify-items: center; gap: 10px; text-align: center; }
-.vocab-study-ask > p:first-child { margin: 6px 0 0; color: var(--ink-soft); font-size: .92rem; font-weight: 550; }
+.vocab-study-prompt-slot { display: grid; place-items: center; min-height: 28px; margin-top: 6px; }
+.vocab-study-known-preview { display: inline-flex; align-items: flex-start; justify-content: center; gap: 7px; max-width: 62ch; margin: 0; color: var(--ink); font-size: .95rem; font-weight: 600; line-height: 1.55; letter-spacing: 0; text-wrap: pretty; animation: vocab-known-in .16s ease-out; }
+.vocab-study-known-preview svg { flex: none; margin-top: .24em; color: var(--primary); stroke-width: 2.4; }
+@keyframes vocab-known-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .vocab-study-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; margin-top: 4px; }
 .vocab-study-actions .button { flex: 1 1 150px; max-width: 220px; min-height: 48px; justify-content: center; gap: 7px; border-radius: 12px; font-size: .9rem; font-weight: 600; }
 .vocab-study-actions kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 3px; padding: 0 4px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 4px; font: inherit; font-size: .64rem; font-weight: 600; line-height: 1; opacity: .6; }
@@ -383,5 +410,6 @@ onBeforeUnmount(() => {
 }
 @media (prefers-reduced-motion: reduce) {
   .vocab-study-progressbar span { transition: none; }
+  .vocab-study-known-preview { animation: none; }
 }
 </style>
