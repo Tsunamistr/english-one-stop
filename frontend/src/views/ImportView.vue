@@ -1438,7 +1438,7 @@ async function exportEsq(includeLabels = false) {
 .import-nav{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px;margin:0}
 .import-nav .button{white-space:nowrap}
 .import-home,.import-records-section{margin-bottom:24px}
-.import-export{margin-bottom:0}
+.import-export{margin-bottom:24px}
 .import-section-title{display:flex;align-items:center;gap:12px;flex:1 1 auto;min-width:0;margin:0 0 10px;color:var(--ink-soft);font-family:var(--font-editorial);font-size:1rem;font-style:italic;font-weight:500;letter-spacing:.01em;line-height:1.4}
 .import-section-title::after{content:"";flex:1 1 auto;height:1px;background:var(--line)}
 .import-section-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
