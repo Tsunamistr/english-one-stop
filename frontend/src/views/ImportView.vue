@@ -950,7 +950,8 @@ async function exportEsq(includeLabels = false) {
     <PaperPackageImportDialog :visible="packageImportOpen" @close="packageImportOpen=false" @imported="onPaperPackageImported" />
     <header class="page-head settings-subpage-head import-page-head">
       <div class="settings-subpage-heading import-page-title">
-        <button v-if="section !== 'home'" class="settings-back-link import-section-back" type="button" :disabled="busy" @click="goToSection('home')"><ArrowLeft :size="14" aria-hidden="true" /><span>{{ t('Import', '导入题库') }}</span></button>
+        <RouterLink v-if="section === 'home'" class="settings-back-link import-section-back" to="/settings"><ArrowLeft :size="14" aria-hidden="true" /><span>{{ t('Settings', '设置') }}</span></RouterLink>
+        <button v-else class="settings-back-link import-section-back" type="button" :disabled="busy" @click="goToSection('home')"><ArrowLeft :size="14" aria-hidden="true" /><span>{{ t('Import', '导入题库') }}</span></button>
         <div class="settings-title-row">
           <span class="settings-title-icon" aria-hidden="true"><component :is="sectionIcons[section]" :size="20" /></span>
           <h1>{{ sectionTitles[section] }}</h1>
