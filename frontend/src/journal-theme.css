@@ -811,18 +811,24 @@ html:root body #app .paper-card .paper-card-head svg { color: var(--primary); op
 html:root body #app .paper-card .paper-actions { gap: 8px; padding-top: 16px; }
 html:root body #app .paper-card .paper-actions .button { min-height: 40px; padding: 7px 13px; border-radius: 5px; font-size: .82rem; }
 html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary {
-  min-height: 32px;
+  min-height: 34px;
   padding: 4px 0;
+  gap: 7px;
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
   color: var(--primary);
   font-family: var(--font-ui);
-  font-size: .84rem;
+  font-size: .92rem;
   font-weight: 600;
 }
-html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary > svg { color: currentColor; }
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary > svg {
+  width: 17px;
+  height: 17px;
+  color: currentColor;
+  transform: translateY(-1px);
+}
 html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:hover,
 html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:focus-visible {
   background: transparent;
