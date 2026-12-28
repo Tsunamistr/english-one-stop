@@ -150,6 +150,43 @@ class ReadingServiceTest(unittest.TestCase):
         self.assertEqual(feed["last_status"], "error")
         self.assertTrue(feed["last_error"])
 
+    def test_articles_can_aggregate_several_feeds(self):
+        def fake_fetch(url):
+            name = "Journal One" if "one" in url else "Journal Two" if "two" in url else "Journal Three"
+            story = "Alpha story" if "one" in url else "Beta story" if "two" in url else "Gamma story"
+            guid = "a1" if "one" in url else "b1" if "two" in url else "c1"
+            feed = sample_feed(url, title=name)
+            feed["entries"] = [{
+                **sample_feed()["entries"][0],
+                "guid": guid,
+                "title": story,
+                "link": f"https://example.com/{guid}",
+            }]
+            return feed
+
+        with patch.object(reading, "fetch_feed", side_effect=fake_fetch):
+            one = reading.add_feed(self.db, {"url": "https://one.example/feed.xml"})["feed"]
+            two = reading.add_feed(self.db, {"url": "https://two.example/feed.xml"})["feed"]
+            three = reading.add_feed(self.db, {"url": "https://three.example/feed.xml"})["feed"]
+        combined = reading.list_articles(self.db, feed_ids=[one["id"], two["id"]])
+        self.assertEqual(combined["total"], 2)
+        self.assertEqual(set(combined["feed_ids"]), {one["id"], two["id"]})
+        self.assertEqual(combined["counts"], {"all": 2, "unread": 2, "saved": 0})
+        self.assertEqual([item["title"] for item in combined["items"]], ["Beta story", "Alpha story"])
+        self.assertEqual([item["feed_title"] for item in combined["items"]], ["Journal Two", "Journal One"])
+        reading.update_article(self.db, combined["items"][0]["id"], {"is_read": True, "is_saved": True})
+        unread = reading.list_articles(self.db, state="unread", feed_ids=[one["id"], two["id"]])
+        self.assertEqual([item["title"] for item in unread["items"]], ["Alpha story"])
+        self.assertEqual(unread["counts"], {"all": 2, "unread": 1, "saved": 1})
+        saved = reading.list_articles(self.db, state="saved", feed_ids=[one["id"], two["id"]])
+        self.assertEqual([item["title"] for item in saved["items"]], ["Beta story"])
+        self.assertEqual(saved["counts"], {"all": 2, "unread": 1, "saved": 1})
+        # A single feed id still works and the third feed is excluded from the group.
+        self.assertEqual(reading.list_articles(self.db, feed_ids=[three["id"]])["total"], 1)
+        self.assertEqual(reading.list_articles(self.db)["total"], 3)
+        from backend.app.routers.reading import _parse_feed_ids
+        self.assertEqual(_parse_feed_ids("4, 5,xx,5,-1,0,7,"), [4, 5, 7])
+
     def test_article_filters_search_and_state_updates(self):
         with patch.object(reading, "fetch_feed", return_value=sample_feed()):
             added = reading.add_feed(self.db, {"url": "https://example.com/feed.xml"})

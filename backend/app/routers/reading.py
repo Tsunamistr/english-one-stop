@@ -56,10 +56,25 @@ def reading_import_opml(request: ReadingOpmlImport, connection: sqlite3.Connecti
     return service.import_opml(connection, request.opml)
 
 
+def _parse_feed_ids(raw: str) -> list[int]:
+    ids: list[int] = []
+    for part in str(raw or "").split(","):
+        try:
+            value = int(part.strip())
+        except ValueError:
+            continue
+        if value >= 1 and value not in ids:
+            ids.append(value)
+        if len(ids) >= 100:
+            break
+    return ids
+
+
 @router.get("/articles")
 def reading_articles(
     state: Literal["all", "unread", "saved"] = "all",
     feed_id: int | None = Query(default=None, ge=1),
+    feed_ids: str = Query(default="", max_length=1200),
     search: str = Query(default="", max_length=120),
     sort: Literal["latest", "exam"] = "latest",
     limit: int = Query(default=50, ge=1, le=100),
@@ -67,7 +82,8 @@ def reading_articles(
     connection: sqlite3.Connection = Depends(get_db),
 ) -> dict:
     return service.list_articles(
-        connection, state=state, feed_id=feed_id, search=search, sort=sort, limit=limit, offset=offset
+        connection, state=state, feed_id=feed_id, feed_ids=_parse_feed_ids(feed_ids),
+        search=search, sort=sort, limit=limit, offset=offset,
     )
 
 

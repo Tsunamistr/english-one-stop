@@ -43,6 +43,17 @@ type Feed = {
   unread_count: number
   saved_count: number
 }
+type SourceGroup = {
+  key: string
+  title: string
+  feeds: Feed[]
+  feedIds: number[]
+  unread: number
+  total: number
+  enabled: boolean
+  offline: boolean
+  errorText: string
+}
 type ArticleSummary = {
   id: number
   feed_id: number
@@ -81,6 +92,7 @@ const feeds = ref<Feed[]>([])
 const articles = ref<ArticleSummary[]>([])
 const total = ref(0)
 const counts = ref({ all: 0, unread: 0, saved: 0 })
+const selectedGroupKey = ref<string | null>(null)
 const selectedFeedId = ref<number | null>(null)
 const initialListState = LIST_STATES.find(item => item === route.query.state) || 'all'
 const initialSort = route.query.sort === 'exam' ? 'exam' : route.query.sort === 'latest' ? 'latest' : null
@@ -131,10 +143,77 @@ const tabs = computed(() => [
   { key: 'unread' as const, label: t('Unread', '未读'), count: counts.value.unread },
   { key: 'saved' as const, label: t('Saved', '收藏'), count: counts.value.saved },
 ])
-const selectedFeed = computed(() => feeds.value.find(feed => feed.id === selectedFeedId.value) || null)
+// Channels from the same publisher stay separate feeds in SQLite (so each RSS
+// URL is fetched, paused and removed on its own) but are shown as one grouped
+// source in the rail; selecting a group queries all of its feeds together.
+function builtinGroupKey(feed: Feed) {
+  if (!feed.is_builtin) return ''
+  if (feed.builtin_key.startsWith('conversation-')) return 'conversation'
+  if (feed.builtin_key.startsWith('cgtn-')) return 'cgtn'
+  return ''
+}
+function groupKeyForFeed(feed: Feed) {
+  return builtinGroupKey(feed) || `feed:${feed.id}`
+}
+function groupLabel(group: SourceGroup, feed: Feed) {
+  const prefix = `${group.title} · `
+  return feed.title.startsWith(prefix) ? feed.title.slice(prefix.length) : feed.title
+}
+const sourceGroups = computed<SourceGroup[]>(() => {
+  const groups: SourceGroup[] = []
+  const byKey = new Map<string, SourceGroup>()
+  for (const feed of feeds.value) {
+    const key = groupKeyForFeed(feed)
+    let group = byKey.get(key)
+    if (!group) {
+      const title = key === 'conversation' ? 'The Conversation' : key === 'cgtn' ? 'CGTN' : feed.title
+      group = { key, title, feeds: [], feedIds: [], unread: 0, total: 0, enabled: false, offline: false, errorText: '' }
+      byKey.set(key, group)
+      groups.push(group)
+    }
+    group.feeds.push(feed)
+  }
+  for (const group of groups) {
+    group.feedIds = group.feeds.map(feed => feed.id)
+    group.unread = group.feeds.reduce((sum, feed) => sum + Number(feed.unread_count || 0), 0)
+    group.total = group.feeds.reduce((sum, feed) => sum + Number(feed.total_count || 0), 0)
+    group.enabled = group.feeds.some(feed => feed.enabled)
+    group.offline = !group.enabled
+    group.errorText = group.feeds
+      .filter(feed => feed.last_status === 'error')
+      .map(feed => `${feed.title}: ${feed.last_error || t('Fetch failed', '抓取失败')}`)
+      .join('\n')
+  }
+  return groups
+})
+const currentGroup = computed(() => selectedGroupKey.value ? sourceGroups.value.find(group => group.key === selectedGroupKey.value) || null : null)
+const selectedFeed = computed(() => selectedFeedId.value !== null ? feeds.value.find(feed => feed.id === selectedFeedId.value) || null : null)
 const allUnread = computed(() => feeds.value.reduce((sum, feed) => sum + Number(feed.unread_count || 0), 0))
+const currentTopics = computed(() => {
+  const group = currentGroup.value
+  if (!group || group.feeds.length < 2) return []
+  return group.feeds.map(feed => ({
+    id: feed.id,
+    label: groupLabel(group, feed),
+    count: Number(feed.total_count || 0),
+    error: feed.last_status === 'error' ? (feed.last_error || t('Fetch failed', '抓取失败')) : '',
+    off: !feed.enabled,
+  }))
+})
+const railInfo = computed(() => {
+  if (selectedFeed.value) return { description: selectedFeed.value.description, license: selectedFeed.value.license }
+  const group = currentGroup.value
+  if (!group) return null
+  if (group.feeds.length === 1) return { description: group.feeds[0].description, license: group.feeds[0].license }
+  const labels = group.feeds.map(feed => groupLabel(group, feed))
+  return {
+    description: t(`${group.feeds.length} topic channels: ${labels.join(', ')}`, `${group.feeds.length} 个主题频道：${labels.join('、')}`),
+    license: group.feeds[0]?.license || '',
+  }
+})
 const listHeading = computed(() => {
   if (selectedFeed.value) return selectedFeed.value.title
+  if (currentGroup.value) return currentGroup.value.title
   if (stateFilter.value === 'saved') return t('Saved articles', '收藏的文章')
   if (stateFilter.value === 'unread') return t('Unread articles', '未读文章')
   if (sortMode.value === 'exam') return t('Exam-word picks', '考纲词优先')
@@ -157,18 +236,30 @@ function feedNeedRefresh(feed: Feed) {
   return !Number.isFinite(at) || Date.now() - at > 3 * 60 * 60 * 1000
 }
 
+function reconcileSelection() {
+  if (selectedGroupKey.value && !sourceGroups.value.some(group => group.key === selectedGroupKey.value)) {
+    selectedGroupKey.value = null
+    selectedFeedId.value = null
+    return
+  }
+  if (selectedFeedId.value !== null) {
+    const feed = feeds.value.find(entry => entry.id === selectedFeedId.value)
+    if (!feed) selectedFeedId.value = null
+    else selectedGroupKey.value = groupKeyForFeed(feed)
+  }
+}
+
 async function loadFeeds() {
   const result: any = await get('/reading/feeds')
   if (disposed) return
   feeds.value = result.feeds || []
-  if (selectedFeedId.value !== null && !feeds.value.some(feed => feed.id === selectedFeedId.value)) {
-    selectedFeedId.value = null
-  }
+  reconcileSelection()
 }
 
 function articleUrl(limit = PAGE_SIZE, offset = 0) {
   const params = new URLSearchParams({ state: stateFilter.value, sort: sortMode.value, limit: String(limit), offset: String(offset) })
   if (selectedFeedId.value !== null) params.set('feed_id', String(selectedFeedId.value))
+  else if (currentGroup.value) params.set('feed_ids', currentGroup.value.feedIds.join(','))
   if (search.value.trim()) params.set('search', search.value.trim())
   return `/reading/articles?${params.toString()}`
 }
@@ -237,8 +328,28 @@ async function initialize() {
   }
 }
 
-function chooseFeed(feedId: number | null) {
-  if (selectedFeedId.value === feedId) return
+function chooseAll() {
+  if (selectedGroupKey.value === null && selectedFeedId.value === null) return
+  selectedGroupKey.value = null
+  selectedFeedId.value = null
+  closeReader()
+  void loadArticles(true)
+}
+
+function chooseGroup(groupKey: string) {
+  if (selectedGroupKey.value === groupKey && selectedFeedId.value === null) return
+  selectedGroupKey.value = groupKey
+  selectedFeedId.value = null
+  closeReader()
+  void loadArticles(true)
+}
+
+function chooseTopic(feedId: number) {
+  const feed = feeds.value.find(entry => entry.id === feedId)
+  if (!feed) return
+  const groupKey = groupKeyForFeed(feed)
+  if (selectedGroupKey.value === groupKey && selectedFeedId.value === feedId) return
+  selectedGroupKey.value = groupKey
   selectedFeedId.value = feedId
   closeReader()
   void loadArticles(true)
@@ -403,9 +514,14 @@ async function addSource() {
     addUrl.value = ''
     addTitle.value = ''
     showSources.value = false
-    selectedFeedId.value = result.feed?.id ?? selectedFeedId.value
-    stateFilter.value = 'all'
+    const addedId = Number(result.feed?.id || 0)
     await loadFeeds()
+    const addedFeed = feeds.value.find(feed => feed.id === addedId)
+    if (addedFeed) {
+      selectedGroupKey.value = groupKeyForFeed(addedFeed)
+      selectedFeedId.value = null
+    }
+    stateFilter.value = 'all'
     await loadArticles(true)
     const n = Number(result.new_articles || 0)
     showNotice(n > 0
@@ -436,7 +552,6 @@ async function importOpml(event: Event) {
     modalNotice.value = t(`Imported ${result.imported} feed${result.imported === 1 ? '' : 's'} (${result.skipped} skipped).`, `已导入 ${result.imported} 个订阅源（跳过 ${result.skipped} 个）。`)
     addError.value = ''
     await loadFeeds()
-    if (selectedFeedId.value !== null && !feeds.value.some(feed => feed.id === selectedFeedId.value)) selectedFeedId.value = null
     await loadArticles(true)
     showSources.value = false
     showNotice(modalNotice.value)
@@ -610,7 +725,7 @@ onBeforeUnmount(() => {
           <LoaderCircle v-if="refreshing" class="spin" :size="16" /><RefreshCw v-else :size="16" />
           {{ refreshing ? t('Updating…', '更新中…') : t('Refresh feeds', '刷新订阅') }}
         </button>
-        <button class="button" type="button" @click="openSources"><Rss :size="16" />{{ t('Sources', '订阅源') }}<span v-if="feeds.length" class="reading-count-badge">{{ feeds.length }}</span></button>
+        <button class="button" type="button" @click="openSources"><Rss :size="16" />{{ t('Sources', '订阅源') }}<span v-if="sourceGroups.length" class="reading-count-badge">{{ sourceGroups.length }}</span></button>
       </div>
     </header>
 
@@ -626,7 +741,7 @@ onBeforeUnmount(() => {
 
     <div class="reading-layout">
       <aside class="reading-rail card" :aria-label="t('Reading sources', '订阅来源')">
-        <button class="reading-rail-item reading-rail-all" :class="{ active: selectedFeedId === null }" type="button" @click="chooseFeed(null)">
+        <button class="reading-rail-item reading-rail-all" :class="{ active: selectedGroupKey === null }" type="button" @click="chooseAll()">
           <span class="reading-rail-icon" aria-hidden="true"><Newspaper :size="17" /></span>
           <span class="reading-rail-name">{{ t('All sources', '全部来源') }}</span>
           <span v-if="allUnread" class="reading-rail-count">{{ allUnread > 99 ? '99+' : allUnread }}</span>
@@ -634,17 +749,17 @@ onBeforeUnmount(() => {
         <div class="reading-rail-heading">{{ t('Sources', '订阅来源') }}</div>
         <nav class="reading-rail-list" :aria-label="t('Filter by source', '按来源筛选')">
           <button
-            v-for="feed in feeds" :key="feed.id" class="reading-rail-item" :class="{ active: selectedFeedId === feed.id, off: !feed.enabled }"
-            type="button" :title="feed.title" @click="chooseFeed(feed.id)"
+            v-for="group in sourceGroups" :key="group.key" class="reading-rail-item" :class="{ active: currentGroup?.key === group.key, off: group.offline }"
+            type="button" :title="group.errorText || group.feeds.map(feed => feed.title).join(' · ')" @click="chooseGroup(group.key)"
           >
             <span class="reading-rail-dot" aria-hidden="true"></span>
-            <span class="reading-rail-name">{{ feed.title }}<span v-if="feed.last_status === 'error'" class="reading-rail-alert" :title="feed.last_error">!</span></span>
-            <span v-if="feed.unread_count" class="reading-rail-count">{{ feed.unread_count > 99 ? '99+' : feed.unread_count }}</span>
+            <span class="reading-rail-name">{{ group.title }}<span v-if="group.errorText" class="reading-rail-alert" :title="group.errorText">!</span></span>
+            <span v-if="group.unread" class="reading-rail-count">{{ group.unread > 99 ? '99+' : group.unread }}</span>
           </button>
-          <p v-if="!feeds.length && !loadingFeeds" class="reading-rail-empty">{{ t('No sources yet.', '还没有订阅源。') }}</p>
+          <p v-if="!sourceGroups.length && !loadingFeeds" class="reading-rail-empty">{{ t('No sources yet.', '还没有订阅源。') }}</p>
         </nav>
         <div class="reading-rail-foot">
-          <p v-if="selectedFeed?.description">{{ selectedFeed.description }}<small v-if="selectedFeed.license">{{ selectedFeed.license }}</small></p>
+          <p v-if="railInfo?.description">{{ railInfo.description }}<small v-if="railInfo.license">{{ railInfo.license }}</small></p>
           <button class="button ghost compact" type="button" @click="openSources"><Settings2 :size="15" />{{ t('Manage sources', '管理订阅源') }}</button>
         </div>
       </aside>
@@ -715,6 +830,18 @@ onBeforeUnmount(() => {
                 <button type="button" :class="{ active: sortMode === 'exam' }" :aria-pressed="sortMode === 'exam'" :title="t('Prioritise articles with more postgraduate exam vocabulary', '优先显示考纲词更多的文章')" @click="setSort('exam')">{{ t('Exam words', '考纲词优先') }}</button>
               </div>
             </div>
+          </div>
+          <div v-if="currentTopics.length" class="reading-topics" role="group" :aria-label="t('Topics in this source', '该来源的主题频道')">
+            <button type="button" class="reading-topic" :class="{ active: selectedFeedId === null && currentGroup?.key === selectedGroupKey }" :aria-pressed="selectedFeedId === null" @click="selectedGroupKey && chooseGroup(selectedGroupKey)">
+              {{ t('All topics', '全部主题') }}<span v-if="currentGroup?.total">{{ currentGroup.total }}</span>
+            </button>
+            <button
+              v-for="topic in currentTopics" :key="topic.id" type="button" class="reading-topic"
+              :class="{ active: selectedFeedId === topic.id, off: topic.off }" :aria-pressed="selectedFeedId === topic.id"
+              :title="topic.error || undefined" @click="chooseTopic(topic.id)"
+            >
+              {{ topic.label }}<span v-if="topic.count">{{ topic.count }}</span><span v-if="topic.error" class="reading-rail-alert" aria-hidden="true">!</span>
+            </button>
           </div>
 
           <div v-if="loadingArticles && !articles.length" class="reading-empty card" role="status" aria-busy="true">
@@ -846,6 +973,7 @@ onBeforeUnmount(() => {
           </section>
           <section class="reading-modal-section">
             <h3>{{ t('Your feeds', '我的订阅') }} <span>{{ feeds.length }}</span></h3>
+            <p class="reading-source-hint">{{ t('Topic channels from the same publisher are grouped as one source in the left rail. Each feed is still fetched, paused or removed on its own here.', '同一站点的多个主题频道会在左侧栏聚合为一个来源；每个订阅仍在这里单独抓取、暂停或删除。') }}</p>
             <ul class="reading-source-list">
               <li v-for="feed in feeds" :key="feed.id" class="reading-source-row" :class="{ off: !feed.enabled }">
                 <div class="reading-source-copy">
@@ -925,6 +1053,14 @@ onBeforeUnmount(() => {
 .reading-sort button.active { background: var(--ink); color: var(--surface); }
 .reading-list-head h2 { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: 1.32rem; font-weight: 560; line-height: 1.25; letter-spacing: -.012em; }
 .reading-list-head span { color: var(--muted); font-size: .78rem; }
+.reading-topics { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.reading-topic { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--surface); color: var(--ink-soft); font-family: var(--font-ui); font-size: .78rem; font-weight: 550; line-height: 1.3; cursor: pointer; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+.reading-topic > span { color: var(--muted); font-family: var(--font-display); font-size: .84rem; font-weight: 560; font-variant-numeric: tabular-nums; }
+.reading-topic:hover { border-color: var(--line-strong); background: var(--marker-faint); color: var(--ink); }
+.reading-topic.active, .reading-topic.active:hover { border-color: transparent; background: var(--marker); color: #18203a; font-weight: 600; box-shadow: 1px 1px 0 color-mix(in srgb, var(--ink) 44%, transparent); }
+.reading-topic.active > span { color: #18203a; }
+.reading-topic.off { opacity: .58; }
+.reading-topic .reading-rail-alert { margin-left: 0; }
 
 .reading-list { display: grid; gap: 9px; }
 .reading-item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 38px; align-items: start; gap: 10px; padding: 0; border-color: var(--line); border-radius: 8px; transition: border-color .15s ease, background-color .15s ease; }
@@ -1000,6 +1136,7 @@ onBeforeUnmount(() => {
 .reading-modal-body { display: grid; gap: 20px; padding: 18px 22px 22px; overflow-y: auto; }
 .reading-modal-section h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--ink); font-family: var(--font-display); font-size: 1.12rem; font-weight: 560; }
 .reading-modal-section h3 span { padding: 1px 7px; border-radius: 4px; background: var(--primary-soft); color: var(--primary); font-family: var(--font-ui); font-size: .72rem; font-weight: 600; }
+.reading-source-hint { margin: -4px 0 10px; color: var(--muted); font-size: .76rem; line-height: 1.55; text-wrap: pretty; }
 .reading-add-form { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; align-items: end; gap: 10px; }
 .reading-add-form .field { margin: 0; gap: 5px; }
 .reading-add-form .field span { color: var(--muted); font-size: .78rem; font-weight: 550; }
@@ -1044,6 +1181,7 @@ onBeforeUnmount(() => {
   .reading-add-form { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
 }
 @media (max-width: 640px) {
+  .reading-rail-list { grid-template-columns: minmax(0, 1fr); }
   .reading-article { padding: 22px 18px 26px; }
   .reading-head-actions { width: 100%; }
   .reading-search { max-width: none; flex-basis: 100%; }

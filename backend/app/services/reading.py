@@ -861,6 +861,7 @@ def list_articles(
     *,
     state: str = "all",
     feed_id: int | None = None,
+    feed_ids: list[int] | None = None,
     search: str = "",
     sort: str = "latest",
     limit: int = 50,
@@ -869,11 +870,25 @@ def list_articles(
     if state not in {"all", "unread", "saved"}:
         state = "all"
     sort_mode = "exam" if sort == "exam" else "latest"
+    # A publisher group (e.g. all CGTN channels) is stored as separate feeds and
+    # filtered through feed_ids; feed_id stays supported for a single channel.
+    selected_feed_ids: list[int] = []
+    if feed_id is not None:
+        selected_feed_ids.append(int(feed_id))
+    for value in feed_ids or []:
+        try:
+            feed_value = int(value)
+        except (TypeError, ValueError):
+            continue
+        if feed_value > 0 and feed_value not in selected_feed_ids:
+            selected_feed_ids.append(feed_value)
+    selected_feed_ids = selected_feed_ids[:100]
     conditions = ["1 = 1"]
     params: list[Any] = []
-    if feed_id is not None:
-        conditions.append("a.feed_id = ?")
-        params.append(int(feed_id))
+    feed_placeholders = ", ".join("?" for _ in selected_feed_ids)
+    if selected_feed_ids:
+        conditions.append(f"a.feed_id IN ({feed_placeholders})")
+        params.extend(selected_feed_ids)
     if state == "unread":
         conditions.append("a.is_read = 0")
     elif state == "saved":
@@ -920,9 +935,9 @@ def list_articles(
         items.append(item)
     count_conditions = ["1 = 1"]
     count_params: list[Any] = []
-    if feed_id is not None:
-        count_conditions.append("feed_id = ?")
-        count_params.append(int(feed_id))
+    if selected_feed_ids:
+        count_conditions.append(f"feed_id IN ({feed_placeholders})")
+        count_params.extend(selected_feed_ids)
     counts_row = connection.execute(
         f"""
         SELECT COUNT(*) AS all_count,
@@ -938,6 +953,7 @@ def list_articles(
         "state": state,
         "sort": sort_mode,
         "feed_id": feed_id,
+        "feed_ids": selected_feed_ids,
         "search": search_text,
         "counts": {
             "all": int(counts_row["all_count"] or 0),
