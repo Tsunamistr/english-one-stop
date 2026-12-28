@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { TextCursorInput, ListOrdered, Headphones, ArrowRight, BookMarked, BookOpen, Newspaper, Star, Languages, PenLine } from 'lucide-vue-next'
+import { TextCursorInput, ListOrdered, Headphones, ArrowRight, BookMarked, BookOpen, Newspaper, Star, PenLine } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { get, post } from '../api'
@@ -143,25 +143,31 @@ function practiceCount(type: string) {
 }
 const hasListening = computed(() => practiceCount('listening') > 0)
 const hasPracticeType = (type: string) => practiceCount(type) > 0
-// Subjective questions are bound to a paper, so these rows open that paper at
-// the question instead of starting a random single-unit practice session.
+// Subjective questions (translation + writing) are bound to a paper and graded
+// with the whole paper, so one combined row opens the newest paper at its first
+// subjective question instead of starting a random single-unit session.
 const SUBJECTIVE_KINDS = ['translation', 'writing'] as const
 type SubjectiveKind = (typeof SUBJECTIVE_KINDS)[number]
-const subjectiveBusy = ref<SubjectiveKind | null>(null)
+const subjectiveBusy = ref(false)
 function subjectiveCount(kind: SubjectiveKind) {
   return Number(data.value?.subjective_type_counts?.[kind] || 0)
 }
-function subjectiveTarget(kind: SubjectiveKind): any {
-  const target = data.value?.subjective_targets?.[kind]
+const subjectiveTotal = computed(() => SUBJECTIVE_KINDS.reduce((sum, kind) => sum + subjectiveCount(kind), 0))
+function subjectiveTarget(): any {
+  const target = data.value?.subjective_targets?.subjective
   if (!target || !Number(target.paper_id) || !Number(target.question_id)) return null
   return target
 }
-function hasSubjective(kind: SubjectiveKind) {
-  return subjectiveCount(kind) > 0 && !!subjectiveTarget(kind)
-}
+const hasSubjective = computed(() => subjectiveTotal.value > 0 && !!subjectiveTarget())
+const subjectiveBreakdown = computed(() => {
+  const parts: string[] = []
+  if (subjectiveCount('translation')) parts.push(t(`translation ${subjectiveCount('translation')}`, `翻译 ${subjectiveCount('translation')}`))
+  if (subjectiveCount('writing')) parts.push(t(`writing ${subjectiveCount('writing')}`, `写作 ${subjectiveCount('writing')}`))
+  return parts
+})
+const subjectivePaper = computed(() => displayPaperTitle(subjectiveTarget()?.paper_title || ''))
 const hasAnyPractice = computed(() =>
-  ['cloze', 'reading', 'part_b', 'listening'].some(hasPracticeType)
-  || SUBJECTIVE_KINDS.some(hasSubjective),
+  ['cloze', 'reading', 'part_b', 'listening'].some(hasPracticeType) || hasSubjective.value,
 )
 const suggestedType = computed(() =>
   ['reading', 'cloze', 'part_b', 'listening'].find(hasPracticeType) || null,
@@ -175,14 +181,11 @@ const practiceCountUnit = (type: string, count = practiceCount(type)) =>
     ? t(count === 1 ? 'set ready' : 'sets ready', '套可练')
     : t(count === 1 ? 'question' : 'questions', '题可练')
 const subjectiveCountUnit = (count: number) => t(count === 1 ? 'question' : 'questions', '题')
-function subjectivePaper(kind: SubjectiveKind) {
-  return displayPaperTitle(subjectiveTarget(kind)?.paper_title || '')
-}
-async function startSubjective(kind: SubjectiveKind) {
+async function startSubjective() {
   if (subjectiveBusy.value) return
-  const target = subjectiveTarget(kind)
+  const target = subjectiveTarget()
   if (!target) return
-  subjectiveBusy.value = kind
+  subjectiveBusy.value = true
   try {
     const session: any = await post('/practice/sessions', {
       mode: 'paper',
@@ -193,7 +196,7 @@ async function startSubjective(kind: SubjectiveKind) {
   } catch (e) {
     error.value = String(e)
   } finally {
-    subjectiveBusy.value = null
+    subjectiveBusy.value = false
   }
 }
 
@@ -411,29 +414,16 @@ async function randomPractice(type: string) {
             <ArrowRight class="practice-row-arrow" :size="19" aria-hidden="true" />
           </button>
           <button
-            v-if="hasSubjective('translation')"
+            v-if="hasSubjective"
             class="practice-row"
             type="button"
-            :disabled="subjectiveBusy !== null"
-            :aria-busy="subjectiveBusy === 'translation'"
-            :title="t('Opens the paper at this question', '打开所在试卷并定位到该题')"
-            @click="startSubjective('translation')"
-          >
-            <span class="practice-icon"><Languages :size="23" aria-hidden="true" /></span>
-            <span class="practice-copy"><strong>{{ t('Translation', '翻译') }}</strong><small><b>{{ subjectiveCount('translation') }}</b> {{ subjectiveCountUnit(subjectiveCount('translation')) }}<template v-if="subjectivePaper('translation')"> · {{ subjectivePaper('translation') }}</template></small></span>
-            <ArrowRight class="practice-row-arrow" :size="19" aria-hidden="true" />
-          </button>
-          <button
-            v-if="hasSubjective('writing')"
-            class="practice-row"
-            type="button"
-            :disabled="subjectiveBusy !== null"
-            :aria-busy="subjectiveBusy === 'writing'"
-            :title="t('Opens the paper at this question', '打开所在试卷并定位到该题')"
-            @click="startSubjective('writing')"
+            :disabled="subjectiveBusy"
+            :aria-busy="subjectiveBusy"
+            :title="t('Opens the paper at its first subjective question; switch tabs for the rest', '打开所在试卷并定位到第一道主观题，其余题目可在卷内切换')"
+            @click="startSubjective"
           >
             <span class="practice-icon"><PenLine :size="23" aria-hidden="true" /></span>
-            <span class="practice-copy"><strong>{{ t('Writing', '写作') }}</strong><small><b>{{ subjectiveCount('writing') }}</b> {{ subjectiveCountUnit(subjectiveCount('writing')) }}<template v-if="subjectivePaper('writing')"> · {{ subjectivePaper('writing') }}</template></small></span>
+            <span class="practice-copy"><strong>{{ t('Subjective', '主观题') }}</strong><small><b>{{ subjectiveTotal }}</b> {{ subjectiveCountUnit(subjectiveTotal) }}<template v-for="part in subjectiveBreakdown" :key="part"> · {{ part }}</template><template v-if="subjectivePaper"> · {{ subjectivePaper }}</template></small></span>
             <ArrowRight class="practice-row-arrow" :size="19" aria-hidden="true" />
           </button>
         </div>

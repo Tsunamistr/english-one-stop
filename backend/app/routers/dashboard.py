@@ -135,8 +135,7 @@ def dashboard(connection: sqlite3.Connection = Depends(get_db)) -> dict:
         WHERE p.profile_id = ?
           AND p.status = 'published'
           AND p.deleted_at IS NULL
-        ORDER BY CASE q.kind WHEN 'translation' THEN 0 ELSE 1 END,
-                 COALESCE(q.year, p.year) IS NULL,
+        ORDER BY COALESCE(q.year, p.year) IS NULL,
                  COALESCE(q.year, p.year) DESC,
                  q.paper_id DESC, q.sequence, q.id
         """,
@@ -147,14 +146,20 @@ def dashboard(connection: sqlite3.Connection = Depends(get_db)) -> dict:
     for row in subjective_rows:
         kind = str(row["kind"])
         subjective_type_counts[kind] = subjective_type_counts.get(kind, 0) + 1
+        target = {
+            "question_id": int(row["id"]),
+            "paper_id": int(row["paper_id"]),
+            "title": row["title"],
+            "paper_title": row["paper_title"],
+            "sequence": int(row["sequence"] or 0),
+            "kind": kind,
+        }
         if kind not in subjective_targets:
-            subjective_targets[kind] = {
-                "question_id": int(row["id"]),
-                "paper_id": int(row["paper_id"]),
-                "title": row["title"],
-                "paper_title": row["paper_title"],
-                "sequence": int(row["sequence"] or 0),
-            }
+            subjective_targets[kind] = target
+        # One merged "Subjective" entry opens the newest paper's first
+        # subjective question (translation or writing).
+        if "subjective" not in subjective_targets:
+            subjective_targets["subjective"] = target
     return {
         "active_profile": dict(profile) if profile else None,
         "paper_count": paper_count,

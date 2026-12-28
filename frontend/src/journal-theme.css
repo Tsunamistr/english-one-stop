@@ -672,10 +672,10 @@ html:root body #app .page.glass-dashboard .practice-list {
   box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
 }
 html:root body #app .page.glass-dashboard .practice-row {
-  grid-template-columns: 38px minmax(0, 1fr) 26px;
-  gap: 15px;
-  min-height: 74px;
-  padding: 13px 20px;
+  grid-template-columns: 30px minmax(0, 1fr) 22px;
+  gap: 14px;
+  min-height: 62px;
+  padding: 10px 20px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -692,24 +692,25 @@ html:root body #app .page.glass-dashboard .practice-row:focus-visible {
 }
 html:root body #app .page.glass-dashboard .practice-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 html:root body #app .page.glass-dashboard .practice-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 5px;
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
   color: var(--primary);
   background: var(--primary-soft);
 }
+html:root body #app .page.glass-dashboard .practice-icon svg { width: 19px; height: 19px; }
 html:root body #app .page.glass-dashboard .practice-row:hover .practice-icon,
 html:root body #app .page.glass-dashboard .practice-row:focus-visible .practice-icon {
   background: var(--ink);
   color: var(--surface);
 }
-html:root body #app .page.glass-dashboard .practice-copy { gap: 1px; }
-html:root body #app .page.glass-dashboard .practice-copy strong { font-family: var(--font-display); font-size: 1.16rem; font-weight: 560; letter-spacing: -.005em; }
-html:root body #app .page.glass-dashboard .practice-copy small { font-size: .78rem; }
-html:root body #app .page.glass-dashboard .practice-copy small b { color: var(--primary); font-family: var(--font-display); font-size: 1.04rem; font-weight: 560; }
+html:root body #app .page.glass-dashboard .practice-copy { gap: 0; }
+html:root body #app .page.glass-dashboard .practice-copy strong { font-family: var(--font-display); font-size: 1.02rem; font-weight: 560; line-height: 1.22; letter-spacing: -.005em; }
+html:root body #app .page.glass-dashboard .practice-copy small { font-size: .75rem; line-height: 1.32; }
+html:root body #app .page.glass-dashboard .practice-copy small b { color: var(--primary); font-family: var(--font-display); font-size: .96rem; font-weight: 560; }
 html:root body #app .page.glass-dashboard .practice-row-arrow {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
   border-radius: 0;
