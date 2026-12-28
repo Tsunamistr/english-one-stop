@@ -548,6 +548,15 @@
 - **前端（`journal-theme.css`，纯前端改动）**：横线统一为整数 **2px** 高，静止态 `color-mix(in srgb, var(--primary) 34%, transparent)`（视觉重量与 1.5px×42% 接近）；悬停/聚焦**不再改变高度**，只把颜色变为 `var(--primary-hover)` 实色；移除 `height` 过渡，仅保留背景色过渡。横线位置仍为 `left: 3.5px; right: 0; bottom: 2px`。
 - **验证**：`pnpm run build` 通过；Playwright 暗色中文/浅色英文在鼠标移开时检查全部 18 个按钮：唯一高度 `2px`、唯一背景色 34% 主题色、字形到横线间距 3.4px、hover 数量 0；悬停单个按钮时高度仍为 2px、只变为实色且文字同步变亮；无横向溢出、0 console/page error。截图 `startpaper-underline-dark-zh.png`、`startpaper-underline-hover-dark-zh.png`、`library-startpaper-text-dark-zh.png`、`startpaper-underline-light-en.png`。
 
+### 第五十七轮：加粗「Start paper」横线并把右侧延长到超出部分占 0.318（2026-12-28，代码提交 `34ada7c`）
+
+- **反馈**：横线再加粗一个或半个像素，并向右加长，让超出的长度占总长度的 0.318。
+- **前端（`journal-theme.css`，纯前端改动）**：
+  - 加粗取整数 **1px**：`height: 2px → 3px`，避免 2.5px 半像素在 1x 屏幕上的抗锯齿不均；`bottom: 2px → 1px`，保持横线上缘位置不变，文字字形到横线间距仍为 **3.4px**。
+  - 向右延长：`right: 0` 改为 `right: auto`，新增 `width: calc((100% - 3.5px) / 0.682)`。即原按钮内容宽度（`100% - 3.5px`）占横线总长 W 的 0.682，右侧超出按钮的尾巴占 **0.318W**；`left: 3.5px` 保持与三角形图标左缘对齐。
+  - 悬停/键盘聚焦仍只把颜色变为 `var(--primary-hover)` 实色，不再改变高度或宽度。
+- **验证**：`pnpm run build` 通过；Playwright 暗色中文/浅色英文 `deviceScaleFactor: 2` 实测全部 18 个按钮横线高 **3px**、`bottom: 1px`、唯一背景色 34% 主题色、超出比例 **0.318**（中文总长 134.16px / 右延 42.66px，英文总长 171.09px / 右延 54.41px），横线左缘与三角形偏差 -0.04px，字形到线 3.4px；悬停后高度/宽度不变、变为实色；横线距卡片右缘仍余 246.9px（中文）/210px（英文），无卡片或页面溢出，0 console/page error。截图 `startpaper-underline-dark-zh.png`、`startpaper-underline-hover-dark-zh.png`、`startpaper-underline-light-en.png`、`library-startpaper-text-dark-zh.png`、`library-startpaper-text-light-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
