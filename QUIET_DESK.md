@@ -705,6 +705,16 @@
 - **做法（`journal-theme.css` 的 `.page.glass-dashboard .practice-*`）**：行最小高度 62 → 72px、内边距 `10px 20px` → `14px 20px`、列宽 `30px / 22px` → `36px / 24px`、间距 14 → 16px；图标底 30 → 36px（圆角 4 → 5px）、内部 svg 19 → 22px、右侧箭头 20 → 22px。标题 `1.02rem`、副标题 `.75rem`、数字 `.96rem` 不变（保留第七十、七十一轮的紧凑文字层级）。四行实际高 73.3 / 74.3px，整块 357.3px，文件夹卡片 349.3px（+8px 外边距与左侧齐平，账目行 78.4 / 77.1px，仍在自然范围），胶囊几何与颜色未动。
 - **验证**：`pnpm run build` 通过。注意 Vite 对连续 CSS 编辑再次只更新了部分规则（新行高但图标仍 30px），重启 5173 后确认服务端 CSS 为 36px / 22px / 22px 再验证：1620×1000 暗色英文与浅色中文行高 73.3 / 74.3px、图标 36px、svg 22px、箭头 22px，hover 底色与图标反色未变（暗 `rgba(242,206,88,.08)`、浅 `rgba(242,206,88,.14)`）；1280 / 1024 / 760 / 560 / 420 宽横向溢出均为 0，0 console/page error。截图 `home-merged-subjective-roomier-{dark-en,light-zh,1280-dark-en,420-dark-en,hover-dark-en,hover-light-zh}.png`、`home-merged-subjective-roomier-board-{dark-en,light-zh}.png`。
 
+### 第七十四轮：首页左列图标统一对齐与尺寸（2026-12-28）
+
+- **反馈**：今日待办的勾选图标、题型索引四行图标、单词本空态图标上下看不在一条竖线上，大小也不一致。
+- **实测原因**：题型索引图标在列的 `+21px`（列表边框 1 + 行内边距 20），36px 底块 / 22px 图形；今日待办为空时的勾选图标在 `+19px`（条带内边距 18），底块 34px / 图形 17px；单词本空态图标在 `+19px`（卡片边框 1 + 空态内边距 18），图形 19px（底块 36px）；≤560px 时单词本空态内边距又缩到 14px（`+15px`）。
+- **做法（`journal-theme.css`）**：三类图标统一到 `36×36px` 底块、圆角 5px、同一套 `--primary-soft` 底 / `--primary` 色、内部 svg 22px，左侧统一落在页面列 `+21px`：
+  - `.todos-empty` 内边距 `12px 18px` → `12px 20px`；`.todos-empty-icon` 宽高 34 → 36px，并新增 `.todos-empty-icon svg { width: 22px; height: 22px; }`。
+  - `.module-empty` 内边距 `18px` → `18px 18px 18px 20px`；`.module-empty-icon` 已有 36px，新增其内部 `svg` 22px；≤560px 时不再跟随通用规则缩到 14px，单独设 `padding-inline: 20px 14px`。
+  - 题型索引图标沿用上一轮的 36px / 22px 不动；空态图标与标题顶部对齐的 `margin-top: 4px`（中 1px）未受影响。
+- **验证**：重启 5173 后确认服务端 CSS 含新规则（连续编辑后 Vite 仍可能返回部分旧规则）。Playwright 1620 / 1280 / 1024 / 760 / 560 / 420 宽：三类图标 `x` 完全相等（1620 为 333.6；1280/1024 为 309；760 为 43.8；560/420 为 37），均为 36×36、内部 svg 22×22、圆角 5px、底色 `rgba(242,206,88,.16)`（暗）/ `rgb(244,229,182)`（浅）、图形色 `rgb(154,178,255)`（暗）/ `rgb(31,63,150)`（浅）；空态图标顶距标题顶部英文 3.96–4.04px、中文 1.01px，保持原对齐；各宽横向溢出均为 0，0 console/page error；`pnpm run build` 通过。截图 `home-icon-rail-{dark-en,light-zh}.png`、`home-icon-rail-full-{dark-en,light-zh,420-dark-en}.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
