@@ -723,6 +723,15 @@
   - `.theme-button` 内边距 `7px 8px` → `7px 12px`、`gap: 12px`，图标固定 19×19px、线宽 1.65，使其与导航图标同为 19px 且左边缘 28px；右侧文字起点因此落在 59px，与上方导航文字起点一致。图标与文字按行盒顶部/垂直中心对齐（英文文字顶 951.5 = 图标顶 951.5；中文 952.5 对 951.5，中心 962 对 961，差 1px 属字体行高差异）。
 - **验证**：重启 5173 后确认服务端 CSS 为新规则；Playwright 在 1620 / 1280 / 1024 / 900 / 760 / 560 / 420 宽、暗色英文与浅色中文下：桌面宽度导航图标、说明文字、主题图标 `x` 均为 28px，导航文字与主题文字 `x` 均为 59px，图标均 19×19px；横向溢出均为 0，0 console/page error；900px 及以下侧栏切换为顶部标签栏（主题按钮隐藏）保持原样。截图 `sidebar-rail-bottom-{dark-en,light-zh}.png`、`sidebar-rail-top-{dark-en,light-zh}.png`、`sidebar-{760-dark-en,420-light-zh}.png`、`sidebar-aligned-dark-en.png`。
 
+### 第七十六轮：背单词完成徽章换主题色、返回按钮去闪烁、认识时播放叮咚提示音（2026-12-28）
+
+- **反馈**：①「Round complete」上方的圆形勾选徽章在暗色下是发灰的橄榄色，和主题不符；② 点下方「不认识 / 模糊 / 认识」时左上角「← 单词本」会闪烁；③ 每次点「认识」学完一个词后加一个清脆的叮咚音效。
+- **原因与做法**：
+  - **徽章**：原样式 `background: var(--primary-soft); color: var(--primary)`，暗色下 16% 半透明黄叠在深蓝上变成橄榄灰、勾却是蓝紫色。`VocabularyStudyView.vue` 改为实心 marker 黄 `var(--marker)`（`#f2ce58`）+ 墨色勾 `#18203a`、56×56、勾线宽 2.4px、`2px 2px 0` 硬阴影，与侧栏当前项、文件夹卡片的黄纸一致；亮/暗两套主题都用同一组黄+墨色。
+  - **闪烁**：返回按钮原带 `:disabled="saving"`，每次自评 `saving=true` 时按钮被禁用（`.button:disabled { opacity: .5 }`），接口返回后又恢复，造成一次变淡闪烁；点其他按钮同理。去掉返回按钮上的 `:disabled`（离开页面本身不会破坏保存：组件卸载后 `disposed` 会忽略迟到响应），它保持常态可用。
+  - **叮咚音效**：新增 `frontend/src/services/feedbackSound.ts`，用 Web Audio 现场合成（无音频文件、离线可用）。`answer()` 入口在用户点击/按键手势里 `unlockFeedbackSound()` 解锁 AudioContext，`POST /vocabulary/study/rate` 成功且 `result === 'known'` 后 `playKnownChime()`：高音「叮」B5 987.77Hz、低音「咚」G5 783.99Hz 间隔 0.13s，每个音由三角波基频 + 2× / 3.01× 两个低音量正弦泛音组成，4ms 起音、指数衰减（0.32s / 0.55s）；失败或不认识/模糊不播放，键盘 `3` 同样触发。
+- **验证**（Playwright 拦截 `/api/vocabulary/study/*` 模拟 4 词一轮与 350ms 延迟，未写真实数据库）：依次点「不认识」「模糊」「认识」并用键盘 `3` 结束本轮 —— 对返回按钮逐帧采样，整个过程中 `disabled / opacity / color / background / border` 只有一组值（`false / 1 / rgb(201,203,211) / 透明`），无闪烁；音频调用日志：不认识、模糊各 0 个振荡器，认识后 6 个（987.77 / 1975.54 / 2973.19 起于同一时刻，783.99 / 1567.98 / 2359.81 晚 0.13s），键盘 `3` 再 6 个；模拟 500 失败时 0 个、显示错误且返回按钮保持可用。亮色中文 4 次认识共 24 个振荡器（4 次 × 6）。徽章实测 56×56、`rgb(242,206,88)` 底、`rgb(24,32,58)` 勾、0 溢出。`pnpm run build`（含 vue-tsc）通过；420 窄屏无横向溢出。截图 `vocab-round-complete-card-{dark-en,light-zh}.png`、`vocab-round-complete-marker-{dark-en,light-zh,420-dark-en}.png`、`vocab-study-question-{dark-en,light-zh,420-dark-en}.png`、`vocab-study-reveal-dark-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
