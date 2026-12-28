@@ -614,6 +614,17 @@
   - 子页面细节同步：`Word / PDF import`、`ESQ question bank` 等 `source-heading` 图标改为 36px 黄色浅底图标块 + 1rem 衬线标题；文件选择框圆角 12→8px、图标块 42→36px、模型辅助选项圆角 11→8px；`.import-page .button` 统一到 Settings 控件规格（38px / padding 8px 13px / radius 9px / .82rem / 600，compact 34px / .78rem），悬停无位移无阴影。
 - **验证**：`pnpm run build` 通过；Playwright 1620px 暗色英文、暗色中文、浅色英文、浅色中文实测：页面 `x=392 / width=1100` 与 Settings 相同；侧栏顺序 `Home, Library, Mistakes, Vocabulary, Reading, AI Tutor, Import, Settings`；首页三行入口宽 1001px、高 70–71px，图标 36px 黄色浅底；页头按钮高 40px、字号 15.744px、圆角 9px；悬停首行背景 `rgba(242,206,88,.08)`、图标块反白，键盘 Tab 聚焦 `:focus-visible` 生效；点击首行进入 `?section=document`、返回 `Import`、点击页头进入 history（分组标题 `All import drafts`）与 labeling 均正常；通过拦截 `/api/imports` 与 `/api/question-banks/imports` 模拟 2 条文档记录 + 1 条 ESQ 记录验证首页最近导入、`View all` 与历史行操作（不写入真实数据库）；检查 document / esq / history / labeling 四个子页面截图；390px 移动端「更多」顺序为 Reading / AI Tutor / Import / Settings；无横向溢出，0 console/page error。截图 `import-before-dark-en.png`、`import-before-light-zh.png`、`import-after-dark-en.png`、`import-after-dark-zh.png`、`import-after-light-en.png`、`import-after-light-zh.png`、`import-home-hover-dark-en.png`、`import-populated-home-dark-en.png`、`import-populated-home-light-zh.png`、`import-populated-history-dark-en.png`、`import-after-document-dark-en.png`、`import-after-esq-dark-en.png`、`import-after-history-dark-en.png`、`import-after-labeling-dark-en.png`、`settings-before-dark-en.png`、`settings-sub-backup-dark-en.png`。
 
+### 第六十三轮：原生文件选择框换成本地化卡片、移除空状态插画（2026-12-28，代码提交 `efe5b90`）
+
+- **反馈**：① 导入 ESQ 页面里的原生「浏览… 未选择文件」文件框和整体风格格格不入；② 空状态里的书本插画不必要，另一个出现同一张图的界面也可以去掉。
+- **前端改动**：
+  - `ImportView.vue`：ESQ 上传把原生 `<input type="file">` 改为与 Word / PDF 导入一致的 `.import-doc-file` 选择卡片（36px 黄色浅底图标块、文件名 / 「选择 ESQ 题库包」标题、`.esq / .zip` 与预览说明、右侧紧凑「选择文件 / 更换文件」按钮，真实的 input 藏为 `sr-only`）；选中后卡片高亮、显示文件名，上传按钮从禁用变为可用。
+  - 文档导入的「答案附件（可多选）」与「听力音频（多选）」同样从原生文件输入改为卡片式选择器（`FileKey2` / `AudioLines` 图标块、文件名或已选数量、格式说明与更换按钮）；折叠标题的计数文案由「个文件已选 2」修正为「2 个文件已选 / 2 files selected」。至此 Import 页全部 4 个文件输入均为 `sr-only`，界面不再出现系统原生的文件按钮。
+  - 移除 Import 等待校对空状态中的 `quiet-study-empty.webp` 插画，改为居中空状态：44px 静音图标块 + 衬线标题「Waiting for a new paper / 等待一份新试卷」+ 说明文字，沿用 Settings 风格卡片边框与圆角。
+  - `LibraryView.vue`：题库为空状态同样移除该插画，改用 46px 浅主题色图标块（`LibraryBig`）+ 衬线标题 + 说明 + 主按钮「Open Import / 前往导入题库」。
+  - 删除不再使用的 `frontend/public/assets/quiet-study-empty.webp`（原 1,286,487 字节）；构建后 `src`、`public` 与 `dist` 均无该资源或引用。
+- **验证**：`pnpm run build` 通过；Playwright 暗色英文 / 浅色中文 `/imports?section=esq` 实测选择卡片显示与 `input.sr-only` 尺寸 1×1，无原生文件控件；用模拟 `mock-politics-2025.esq` 触发选择（不真正上传）后卡片显示文件名、`selected` 生效、「Upload ESQ package」由 `disabled: true` 变为可点击；暗色中文文档页展开附件并用模拟 `mock-answers.pdf` / `mock-listening.mp3` 验证两张选择卡片显示文件名与 `selected`；Import 页 `img` 数量为 0；通过拦截 `GET /api/papers` 返回 `[]` 验证题库空状态：插画数 0、`.empty-icon svg` 存在、暗色英文与浅色中文布局与按钮正常；0 console/page error。截图 `import-esq-picker-dark-en.png`、`import-esq-picker-selected-dark-en.png`、`import-esq-picker-light-zh.png`、`import-esq-waiting-empty-dark-en.png`、`import-doc-attachments-native-dark-zh.png`（改前）、`import-doc-attachments-picker-dark-zh.png`、`import-doc-attachments-picker-selected-dark-zh.png`、`library-empty-after-dark-en.png`、`library-empty-after-light-zh.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
