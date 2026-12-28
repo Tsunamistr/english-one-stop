@@ -503,6 +503,14 @@
 - **前端（`journal-theme.css`，纯前端改动）**：`.ledger-folder-slot` 由 `fill: var(--marker); opacity: .9;`（`#f2ce58` 半透明）改为 `fill: #ffe066; opacity: 1;`。槽位几何（`x=13.75, y=38, 4.5×28, rx=2.25`）与文件夹其余部分不变，新黄色比主题黄/纸张黄色更亮一档，在深蓝底上更醒目。
 - **验证**：`pnpm run build` 通过；Playwright 明暗主题实测 `fill: rgb(255, 224, 102)`、`opacity: 1`，槽位位置/尺寸正常，无 console/page error。截图 `ledger-slot-bright-light-en.png`、`ledger-slot-bright-dark-zh.png`、`home-ledger-slot-bright-light-en.png`、`home-ledger-slot-bright-dark-zh.png`。
 
+### 第五十一轮：题库页「Start paper / 开始整卷」改为无框主题色文字按钮（2026-12-28，代码提交 `be94f4a`）
+
+- **反馈**：题库列表卡片里的 `Start paper` 按钮带方框显得笨重，希望去掉边框和底色，直接把文字与图标改成主题青色/蓝色。
+- **前端（`journal-theme.css`，纯前端改动）**：新增 `.paper-card .paper-actions .button.paper-primary-action.secondary` 样式：透明背景、无边框、无阴影、无圆角填充；`padding: 4px 0; min-height: 32px; font-size: .84rem; font-weight: 600; color: var(--primary);`，Play 图标继承 `currentColor`。悬停/聚焦时文字变为 `var(--primary-hover)` 并加 1.5px 下划线（`text-underline-offset: 4px`），禁用态降为 `var(--muted)` 48% 不透明度并保留可见焦点环。
+  - 只作用于 `secondary` 状态的「开始整卷」：`Continue / 继续练习`（正在进行的试卷，primary 实心按钮）和 `Restart / 重新开始`（ghost 按钮）保持原样。
+  - 去掉左侧 13px 内边距后，按钮与卡片标题左缘对齐（23px）；深色主题色为 `rgb(154, 178, 255)`，浅色主题为 `rgb(31, 63, 150)`。
+- **验证**：`pnpm run build` 通过；Playwright 在暗色中文与浅色英文 `/library` 实测 `border: 0px none`、`background: transparent`、`box-shadow: none`、`padding: 4px 0`、按钮左偏移 23px 与标题 23px 一致，图标与文字同色；0 console/page error。截图 `library-startpaper-text-dark-zh.png`、`library-startpaper-text-light-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
