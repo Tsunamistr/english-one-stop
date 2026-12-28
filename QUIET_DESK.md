@@ -767,6 +767,22 @@
   - **图标对齐**：原因是导出卡片是 `.card`，自带 22px 内边距，加上 `.import-export-head` 的 16px 左内边距，使导出图标比上方入口图标右移 24px（479.6 vs 455.6）；最近导入记录卡片同理会被 `.card` 的 22px 内边距推开。现改为：`.import-export-card { padding: 0 }`、`.import-export-head { padding: 14px }`、`.import-export-actions { padding: 11px 14px }`（`ImportView.vue`），并在 `journal-theme.css` 对 `.import-page .card.import-export-card` 与 `.import-page .card.import-records:not(.is-empty)` 置 `padding: 0`（空态 `is-empty` 保留原内边距）。三类图标统一落在卡片边缘 + 1px 边框 + 14px = **455.6px** 的同一条竖线，文案起点统一 503.6px，导出按钮起点也对齐到 455.6px；悬停只反色不位移（36×36）。
 - **验证**（Playwright，`/api/imports` 与 `/api/question-banks/imports` 用一条 mock 最近导入记录渲染记录行，其余只读真实接口 + mock 登录，无写请求）：1620×1000 暗色英文与浅色中文：`.import-page-head` 无 `.settings-title-icon`，`h1` 与副标题 `x` 均为 440.6px；入口图标 `x` 455.6 / 455.6 / 455.6，最近记录图标 455.6，导出图标 455.6（y 分别为 326.5 区、记录行、714.8），svg 均 464.6、36×36；入口与导出文案起点均 503.6px，导出首按钮 `x` 455.6px；记录卡片与导出卡片计算 `padding: 0`，导出头内边距 14px；悬停「Whole paper」行时图标仍 455.6px / 36×36，仅变墨底浅色；`/imports?section=history` 无标题图标、副标题 `margin-left: 0`、返回按钮为 `Import`。420 宽：入口三图标、记录图标、导出图标 `x` 均为 31px，横向溢出 0。0 console/page error；`pnpm run build`（vue-tsc + Vite）通过。截图 `import-aligned-{dark-en,light-zh}.png`、`import-aligned-home-{dark-en,light-zh,hover-dark-en}.png`、`import-aligned-history-dark-en.png`、`import-aligned-420-dark-en.png`。
 
+### 第八十一轮：外刊阅读新增国内英文媒体全文源（CGTN 4 个频道 + Pandaily，2026-12-28）
+
+- **反馈**：阅读模块的订阅源可以再订阅一些国内的英文网站，比如 China Daily 或者类似的。
+- **选源实测（2026-12-28，按内置源「全文、近期更新、可稳定抓取」原则）**：
+  - **CGTN**（`www.cgtn.com/subscribe/rss/section/*.xml`）：China 30 条（约 285 词/篇）、Business 30（283）、Culture 30（173）、Opinion 30（456）；抓取耗时 0.5–0.6s，均含正文 `<p>`，日期为 2026-12 当月。Technology / Science 等其它频道返回 403，未采用。
+  - **Pandaily**（`https://pandaily.com/feed/`）：20 条，平均 431 词/篇，含首图，抓取 1.4s。
+  - **未采用**：China Daily 官方 RSS（`/rss/*_rss.xml` 全部 404，`/rss` 页面停在旧稿）、Xinhua 英文 RSS（旧地址最新条目停在 2017/2020）、Global Times outbrain（无正文、无链接）、People's Daily Online（正文为空，最新 2025）、Sixth Tone / That's Mags（仅 1 句摘要）、ECNS / China.org.cn / Caixin / Yicai / Shine / EqualOcean（403、404、证书或 406）、Technode（429 限流）。因此国内英文源选用 CGTN 与 Pandaily；China Daily 等仍可通过自定义 RSS/OPML 添加其它可用地址。
+- **后端实现（`backend/app/services/reading.py`）**：
+  - `BUILTIN_FEEDS` 末尾新增 5 项，标题保持来源短名便于左侧栏显示：`CGTN · China`（society）、`CGTN · Business`（economy）、`CGTN · Culture`（culture）、`CGTN · Opinion`（society）、`Pandaily · China Tech`（science）；`license` 均为 `RSS feed · personal reading`，`site_url` 分别指向对应频道页 / pandaily.com。
+  - 新增常量 `V5_BUILTIN_KEYS` 与 `reading-builtin-feeds-v5` 迁移：旧数据库升级时按 key 插入 5 个内置源（`INSERT OR IGNORE` 依赖 `url` 唯一约束，不重复；新库在 v3 已一并写入，v5 为空操作），迁移只跑一次，用户之后删除不会被重新加回。内置源总数 7 → **12**。
+  - `tests/test_reading.py`：更新内置列表 / 集合断言，新增 `test_v5_adds_mainland_english_feeds_and_keeps_user_deletion`（校验 5 个新 key、标题 URL、分类、enabled / pending 状态、v5 迁移标记与删除后不恢复）；`python -m unittest tests.test_reading -v` 14 项全部通过。
+- **验证**：
+  - 在隔离数据副本后端（8799 + `ep-temp-data-reading`，验证后已停止并删除）上调用 `GET /api/reading/feeds`：12 个内置源，新 5 个 pending；逐个 `POST /api/reading/feeds/refresh` 新增 30 / 30 / 30 / 30 / 20 篇、`refreshed=1`、无 error，状态全部 `ok`，文章 `word_count` 最高为 CGTN Opinion 的 1948 词；按考纲词排序时 CGTN Opinion 的《How CPEC special economic zones…》以 247 个考纲词排在前列。
+  - Playwright 经临时后端渲染 `/reading`（暗色英文、浅色中文）：左侧来源栏 12 项 + 全部来源，`CGTN · China / Business / Culture / Opinion` 计数 30、`Pandaily · China Tech` 20；来源弹窗「Your feeds 12」，新源带「Built-in / 内置」且无抓取失败标记；筛选 `CGTN · China` 后列表 30 篇、点开首篇《Tech Review 2026: AI accelerates into production and everyday life》正文 3563 字符 / 18 段 / 4 张图片 / 0 个 script 或 iframe，配图正常显示；浅色中文下 `CGTN · Opinion` 列表与考纲词徽标正常；0 console/page error。
+  - 真实后端 8765 已用项目 `.venv` 重启并执行 v5 迁移（12 个内置源，新 ID 14–18 为 pending，等待阅读页首次打开时自动抓取）；未手动刷新真实库的旧缓存。截图 `reading-new-sources-dark-en.png`、`reading-cgtn-china-article-dark-en.png`、`reading-sources-modal-dark-en.png`、`reading-cgtn-opinion-list-light-zh.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
