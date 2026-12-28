@@ -6,6 +6,7 @@ import PronunciationButtons from '../components/PronunciationButtons.vue'
 import { get, post } from '../api'
 import { apiErrorText } from '../services/apiErrorText'
 import { loadSpeechStatus, voiceStatus } from '../services/pronunciation'
+import { playKnownChime, unlockFeedbackSound } from '../services/feedbackSound'
 import { useUiLanguage } from '../services/uiLanguage'
 
 const { t, uiLanguage } = useUiLanguage()
@@ -119,6 +120,8 @@ async function advance() {
 async function answer(result: 'known' | 'fuzzy' | 'unknown') {
   const item = current.value
   if (!item || saving.value || phase.value !== 'question' || finished.value) return
+  // Prime audio while the click/keypress is still the active user gesture.
+  unlockFeedbackSound()
   saving.value = true
   actionError.value = ''
   try {
@@ -132,6 +135,7 @@ async function answer(result: 'known' | 'fuzzy' | 'unknown') {
     }
     if (result === 'known') {
       sessionSummary.value.known += 1
+      playKnownChime()
       await advance()
     } else {
       sessionSummary.value.added += 1
@@ -185,7 +189,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="page vocab-study-page">
     <header class="vocab-study-top">
-      <button class="button ghost compact" type="button" :disabled="saving" @click="leave"><ArrowLeft :size="17" />{{ t('Vocabulary', '单词本') }}</button>
+      <button class="button ghost compact vocab-study-back" type="button" @click="leave"><ArrowLeft :size="17" />{{ t('Vocabulary', '单词本') }}</button>
       <div class="vocab-study-title">
         <BookOpenCheck :size="18" aria-hidden="true" />
         <h1>{{ t('Word study', '背单词') }}</h1>
@@ -360,7 +364,10 @@ onBeforeUnmount(() => {
 .vocab-study-state { display: grid; justify-items: center; gap: 12px; padding: 40px 28px; text-align: center; }
 .vocab-study-state h2 { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: 1.45rem; font-weight: 650; letter-spacing: -.015em; }
 .vocab-study-state p { margin: 0; max-width: 52ch; color: var(--muted); font-size: .9rem; line-height: 1.7; text-wrap: pretty; }
-.vocab-study-done-icon { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); }
+/* A solid marker-yellow stamp with an ink check: the translucent soft accent
+   read as olive grey on the dark surface, off the Ink & Marker palette. */
+.vocab-study-done-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--marker); color: #18203a; box-shadow: 2px 2px 0 color-mix(in srgb, #0f141c 34%, transparent); }
+.vocab-study-done-icon svg { stroke-width: 2.4; }
 .vocab-study-done-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 520px); margin: 6px 0 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft); overflow: hidden; }
 .vocab-study-done-stats > div { display: grid; gap: 1px; padding: 10px 12px; border-right: 1px solid var(--line); }
 .vocab-study-done-stats > div:last-child { border-right: 0; }
