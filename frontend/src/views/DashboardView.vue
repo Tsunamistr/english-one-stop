@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { TextCursorInput, ListOrdered, Headphones, ArrowRight, BookOpen, Star } from 'lucide-vue-next'
+import { TextCursorInput, ListOrdered, Headphones, ArrowRight, BookMarked, BookOpen, Newspaper, Star } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { get, post } from '../api'
@@ -112,6 +112,15 @@ const studyTodos = computed(() => {
   }
 })
 const vocabulary = ref<any[]>([])
+const vocabularyCounts = ref({ total: 0, review: 0, mastered: 0, frequent: 0, pending: 0 })
+const readingPreview = ref<any[]>([])
+const readingCounts = ref({ all: 0, unread: 0, saved: 0 })
+const readingFeeds = ref<any[]>([])
+const homeModulesReady = ref(false)
+const vocabularyWordsFailed = ref(false)
+const readingArticlesFailed = ref(false)
+const readingEnabledFeeds = computed(() => readingFeeds.value.filter(feed => feed.enabled).length)
+const readingTotalFeeds = computed(() => readingFeeds.value.length)
 const tickerPaused = ref(false)
 const vocabularyPage = ref(0)
 const wordsPerPage = 4
@@ -198,19 +207,41 @@ async function refreshHome() {
   }
   if (embedded) delete (window as any).__LINJIAN_STARTUP__
 
-  let dashboardResult: PromiseSettledResult<any> | null = null
-  let wordsResult: PromiseSettledResult<any> | null = null
+  let results: PromiseSettledResult<any>[] = []
   for (let attempt = 0; attempt < 2; attempt++) {
-    [dashboardResult, wordsResult] = await Promise.allSettled([
+    results = await Promise.allSettled([
       embedded && !data.value ? Promise.resolve(embedded) : get('/startup'),
       get('/vocabulary/home?limit=20'),
+      get('/vocabulary/status'),
+      get('/reading/articles?state=unread&sort=latest&limit=3'),
+      get('/reading/feeds'),
     ])
-    if (dashboardResult.status === 'fulfilled') break
+    if (results[0]?.status === 'fulfilled') break
     if (attempt === 0) await wait(500)
   }
+  const [dashboardResult, wordsResult, vocabStatusResult, readingArticlesResult, readingFeedsResult] = results
   if (dashboardResult?.status === 'fulfilled') data.value = dashboardResult.value
   else error.value = t('Home data could not be loaded. Refresh the page to try again.', '首页数据暂时没有加载成功，请刷新页面重试。')
-  if (wordsResult?.status === 'fulfilled') vocabulary.value = wordsResult.value.items || []
+  vocabularyWordsFailed.value = wordsResult?.status !== 'fulfilled'
+  vocabulary.value = wordsResult?.status === 'fulfilled' ? wordsResult.value.items || [] : []
+  const vocabCounts = vocabStatusResult?.status === 'fulfilled' ? vocabStatusResult.value.counts || {} : {}
+  vocabularyCounts.value = {
+    total: Number(vocabCounts.total || 0),
+    review: Number(vocabCounts.review || 0),
+    mastered: Number(vocabCounts.mastered || 0),
+    frequent: Number(vocabCounts.frequent || 0),
+    pending: Number(vocabCounts.pending || 0),
+  }
+  const readingResult = readingArticlesResult?.status === 'fulfilled' ? readingArticlesResult.value : null
+  readingArticlesFailed.value = readingArticlesResult?.status !== 'fulfilled'
+  readingPreview.value = readingResult?.items || []
+  readingCounts.value = {
+    all: Number(readingResult?.counts?.all || 0),
+    unread: Number(readingResult?.counts?.unread || 0),
+    saved: Number(readingResult?.counts?.saved || 0),
+  }
+  readingFeeds.value = readingFeedsResult?.status === 'fulfilled' ? readingFeedsResult.value.feeds || [] : []
+  homeModulesReady.value = true
   vocabularyPage.value = 0
 }
 
@@ -383,46 +414,131 @@ async function randomPractice(type: string) {
       </aside>
     </div>
 
-    <section
-      v-if="vocabulary.length"
-      class="vocabulary-ticker"
-      @mouseenter="tickerPaused = true"
-      @mouseleave="tickerPaused = false"
-      @focusin="tickerPaused = true"
-      @focusout="tickerPaused = false"
-    >
-      <div class="ticker-heading">
-        <h3>{{ t('Vocabulary review', '词汇回顾') }}</h3>
-        <div class="ticker-head-tools">
-          <div v-if="vocabularyPages.length > 1" class="ticker-dots" role="group" :aria-label="t('Vocabulary review pages', '词汇回顾翻页')">
-            <button
-              v-for="(page, index) in vocabularyPages"
-              :key="index"
-              type="button"
-              class="ticker-dot"
-              :class="{ active: vocabularyPage === index }"
-              :aria-label="t(`Page ${index + 1} of ${vocabularyPages.length}`, `第 ${index + 1} 页，共 ${vocabularyPages.length} 页`)"
-              :aria-current="vocabularyPage === index ? 'true' : undefined"
-              @click="showVocabularyPage(index)"
-            ></button>
-          </div>
-          <RouterLink to="/vocabulary">{{ t('Open vocabulary', '查看单词本') }} →</RouterLink>
+    <div v-if="homeModulesReady" class="home-modules">
+      <section class="home-module vocabulary-module" aria-labelledby="home-vocabulary-title">
+        <div class="board-heading module-heading">
+          <h2 id="home-vocabulary-title">{{ t('Vocabulary', '单词本') }}</h2>
+          <p>{{ t('Words worth keeping close.', '把遇见的词留下来。') }}</p>
         </div>
-      </div>
-      <div class="ticker-window">
-        <Transition name="vocabulary-flip" mode="out-in">
-          <div :key="vocabularyPage" class="ticker-group">
-            <RouterLink v-for="word in visibleWords" :key="word.id" :to="`/vocabulary?word=${word.id}`" class="ticker-word">
-              <Star v-if="word.is_frequent" class="vocab-star" :size="15" fill="currentColor" :aria-label="t('High-frequency word', '高频词')" />
-              <span class="ticker-word-copy">
-                <strong>{{ word.lemma || word.term }}</strong>
-                <small :title="wordMeaning(word)">{{ wordMeaning(word) }}</small>
+        <div
+          class="module-card"
+          @mouseenter="tickerPaused = true"
+          @mouseleave="tickerPaused = false"
+          @focusin="tickerPaused = true"
+          @focusout="tickerPaused = false"
+        >
+          <dl class="module-stats">
+            <div><dt>{{ t('Words', '词条') }}</dt><dd>{{ vocabularyCounts.total }}</dd></div>
+            <div><dt>{{ t('Due today', '今日到期') }}</dt><dd>{{ vocabularyCounts.review }}</dd></div>
+            <div><dt>{{ t('Mastered', '已掌握') }}</dt><dd>{{ vocabularyCounts.mastered }}</dd></div>
+          </dl>
+          <div v-if="vocabulary.length" class="module-vocab-body">
+            <div class="module-vocab-head">
+              <span>{{ t('Quick review', '词汇回顾') }}</span>
+              <div v-if="vocabularyPages.length > 1" class="module-dots" role="group" :aria-label="t('Vocabulary review pages', '词汇回顾翻页')">
+                <button
+                  v-for="(page, index) in vocabularyPages"
+                  :key="index"
+                  type="button"
+                  class="module-dot"
+                  :class="{ active: vocabularyPage === index }"
+                  :aria-label="t(`Page ${index + 1} of ${vocabularyPages.length}`, `第 ${index + 1} 页，共 ${vocabularyPages.length} 页`)"
+                  :aria-current="vocabularyPage === index ? 'true' : undefined"
+                  @click="showVocabularyPage(index)"
+                ></button>
+              </div>
+            </div>
+            <div class="module-vocab-window">
+              <Transition name="vocabulary-flip" mode="out-in">
+                <div :key="vocabularyPage" class="module-vocab-grid">
+                  <RouterLink v-for="word in visibleWords" :key="word.id" :to="`/vocabulary?word=${word.id}`" class="module-word">
+                    <Star v-if="word.is_frequent" class="vocab-star" :size="14" fill="currentColor" :aria-label="t('High-frequency word', '高频词')" />
+                    <span class="module-word-copy">
+                      <strong>{{ word.lemma || word.term }}</strong>
+                      <small :title="wordMeaning(word)">{{ wordMeaning(word) }}</small>
+                    </span>
+                  </RouterLink>
+                </div>
+              </Transition>
+            </div>
+          </div>
+          <div v-else-if="vocabularyWordsFailed" class="module-empty">
+            <span class="module-empty-icon" aria-hidden="true"><BookMarked :size="19" /></span>
+            <div>
+              <strong>{{ t('Quick review could not load', '词汇速览暂时没有加载出来') }}</strong>
+              <p>{{ t('Your saved words are safe. Open vocabulary to review them, or check back in a moment.', '已保存的单词不受影响，可以前往单词本复习，或稍后再试。') }}</p>
+            </div>
+          </div>
+          <div v-else-if="vocabularyCounts.total > 0" class="module-empty">
+            <span class="module-empty-icon" aria-hidden="true"><BookMarked :size="19" /></span>
+            <div>
+              <strong>{{ t('Meanings are on the way', '释义正在整理') }}</strong>
+              <p>{{ t(`Your vocabulary book already holds ${vocabularyCounts.total} words. Quick-review cards appear here as soon as their meanings are ready.`, `单词本里已有 ${vocabularyCounts.total} 个词条，释义整理完成后会出现在这里。`) }}</p>
+            </div>
+          </div>
+          <div v-else class="module-empty">
+            <span class="module-empty-icon" aria-hidden="true"><BookMarked :size="19" /></span>
+            <div>
+              <strong>{{ t('No words saved yet', '单词本还是空的') }}</strong>
+              <p>{{ t('Look up a word while reading or start Word study — new words join your review queue.', '阅读时查词或开始背单词，生词会自动加入复习队列。') }}</p>
+            </div>
+          </div>
+          <div class="module-foot">
+            <RouterLink class="module-foot-link" to="/vocabulary">{{ t('Open vocabulary', '查看单词本') }}<ArrowRight :size="14" aria-hidden="true" /></RouterLink>
+            <RouterLink v-if="vocabularyCounts.review > 0" class="module-foot-action" to="/vocabulary?review=scheduled">{{ t(`Review ${vocabularyCounts.review} due`, `复习到期 ${vocabularyCounts.review} 词`) }}<ArrowRight :size="14" aria-hidden="true" /></RouterLink>
+            <RouterLink v-else class="module-foot-action" to="/vocabulary/study">{{ t('Start word study', '开始背单词') }}<ArrowRight :size="14" aria-hidden="true" /></RouterLink>
+          </div>
+        </div>
+      </section>
+
+      <section class="home-module reading-module" aria-labelledby="home-reading-title">
+        <div class="board-heading module-heading">
+          <h2 id="home-reading-title">{{ t('Reading', '外刊阅读') }}</h2>
+          <p>{{ t('Long-form pieces from the sources you follow.', '来自常读外刊的完整原文。') }}</p>
+        </div>
+        <div class="module-card">
+          <dl class="module-stats">
+            <div><dt>{{ t('Unread', '未读') }}</dt><dd>{{ readingCounts.unread }}</dd></div>
+            <div><dt>{{ t('Saved', '收藏') }}</dt><dd>{{ readingCounts.saved }}</dd></div>
+            <div><dt>{{ t('Sources', '订阅源') }}</dt><dd>{{ readingEnabledFeeds }}</dd></div>
+          </dl>
+          <div v-if="readingPreview.length" class="module-reading-list">
+            <RouterLink v-for="article in readingPreview" :key="article.id" class="module-article" :to="`/reading?article=${article.id}`">
+              <span class="module-article-copy">
+                <small>
+                  {{ article.feed_title }}
+                  <template v-if="article.reading_minutes"> · {{ t(`${article.reading_minutes} min read`, `${article.reading_minutes} 分钟`) }}</template>
+                  <template v-if="article.exam_words"> · {{ t(`${article.exam_words} exam words`, `考纲词 ${article.exam_words}`) }}</template>
+                </small>
+                <strong>{{ article.title }}</strong>
               </span>
+              <ArrowRight class="module-article-arrow" :size="16" aria-hidden="true" />
             </RouterLink>
           </div>
-        </Transition>
-      </div>
-    </section>
+          <div v-else-if="readingArticlesFailed" class="module-empty">
+            <span class="module-empty-icon" aria-hidden="true"><Newspaper :size="19" /></span>
+            <div>
+              <strong>{{ t('Articles could not load', '文章列表暂时没有加载出来') }}</strong>
+              <p>{{ t('Open reading to check your sources, or try again in a moment.', '可以前往外刊阅读检查订阅源，或稍后再试。') }}</p>
+            </div>
+          </div>
+          <div v-else class="module-empty">
+            <span class="module-empty-icon" aria-hidden="true"><Newspaper :size="19" /></span>
+            <div>
+              <strong>{{ readingTotalFeeds ? t('All caught up', '全部读完了') : t('No sources yet', '还没有订阅源') }}</strong>
+              <p v-if="readingTotalFeeds">{{ t('No unread articles right now. Saved pieces stay here whenever you want them.', '当前没有未读文章，收藏的文章会一直保留。') }}</p>
+              <p v-else>{{ t('Open Reading to add an RSS feed or import an OPML list.', '前往外刊阅读添加 RSS 订阅源或导入 OPML 列表。') }}</p>
+            </div>
+          </div>
+          <div class="module-foot">
+            <RouterLink class="module-foot-link" to="/reading">{{ t('Open reading', '查看外刊阅读') }}<ArrowRight :size="14" aria-hidden="true" /></RouterLink>
+            <RouterLink v-if="readingCounts.unread > 0" class="module-foot-action" to="/reading?state=unread">{{ t('Read unread', '阅读未读') }}<ArrowRight :size="14" aria-hidden="true" /></RouterLink>
+            <RouterLink v-else-if="readingCounts.saved > 0" class="module-foot-action" to="/reading?state=saved">{{ t('Saved articles', '收藏文章') }}<ArrowRight :size="14" aria-hidden="true" /></RouterLink>
+            <RouterLink v-else class="module-foot-action" to="/reading">{{ t('Browse sources', '浏览订阅源') }}<ArrowRight :size="14" aria-hidden="true" /></RouterLink>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
 

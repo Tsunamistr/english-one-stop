@@ -232,115 +232,6 @@ html:root body #app .glass-dashboard .todo-item:focus-visible > svg:last-child {
 html:root body #app .glass-dashboard .skeleton-line,
 html:root body #app .glass-dashboard .skeleton-block { background: var(--line); }
 
-/* ---- Vocabulary ticker --------------------------------------------------- */
-html:root body #app .glass-dashboard .vocabulary-ticker {
-  display: grid;
-  gap: 14px;
-  margin: 0;
-  padding: 22px 24px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface-solid);
-  box-shadow: none;
-}
-html:root body #app .glass-dashboard .ticker-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-}
-html:root body #app .glass-dashboard .ticker-heading h3 {
-  margin: 0;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 1.26rem;
-  font-weight: 600;
-  letter-spacing: -.01em;
-}
-html:root body #app .glass-dashboard .ticker-heading a {
-  color: var(--primary);
-  font-size: .84rem;
-  font-weight: 500;
-}
-html:root body #app .glass-dashboard .ticker-heading {
-  flex-wrap: wrap;
-  row-gap: 6px;
-}
-html:root body #app .glass-dashboard .ticker-head-tools {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-html:root body #app .glass-dashboard .ticker-dots {
-  display: flex;
-  align-items: center;
-  gap: 0;
-}
-html:root body #app .glass-dashboard .ticker-dot {
-  position: relative;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-}
-html:root body #app .glass-dashboard .ticker-dot::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--line-strong);
-  transform: translate(-50%, -50%);
-  transition: background-color .18s ease, transform .18s ease;
-}
-html:root body #app .glass-dashboard .ticker-dot:hover::before { background: var(--primary); }
-html:root body #app .glass-dashboard .ticker-dot.active::before {
-  background: var(--primary);
-  transform: translate(-50%, -50%) scale(1.2);
-}
-html:root body #app .glass-dashboard .ticker-dot:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
-}
-html:root body #app .glass-dashboard .ticker-window { min-height: 0; overflow: hidden; }
-html:root body #app .glass-dashboard .ticker-group {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-html:root body #app .glass-dashboard .ticker-word {
-  min-height: 76px;
-  padding: 13px 15px;
-  gap: 10px;
-  align-items: center;
-  border: 1px solid transparent;
-  border-radius: 15px;
-  background: var(--primary-faint);
-  transition: background-color .18s ease;
-}
-html:root body #app .glass-dashboard .ticker-word:hover {
-  background: var(--primary-soft);
-  border-color: transparent;
-}
-html:root body #app .glass-dashboard .ticker-word strong {
-  color: var(--ink);
-  font-family: var(--font-reading);
-  font-size: 1.13rem;
-  font-weight: 600;
-  line-height: 1.3;
-}
-html:root body #app .glass-dashboard .ticker-word small {
-  color: var(--muted);
-  font-size: .8rem;
-  line-height: 1.5;
-}
 html:root body #app .glass-dashboard .vocab-star { color: var(--gold); }
 
 /* ---- Practice board + library ledger ------------------------------------ */
@@ -616,7 +507,6 @@ html:root body #app .glass-dashboard .dashboard-workbench-skeleton .ledger-skele
 
 @media (max-width: 1100px) {
   html:root body #app .glass-dashboard { gap: 22px; }
-  html:root body #app .glass-dashboard .ticker-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 760px) {
@@ -637,12 +527,10 @@ html:root body #app .glass-dashboard .dashboard-workbench-skeleton .ledger-skele
   html:root body #app .glass-dashboard .practice-row-arrow { width: 34px; height: 34px; padding: 8px; }
   html:root body #app .glass-dashboard .dashboard-workbench-skeleton .skeleton-practice-row .skeleton-block { width: 42px; height: 42px; border-radius: 13px; }
   html:root body #app .glass-dashboard .board-heading p { display: none; }
-  html:root body #app .glass-dashboard .vocabulary-ticker { padding: 18px 16px; }
 }
 
 @media (max-width: 560px) {
   html:root body #app .glass-dashboard .masthead-date { display: none; }
-  html:root body #app .glass-dashboard .ticker-group { grid-template-columns: minmax(0, 1fr); }
   html:root body #app .glass-dashboard .ledger-list { flex-direction: column; }
   html:root body #app .glass-dashboard .ledger-list > div { flex: none; }
   html:root body #app .glass-dashboard .ledger-list > div + div {
@@ -655,7 +543,7 @@ html:root body #app .glass-dashboard .dashboard-workbench-skeleton .ledger-skele
 html:root body #app .glass-dashboard .dashboard-bank-row .bank-switcher-main .button { white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  html:root body #app .glass-dashboard :is(.todo-item, .practice-row, .practice-icon, .practice-row-arrow, .ticker-word, .todo-item > svg:last-child, .masthead-cta, .masthead-cta > svg, .ticker-dot::before, .ledger-link, .ledger-link > svg) { transition: none; }
+  html:root body #app .glass-dashboard :is(.todo-item, .practice-row, .practice-icon, .practice-row-arrow, .todo-item > svg:last-child, .masthead-cta, .masthead-cta > svg, .ledger-link, .ledger-link > svg) { transition: none; }
   html:root body #app .glass-dashboard :is(.vocabulary-flip-enter-active, .vocabulary-flip-leave-active) { transition: none; }
 }
 

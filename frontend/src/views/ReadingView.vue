@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import {
   AlertCircle,
   ArrowLeft,
@@ -71,6 +72,7 @@ type ArticleDetail = ArticleSummary & {
 }
 
 const { t, uiLanguage } = useUiLanguage()
+const route = useRoute()
 const PAGE_SIZE = 30
 const LIST_STATES = ['all', 'unread', 'saved'] as const
 type ListState = (typeof LIST_STATES)[number]
@@ -80,8 +82,10 @@ const articles = ref<ArticleSummary[]>([])
 const total = ref(0)
 const counts = ref({ all: 0, unread: 0, saved: 0 })
 const selectedFeedId = ref<number | null>(null)
-const stateFilter = ref<ListState>('all')
-const sortMode = ref<'latest' | 'exam'>(localStorage.getItem('reading-sort') === 'exam' ? 'exam' : 'latest')
+const initialListState = LIST_STATES.find(item => item === route.query.state) || 'all'
+const initialSort = route.query.sort === 'exam' ? 'exam' : route.query.sort === 'latest' ? 'latest' : null
+const stateFilter = ref<ListState>(initialListState)
+const sortMode = ref<'latest' | 'exam'>(initialSort || (localStorage.getItem('reading-sort') === 'exam' ? 'exam' : 'latest'))
 const search = ref('')
 const loadingFeeds = ref(true)
 const loadingArticles = ref(false)
@@ -221,6 +225,10 @@ async function initialize() {
     if (!autoRefreshStarted && feeds.value.some(feedNeedRefresh)) {
       autoRefreshStarted = true
       void refreshAll(true)
+    }
+    const deepArticleId = Number(route.query.article)
+    if (Number.isInteger(deepArticleId) && deepArticleId > 0) {
+      void openArticle({ id: deepArticleId } as ArticleSummary)
     }
   } catch (cause) {
     if (!disposed) error.value = apiErrorText(cause, t('Could not load the reading library.', '无法加载阅读模块。'))
