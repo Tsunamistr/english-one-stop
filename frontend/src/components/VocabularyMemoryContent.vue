@@ -46,7 +46,11 @@ const groups = computed(() => [
 </template>
 <style scoped>
 .vocab-memory-content { min-width:0; }
-.review-meaning-block strong { display:block; line-height:1.65; }
+.review-meaning-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 7px; }
+.review-meaning-heading small { color: var(--muted); font-family: var(--font-ui); font-size: .68rem; font-weight: 600; letter-spacing: .07em; line-height: 1.5; text-transform: uppercase; }
+.review-part-of-speech { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 4px; background: var(--primary-soft); color: var(--ink); font-family: var(--font-ui); font-size: .72rem; font-weight: 600; line-height: 1.45; }
+.review-phonetic { color: var(--muted); font-family: var(--font-reading); font-size: .86rem; line-height: 1.4; }
+.review-meaning-block strong { display:block; color: var(--ink); font-family: var(--font-ui); font-size: 1rem; font-weight: 650; line-height: 1.6; overflow-wrap:anywhere; }
 .memory-layer { border-top:1px solid var(--line); padding:8px 0; }
 .memory-layer summary { cursor:pointer; min-height:36px; align-content:center; font-weight:600; }
 .memory-layer p,.memory-layer li,.review-meaning-block { overflow-wrap:anywhere; }

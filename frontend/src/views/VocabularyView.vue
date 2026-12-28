@@ -1331,7 +1331,7 @@ function revealStatChip(event: FocusEvent) {
             <section v-if="selected?.id===word.id" class="portrait-vocab-detail" :aria-label="t('Word details', '单词详情')">
               <div class="vocab-detail-head">
                 <div><span v-if="selected.is_frequent" class="eyebrow">{{ t('Frequent word', '高频词') }}</span><h2 class="vocab-term-text">{{ selected.term }}</h2><p v-if="showsLemma(selected)" class="vocab-term-meta">{{ t('Base form', '原形') }} {{ selected.lemma }}</p><p class="tts-phonetic-line"><span v-if="selected.phonetic">{{ selected.phonetic }}</span><PronunciationButtons :text="selected.term" :owner-id="'vocab-' + selected.id" /><span v-if="selected.part_of_speech">{{ selected.phonetic ? ' · ' : '' }}{{ selected.part_of_speech }}</span></p></div>
-                <div class="vocab-tools"><button class="button ghost" @click="expandedAll=true; expansionToken++">{{ t('Expand enabled sections', '展开已启用栏目') }}</button><button class="button ghost" @click="editing=!editing">{{ t('Edit', '编辑') }}</button><button class="button ghost danger-text" :aria-label="t('Delete word', '删除单词')" @click="removeEntry"><Trash2 :size="17" /></button></div>
+                <div class="vocab-tools"><button class="button ghost" @click="expandedAll=true; expansionToken++">{{ t('Expand enabled sections', '展开已启用栏目') }}</button><button class="button ghost" @click="editing=!editing">{{ t('Edit', '编辑') }}</button><button class="button ghost danger-text vocab-tool-delete" :aria-label="t('Delete word', '删除单词')" @click="removeEntry"><Trash2 :size="17" /></button></div>
               </div>
               <div v-if="!editing && selected.translation_status!=='ready'" class="vocab-pending-panel">
                 <RefreshCw :size="22" /><strong>{{ translationStatusText(selected.translation_status, true) }}</strong>
@@ -1340,8 +1340,10 @@ function revealStatChip(event: FocusEvent) {
               </div>
               <template v-if="!editing && hasSelectedContent">
                 <VocabularyMemoryContent :entry="selected" :config="displayConfig" :expanded="expandedAll" :expansion-token="expansionToken" />
-                <p v-if="selected.enrichment_status === 'failed'" class="error vocab-enrich-error">{{ t('Backfill failed: ', '补全失败：') }}{{ selected.enrichment_error }}</p>
-                <button v-if="selected.enrichment_status === 'failed'" class="button secondary" @click="retryTranslation('enrichment')">{{ t('Retry backfill for this word only', '仅重试当前词补缺') }}</button>
+                <div v-if="selected.enrichment_status === 'failed'" class="vocab-enrich-failed" role="alert">
+                  <p class="vocab-enrich-error"><strong>{{ t('Backfill failed:', '补全失败：') }}</strong> {{ selected.enrichment_error }}</p>
+                  <button class="button secondary compact vocab-enrich-retry" type="button" @click="retryTranslation('enrichment')">{{ t('Retry backfill for this word only', '仅重试当前词补缺') }}</button>
+                </div>
                 <div class="detail-actions"><button class="button secondary" @click="put(`/vocabulary/${selected.id}`,{manually_frequent:!selected.manually_frequent}).then(()=>load())"><Star :size="16" />{{ selected.manually_frequent ? t('Remove star', '取消重点') : t('Mark as key word', '标记重点') }}</button><button class="button" @click="put(`/vocabulary/${selected.id}`,{study_status:selected.study_status==='mastered'?'learning':'mastered'}).then(()=>load())"><Check :size="16" />{{ selected.study_status === 'mastered' ? t('Resume learning', '恢复学习') : t('Mark as mastered', '标记已掌握') }}</button></div>
               </template>
               <div v-else-if="editing" class="vocab-edit"><label>{{ t('Phonetics', '音标') }}<input v-model="editForm.phonetic"></label><label>{{ t('Part of speech', '词性') }}<input v-model="editForm.part_of_speech"></label><label>{{ t('Common meaning', '常用释义') }}<textarea rows="3" v-model="editForm.common_meaning"></textarea></label><label>{{ t('My notes', '我的笔记') }}<textarea rows="4" v-model="editForm.note"></textarea></label><div><button class="button" @click="saveEdit">{{ t('Save changes', '保存修改') }}</button><button class="button ghost" @click="editing=false">{{ t('Cancel', '取消') }}</button></div></div>
@@ -1374,7 +1376,7 @@ function revealStatChip(event: FocusEvent) {
       <section class="vocab-detail desktop-vocab-detail card" v-if="selected">
         <div class="vocab-detail-head">
           <div><span v-if="selected.is_frequent" class="eyebrow">{{ t('Frequent word', '高频词') }}</span><h2 class="vocab-term-text">{{ selected.term }}</h2><p v-if="showsLemma(selected)" class="vocab-term-meta">{{ t('Base form', '原形') }} {{ selected.lemma }}</p><p class="tts-phonetic-line"><span v-if="selected.phonetic">{{ selected.phonetic }}</span><PronunciationButtons :text="selected.term" :owner-id="'vocab-' + selected.id" /><span v-if="selected.part_of_speech">{{ selected.phonetic ? ' · ' : '' }}{{ selected.part_of_speech }}</span></p></div>
-          <div class="vocab-tools"><button class="button ghost" @click="editing=!editing">{{ t('Edit', '编辑') }}</button><button class="button ghost danger-text" @click="removeEntry"><Trash2 :size="17" /></button></div>
+          <div class="vocab-tools"><button class="button ghost" @click="editing=!editing">{{ t('Edit', '编辑') }}</button><button class="button ghost danger-text vocab-tool-delete" :aria-label="t('Delete word', '删除单词')" @click="removeEntry"><Trash2 :size="17" /></button></div>
         </div>
         <div v-if="!editing && selected.translation_status!=='ready'" class="vocab-pending-panel">
           <RefreshCw :size="22" /><strong>{{ translationStatusText(selected.translation_status, true) }}</strong>
@@ -1383,8 +1385,10 @@ function revealStatChip(event: FocusEvent) {
         </div>
         <template v-if="!editing && hasSelectedContent">
                 <VocabularyMemoryContent :entry="selected" :config="displayConfig" :expanded="expandedAll" :expansion-token="expansionToken" />
-                <p v-if="selected.enrichment_status === 'failed'" class="error vocab-enrich-error">{{ t('Backfill failed: ', '补全失败：') }}{{ selected.enrichment_error }}</p>
-                <button v-if="selected.enrichment_status === 'failed'" class="button secondary" @click="retryTranslation('enrichment')">{{ t('Retry backfill for this word only', '仅重试当前词补缺') }}</button>
+                <div v-if="selected.enrichment_status === 'failed'" class="vocab-enrich-failed" role="alert">
+                  <p class="vocab-enrich-error"><strong>{{ t('Backfill failed:', '补全失败：') }}</strong> {{ selected.enrichment_error }}</p>
+                  <button class="button secondary compact vocab-enrich-retry" type="button" @click="retryTranslation('enrichment')">{{ t('Retry backfill for this word only', '仅重试当前词补缺') }}</button>
+                </div>
           <div class="detail-actions">
             <button class="button secondary" @click="put(`/vocabulary/${selected.id}`,{manually_frequent:!selected.manually_frequent}).then(()=>load())"><Star :size="16" />{{ selected.manually_frequent ? t('Remove star', '取消重点') : t('Mark as key word', '标记重点') }}</button>
             <button class="button" @click="put(`/vocabulary/${selected.id}`,{study_status:selected.study_status==='mastered'?'learning':'mastered'}).then(()=>load())"><Check :size="16" />{{ selected.study_status === 'mastered' ? t('Resume learning', '恢复学习') : t('Mark as mastered', '标记已掌握') }}</button>

@@ -1081,6 +1081,43 @@ html:root body #app .vocab-study-start { border-radius: 6px; }
 html:root body #app .vocab-list.card { border-radius: 8px; border-color: var(--line-strong); }
 html:root body #app .vocab-list-item { border-bottom-color: var(--line); }
 html:root body #app .vocab-list-head strong { font-family: var(--font-editorial); font-weight: 560; }
+/* Vocabulary list: term leads, meaning is lighter and shorter, meta stays quiet. */
+html:root body #app .vocab-list-item { padding: 13px 14px 12px; border-radius: 6px; transition: background-color .14s ease; }
+html:root body #app .vocab-list-item:hover { background: var(--marker-faint); }
+html:root body #app .vocab-list-item.active,
+html:root body #app .vocab-list-item.active:hover { background: var(--marker-faint); box-shadow: inset 3px 0 0 var(--marker); }
+html:root body #app .vocab-list-head { align-items: baseline; gap: 10px; }
+html:root body #app .vocab-list-head strong { font-size: 1.24rem; line-height: 1.2; letter-spacing: -.012em; }
+html:root body #app .vocab-list-head small { flex: none; color: var(--muted); font-family: var(--font-ui); font-size: .72rem; font-weight: 500; line-height: 1.2; letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+html:root body #app .vocab-list-item p { margin: 5px 0 8px; color: var(--ink-soft); font-size: .9rem; line-height: 1.55; }
+html:root body #app .vocab-list-item p.pending-text { color: var(--muted); }
+html:root body #app .vocab-list-meta { align-items: center; gap: 8px; font-size: .7rem; line-height: 1.2; letter-spacing: .01em; }
+html:root body #app .vocab-list-meta > span:first-child { padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 4px; color: var(--ink-soft); font-size: .68rem; font-weight: 600; line-height: 1.4; }
+html:root body #app .vocab-list-meta > span:nth-child(2) { display: inline-flex; align-items: center; gap: 5px; }
+html:root body #app .vocab-list-meta > span:nth-child(2)::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); opacity: .75; }
+html:root body #app .vocab-list-meta .vocab-expand-icon { margin-left: auto; color: var(--muted); transition: transform .16s ease, color .16s ease; }
+html:root body #app .vocab-list-item:hover .vocab-expand-icon,
+html:root body #app .vocab-list-item.active .vocab-expand-icon { color: var(--ink-soft); }
+html:root body #app .vocab-list-item.active .vocab-expand-icon { transform: rotate(180deg); }
+/* Vocabulary detail: compact tools, an inline failure callout and one footer action row. */
+html:root body #app .desktop-vocab-detail .vocab-tools,
+html:root body #app .portrait-vocab-detail .vocab-tools { align-items: center; gap: 4px; }
+html:root body #app .desktop-vocab-detail .vocab-tools .button,
+html:root body #app .portrait-vocab-detail .vocab-tools .button { min-height: 34px; padding: 5px 10px; gap: 6px; border-radius: 5px; font-size: .84rem; font-weight: 540; line-height: 1.3; }
+html:root body #app .desktop-vocab-detail .vocab-tools .button > svg,
+html:root body #app .portrait-vocab-detail .vocab-tools .button > svg { width: 16px; height: 16px; }
+html:root body #app .desktop-vocab-detail .vocab-tools .vocab-tool-delete,
+html:root body #app .portrait-vocab-detail .vocab-tools .vocab-tool-delete { width: 34px; padding: 0; }
+html:root body #app .vocab-enrich-failed { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; padding: 10px 12px 10px 14px; border: 1px solid color-mix(in srgb, var(--danger) 26%, var(--line)); border-left: 3px solid var(--danger); border-radius: 6px; background: color-mix(in srgb, var(--danger) 6%, transparent); }
+html:root body #app .vocab-enrich-failed .vocab-enrich-error { flex: 1 1 240px; margin: 0; color: var(--ink-soft); font: 400 .84rem/1.55 var(--font-ui); overflow-wrap: anywhere; }
+html:root body #app .vocab-enrich-failed .vocab-enrich-error strong { color: var(--danger); font-weight: 600; }
+html:root body #app .vocab-enrich-failed .vocab-enrich-retry { flex: none; min-height: 34px; padding: 5px 11px; gap: 6px; border-radius: 5px; font-size: .8rem; font-weight: 550; line-height: 1.25; }
+html:root body #app .desktop-vocab-detail .detail-actions,
+html:root body #app .portrait-vocab-detail .detail-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+html:root body #app .desktop-vocab-detail .detail-actions .button,
+html:root body #app .portrait-vocab-detail .detail-actions .button { width: 100%; min-height: 42px; padding: 8px 14px; gap: 7px; border-radius: 6px; font-size: .9rem; font-weight: 560; line-height: 1.25; }
+html:root body #app .desktop-vocab-detail .detail-actions .button > svg,
+html:root body #app .portrait-vocab-detail .detail-actions .button > svg { width: 16px; height: 16px; }
 html:root body #app .vocab-study-card { border-radius: 10px; border-color: var(--line-strong); }
 html:root body #app .vocab-study-reveal { border-color: var(--line-strong); background: var(--primary-faint); border-left: 3px solid var(--marker); }
 html:root body #app .vocab-study-actions .button { border-radius: 6px; }
