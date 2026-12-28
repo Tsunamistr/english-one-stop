@@ -591,6 +591,16 @@
   - 保留通用 `:focus-visible` 2px 主题色焦点环；≤420px 的移动端 48px 规则不受影响，下方主 CTA「Start word study」保持实心主按钮。
 - **验证**：`pnpm run build` 通过；Playwright 暗色英文 / 暗色中文 / 浅色英文 `/vocabulary` 实测三个按钮均高 **38px**、字号 16.128px、字重 540、图标 15×15；英文宽 133.9 / 205.3 / 118.6px，中文宽 95.6 / 153.7 / 95.8px；主/次/文字按钮 hover 状态与键盘 focus-visible 焦点环生效；横向溢出 0，0 console/page error；390px 视口实测三按钮仍为移动端 48px / padding 10px。截图 `vocab-head-before-dark-en.png`、`vocab-head-after-dark-en.png`、`vocab-head-after-dark-zh.png`、`vocab-head-after-light-en.png`、`vocab-head-hover-primary-dark-en.png`、`vocab-head-hover-secondary-dark-en.png`、`vocab-head-hover-ghost-dark-en.png`、`vocab-head-focus-primary-dark-en.png`、`vocab-page-before-dark-en.png`、`vocab-page-after-dark-en.png`。
 
+### 第六十一轮：页头快捷按钮恢复实心/描边标准样式并微调字号，同时统一外刊阅读页头（2026-12-28，代码提交 `7873839`）
+
+- **反馈**：① 单词本页头「实心主按钮 + 亮描边次按钮 + 纯文字」的第 60 轮候选（V1，38px / 16.1px）感觉可以，第 60 轮实际采用的低对比浅底版本字体偏小；② 外刊阅读页头的 `Updating… / 更新中…` 与 `Sources 7 / 订阅源 7` 两个按钮也显得偏大。
+- **前端改动**：
+  - `journal-theme.css`：撤掉第 60 轮的主按钮 16% 浅底、次按钮 36% 细描边及自定义 hover 覆盖，恢复主题标准按钮外观（主按钮实心 `action-bg`、次按钮 `surface + ink-soft` 描边、ghost `ink-soft`；hover 沿用主题既有的主按钮加深 + 2px 2px 墨色偏移影、次按钮 `marker-soft` 底、ghost 7% 墨色底）。
+  - 页头快捷按钮统一为紧凑尺寸：`min-height: 40px; padding: 6px 13px; gap: 7px; border-radius: 6px; font-size: .9rem`（**17.28px**，比上一版 16.128px 增大 1.152px）；`font-weight: 560; line-height: 1.25`，图标 16×16，容器 gap 8px。单词本 ghost 按钮用 `padding: 6px 0 6px 9px` 保持文字右缘与页头分隔线右端齐平。
+  - 外刊阅读页头 `.reading-head-actions` 在 `@media (min-width: 641px)` 应用同一套尺寸（原 52.9px / 19.2px → **40px / 17.28px**），`ReadingView.vue` 中 `.reading-count-badge` 调到 21×21、`font-size: .72rem`（13.824px）、`margin-left: 3px`。
+  - 移动端保持不变：单词本 ≤420px 仍为 48px / padding 10px；外刊阅读 ≤640px 不应用紧凑覆盖。
+- **验证**：`pnpm run build` 通过；Playwright 暗色英文、暗色中文、浅色英文实测：单词本三按钮均高 40px、字号 17.28px、字重 560、图标 16×16（英文宽 144.4 / 220.9 / 128.1px，中文宽 103.1 / 165.4 / 103.5px，ghost 文字右缘 1570.4px / 页头右缘 1571.4px）；外刊阅读两按钮均高 40px、字号 17.28px、底部与说明文字底缘齐平 143.3px（英文宽 165.6 / 150px，中文宽 120.5 / 134.9px，计数徽章 21.8×21px）；模拟刷新拦截实测 `Updating…` 禁用态高 40px、旋转图标与 0.5 透明度生效；390px 视口下单词本仍为 48px / padding 10px；无横向溢出，0 console/page error。截图 `vocab-head-after-dark-en.png`、`vocab-head-after-dark-zh.png`、`vocab-head-after-light-en.png`、`vocab-head-S1_h40_f90-dark-en.png`、`vocab-head-hover-primary-dark-en.png`、`reading-head-before-dark-en.png`、`reading-head-before-light-zh.png`、`reading-head-after-dark-en.png`、`reading-head-after-dark-zh.png`、`reading-head-after-light-en.png`、`reading-head-updating-dark-en.png`、`reading-page-before-dark-en.png`、`reading-page-after-dark-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
