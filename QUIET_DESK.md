@@ -783,6 +783,26 @@
   - Playwright 经临时后端渲染 `/reading`（暗色英文、浅色中文）：左侧来源栏 12 项 + 全部来源，`CGTN · China / Business / Culture / Opinion` 计数 30、`Pandaily · China Tech` 20；来源弹窗「Your feeds 12」，新源带「Built-in / 内置」且无抓取失败标记；筛选 `CGTN · China` 后列表 30 篇、点开首篇《Tech Review 2026: AI accelerates into production and everyday life》正文 3563 字符 / 18 段 / 4 张图片 / 0 个 script 或 iframe，配图正常显示；浅色中文下 `CGTN · Opinion` 列表与考纲词徽标正常；0 console/page error。
   - 真实后端 8765 已用项目 `.venv` 重启并执行 v5 迁移（12 个内置源，新 ID 14–18 为 pending，等待阅读页首次打开时自动抓取）；未手动刷新真实库的旧缓存。截图 `reading-new-sources-dark-en.png`、`reading-cgtn-china-article-dark-en.png`、`reading-sources-modal-dark-en.png`、`reading-cgtn-opinion-list-light-zh.png`。
 
+### 第八十二轮：外刊同站多主题频道聚合为一个来源 + 主题筛选（2026-12-28）
+
+- **反馈**：「这同一个网站的不同主题就是不同的订阅源吗？可以聚合到一起吗？」——确认现状：The Conversation 6 个主题、CGTN 4 个频道各是独立 RSS 地址（`reading_feeds` 各占一行，分别抓取/启停/删除），所以左栏显示了 12 个条目。按反馈实现「按站点聚合、按频道可细分」。
+- **后端（`backend/app/services/reading.py`、`backend/app/routers/reading.py`）**：
+  - `list_articles` 新增 `feed_ids: list[int] | None`，与 `feed_id` 合并为 `selected_feed_ids`（去重、最多 100 个），条件改为 `a.feed_id IN (...)`；`counts` 也按同一组 feed 过滤，响应新增 `feed_ids`。
+  - `GET /api/reading/articles` 新增 `feed_ids` 查询参数（逗号分隔，`_parse_feed_ids` 忽略非法值，最长 1200 字符）；单频道仍走 `feed_id`，完全兼容旧调用。
+  - `tests/test_reading.py` 新增 `test_articles_can_aggregate_several_feeds`（两源聚合 total/counts/排序、未读/收藏筛选、单源与全域、`_parse_feed_ids` 解析）；`python -m unittest tests.test_reading` 15 项通过。
+- **前端（`ReadingView.vue`）**：
+  - **来源栏按站点分组**：`sourceGroups` 由 `feeds` 计算——`builtin_key` 以 `conversation-` 开头归为 `The Conversation`，以 `cgtn-` 开头归为 `CGTN`；MIT、Pandaily 及自定义源各自成组（`feed:<id>`）。分组行显示汇总未读数（>99 显示 `99+`）、任一子频道失败时显示 `!`（悬停为各失败频道信息）、全部停用时 `.off`；点击分组发送 `feed_ids=...` 聚合查询。`selectedGroupKey + selectedFeedId` 两级状态，`reconcileSelection()` 在刷新/增删后校正选择（删掉一个频道自动回到该组聚合，整组删完回到全部来源）；新增订阅后选中其所在分组。
+  - **主题筛选条**：选中含 2 个以上频道的分组时，在列表标题下显示 `.reading-topics` 胶囊按钮：`全部主题 N` + 各频道（去掉来源前缀，如 `China`、`Business`、`Culture`、`Opinion` / `Politics + Society` …），选中频道发送 `feed_id`；当前项为马克笔黄底墨字，失败频道带 `!`、暂停频道半透明（`.off`），`全部主题` 为当前聚合态。单频道来源与自定义源不显示筛选条。
+  - **说明与文案**：来源栏底部对聚合组显示 `4 topic channels: China, Business, Culture, Opinion`（中文 `4 个主题频道：…`）+ 许可证，单频道仍显示原描述；顶部 `Sources` 徽标改为聚合后的来源数（真实库为 4；测试库含 1 个自定义源为 5），「订阅源」弹窗保留 `Your feeds 13` 并在标题下新增说明「同一站点的多个主题频道会在左侧栏聚合为一个来源；每个订阅仍在这里单独抓取、暂停或删除。」；窄屏（≤640px）来源列表改为单列，避免分组名被截断。
+- **验证**（临时副本后端 8799 + `ep-temp-data-group`，已刷新新 5 源并额外添加 CGTN Sports 作为自定义源；验证后已停止并删除；真实库仅 v5 迁移与只读 API 检查）：
+  - 初始来源栏：`The Conversation ! 99+`（6 个源共 150 篇未读、6 个均处 error）、`MIT Technology Review · AI 10`、`CGTN 99+`（120）、`Pandaily · China Tech 20`、`Sports 30`；标题 `Latest articles`，330 篇，无主题筛选条。
+  - 点 `CGTN`：请求 `feed_ids=14,15,16,17`（URL 编码 `%2C`），标题 `CGTN`、`120 articles`、tabs `All 120 / Unread 120 / Saved 0`，筛选条 `All topics 120* / China 30 / Business 30 / Culture 30 / Opinion 30`，列表头部卡片来源混合（Opinion / Business / Culture）；页脚 `4 topic channels: China, Business, Culture, Opinion · RSS feed · personal reading`。
+  - 点 `China`：请求 `feed_id=14`，标题 `CGTN · China`、`30 articles`、`China 30*`，卡片的来源全部为 `CGTN · China`；点 `All topics` 回到 `feed_ids=14,15,16,17` 的 120 篇。
+  - 点 `The Conversation`：请求 `feed_ids=4,5,6,7,8,9`，标题 `The Conversation`、150 篇、6 个主题按钮各 25 且带 `!`；`MIT` 10 篇、`Sports` 30 篇均无筛选条（请求 `feed_ids=13` / `feed_ids=19`）。
+  - 在订阅源弹窗把 `CGTN · Culture` 暂停后：该频道按钮带 `.off`、仍可选读缓存，`CGTN` 来源行不置灰、聚合仍 120 篇；随后恢复启用。弹窗标题 `Your feeds 13` 与中文说明显示正确。
+  - 暗色英文 / 浅色中文 / 420px：全部 0 横向溢出、0 console/page error；移动端来源栏单列显示完整名称、主题按钮两行自然折行。`pnpm run build`（vue-tsc + Vite）通过；真实后端 8765 已以新代码重启并验证 `GET /api/reading/articles?feed_ids=14,15,16,17` 返回 `feed_ids=[14,15,16,17]`。
+  - 截图：`reading-grouped-initial-dark-en.png`、`reading-group-cgtn-all-{dark-en,light-zh}.png`、`reading-group-cgtn-china-topic-dark-en.png`、`reading-group-conversation-dark-en.png`、`reading-group-mit-single-dark-en.png`、`reading-group-sports-custom-dark-en.png`、`reading-group-sources-modal-{dark-en,light-zh}.png`、`reading-group-cgtn-420-dark-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
