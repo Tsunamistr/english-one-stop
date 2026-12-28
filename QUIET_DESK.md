@@ -579,6 +579,18 @@
 - **前端（`journal-theme.css`，纯前端改动）**：给 `.paper-primary-action.secondary .paper-action-icon > svg` 增加 `transform: translateX(0.75px)`，把三角整体右移 0.75px；圆盘、文字、垂直光学居中（圆盘上移 1px）与其他交互样式均不变。
 - **验证**：`pnpm run build` 通过；Playwright `deviceScaleFactor: 4` 元素截图像素测量：重心水平偏移 **-0.744px → -0.042px**（≈0），垂直偏移 0.003px；明暗主题全部 18 个按钮 SVG transform 均为 `matrix(1, 0, 0, 1, 0.75, 0)`，字号 17.664px、圆盘 28×28、按钮高 34px，悬停/聚焦不位移，横向溢出 0，0 console/page error。截图 `seal-centroid-before-after.png`（左调整前/右调整后）、`seal-zoom-after.png`、`startpaper-final-card-dark-zh.png`、`startpaper-final-card-light-en.png`、`library-startpaper-final-dark-zh.png`、`library-startpaper-final-light-en.png`。
 
+### 第六十轮：单词本页头三个快捷操作改成紧凑、低对比按钮（2026-12-28，代码提交 `67d0401`）
+
+- **反馈**：单词本页头的 `Word study / 背单词` 与 `Review due / 复习到期` 两个按钮，和旁边的 `Daily Study / 每日一学`（无底无框的 ghost 文字）相比显得太大、太重。
+- **原因**：桌面根字号 19.2px，全局 `.button` 为 52px 高 / 19.2px 字；页头两个按钮一个实心主色、一个实线描边，视觉重量接近标题；而真正的页面主操作「Start word study / 开始背单词」其实在下方 Word study 面板里，页头三个只是快捷入口。
+- **前端（`journal-theme.css`，纯前端改动，`@media (min-width: 421px)` 作用域 `.vocab-head-actions`）**：
+  - 三个操作统一缩小：`min-height: 38px; padding: 5px 12px; gap: 6px; border-radius: 6px; font-size: .84rem`（16.128px）；`font-weight: 540`；图标 15×15；容器 gap 8px。
+  - 主操作（`Word study`）：由实心主色改为 16% 主题色浅底 + 主题色文字、无阴影；hover / focus-visible 提到 24% 浅底与 `var(--primary-hover)` 文字，不位移不加阴影。
+  - 次操作（`Review due`）：由实底+亮描边改为透明底 + 36% 墨色细描边；hover / focus-visible 为 7% 墨色底 + 60% 描边，无阴影。
+  - 文字操作（`Daily Study`）：`padding: 5px 0 5px 8px`，右侧 0 内边距使文字右缘与页头分隔线右端齐平（文字右缘 1570.4px / 容器右缘 1571.4px）；hover / focus-visible 为 7% 墨色底 + `var(--ink)` 文字。
+  - 保留通用 `:focus-visible` 2px 主题色焦点环；≤420px 的移动端 48px 规则不受影响，下方主 CTA「Start word study」保持实心主按钮。
+- **验证**：`pnpm run build` 通过；Playwright 暗色英文 / 暗色中文 / 浅色英文 `/vocabulary` 实测三个按钮均高 **38px**、字号 16.128px、字重 540、图标 15×15；英文宽 133.9 / 205.3 / 118.6px，中文宽 95.6 / 153.7 / 95.8px；主/次/文字按钮 hover 状态与键盘 focus-visible 焦点环生效；横向溢出 0，0 console/page error；390px 视口实测三按钮仍为移动端 48px / padding 10px。截图 `vocab-head-before-dark-en.png`、`vocab-head-after-dark-en.png`、`vocab-head-after-dark-zh.png`、`vocab-head-after-light-en.png`、`vocab-head-hover-primary-dark-en.png`、`vocab-head-hover-secondary-dark-en.png`、`vocab-head-hover-ghost-dark-en.png`、`vocab-head-focus-primary-dark-en.png`、`vocab-page-before-dark-en.png`、`vocab-page-after-dark-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
