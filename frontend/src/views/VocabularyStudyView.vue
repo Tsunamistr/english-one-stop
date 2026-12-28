@@ -355,10 +355,11 @@ onBeforeUnmount(() => {
 .vocab-study-word h2 { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: clamp(2.4rem, 5vw, 3.5rem); font-weight: 650; line-height: 1.08; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .vocab-study-phonetic { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px; color: var(--muted); font-family: var(--font-reading); font-size: 1.05rem; }
 .vocab-study-ask { display: grid; justify-items: center; gap: 10px; text-align: center; }
-.vocab-study-prompt-slot { display: grid; place-items: center; min-height: 28px; margin-top: 6px; }
-.vocab-study-known-preview { display: inline-flex; align-items: flex-start; justify-content: center; gap: 7px; max-width: 62ch; margin: 0; color: var(--ink); font-size: .95rem; font-weight: 600; line-height: 1.55; letter-spacing: 0; text-wrap: pretty; animation: vocab-known-in .16s ease-out; }
-.vocab-study-known-preview svg { flex: none; margin-top: .24em; color: var(--primary); stroke-width: 2.4; }
-@keyframes vocab-known-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.vocab-study-prompt-slot { display: grid; place-items: center; min-height: 30px; margin-top: 6px; }
+/* Full-opacity ink on purpose: the meaning is only up for half a second, so a
+   fade-in made it look washed out (especially in light mode). */
+.vocab-study-known-preview { display: inline-flex; align-items: flex-start; justify-content: center; gap: 7px; max-width: 64ch; margin: 0; padding: 1px 12px; border-radius: 5px; background: var(--primary-soft); color: var(--ink); font-size: 1rem; font-weight: 600; line-height: 1.45; letter-spacing: 0; text-wrap: pretty; }
+.vocab-study-known-preview svg { flex: none; margin-top: .22em; color: var(--primary); stroke-width: 2.4; }
 .vocab-study-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; margin-top: 4px; }
 .vocab-study-actions .button { flex: 1 1 150px; max-width: 220px; min-height: 48px; justify-content: center; gap: 7px; border-radius: 12px; font-size: .9rem; font-weight: 600; }
 .vocab-study-actions kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 3px; padding: 0 4px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 4px; font: inherit; font-size: .64rem; font-weight: 600; line-height: 1; opacity: .6; }
@@ -410,6 +411,5 @@ onBeforeUnmount(() => {
 }
 @media (prefers-reduced-motion: reduce) {
   .vocab-study-progressbar span { transition: none; }
-  .vocab-study-known-preview { animation: none; }
 }
 </style>

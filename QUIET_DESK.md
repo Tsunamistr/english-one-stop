@@ -736,10 +736,10 @@
 
 - **反馈**：去掉题目卡片里「Do you know this word? / 认识这个单词吗？」这句；点「认识 / Know it」后不要立刻跳下一词，先在同一位置弹出约半秒词义再跳转，免得把“看着眼熟”误当“认识”。
 - **做法（`VocabularyStudyView.vue`）**：
-  - 问题态首行不再有提示语：模板删除 `Do you know this word?` / `认识这个单词吗？` 文案（`innerText` 校验不再出现）；原位保留一个空的 28px `.vocab-study-prompt-slot` 槽位，按钮位置与删句前完全一致。
+  - 问题态首行不再有提示语：模板删除 `Do you know this word?` / `认识这个单词吗？` 文案（`innerText` 校验不再出现）；原位保留一个空的 30px `.vocab-study-prompt-slot` 槽位，问题态按钮位置与删句前基本一致。
   - 新增 `confirmingKnown` 状态与 `KNOWN_PREVIEW_MS = 500`。`POST /vocabulary/study/rate` 成功且结果为 `known` 后：计数 + 提示音照旧 → `confirmingKnown = true` → 等待 500ms → `advance()`。等待期间 `saving` 保持 true，三键暂时禁用、返回按钮仍可用、其他按键不响应；换词书 / 重开会话 / 组件卸载都会复位，不会串词。
-  - 预览就放在该槽位里：`<p class="vocab-study-known-preview" role="status" aria-live="polite">` 内为主色勾选图标 + 词义（`summary`，回退 `meanings.join('；')`），墨色 0.95rem / 600、最多 62ch、0.16s 轻微上浮淡入（`prefers-reduced-motion` 下关闭）。最后一句同样先显示词义再进入「Round complete」。
-- **验证**（Playwright 拦截 `/api/vocabulary/study/*` 模拟 3 词一轮，未写真实数据库）：问题态页面文案不含 `Do you know this word?`（zh 亦不含 `认识这个单词吗？`），槽位为空、高 28px；点「认识」后 `.vocab-study-known-preview` 出现，文字为 `n. 社区；群体；共同体`，暗色 `rgb(236,231,219)` / 浅色 `rgb(23,32,51)`、主色 16×16 勾；前后对比三键顶部 `327.8 → 327.9px`（约 0.1px，无跳动）；从预览出现到换成下一词实测 513ms；键盘 `3` 同样走预览再跳词；第三词（最后一句）先显示词义 `n. 好处；v. 有益于` 再进入完成页；预览期间三键暂时禁用、返回按钮保持可用（`backDisabled=false`）。420 / 1280 宽无横向溢出，0 console/page error。`pnpm run build`（含 vue-tsc）通过。截图 `vocab-known-preview-{dark-en,light-zh,420-dark-en}.png`。
+  - 预览就放在该槽位里：`<p class="vocab-study-known-preview" role="status" aria-live="polite">` 内为主色勾选图标 + 词义（`summary`，回退 `meanings.join('；')`），放在一块 `--primary-soft` 主题黄底衬上（暗色 `rgba(242,206,88,.16)` / 浅色 `#f4e5b6`），墨色文字 1rem / 600 / 行高 1.45、最多 64ch、圆角 5px。**不做淡入动画**：最初试过 0.16s 淡入，但半秒展示里前段发灰，浅色截图尤其像看不清；改为出现即满不透明度（计算样式 `opacity: 1`、`animation: none`）。最后一句同样先显示词义再进入「Round complete」。
+- **验证**（Playwright 拦截 `/api/vocabulary/study/*` 模拟 3 词一轮，未写真实数据库）：问题态页面文案不含 `Do you know this word?`（zh 亦不含 `认识这个单词吗？`），槽位为空、高 30px；点「认识」后 `.vocab-study-known-preview` 出现，文字为 `n. 社区；群体；共同体`，暗色 `rgb(236,231,219)` 字 / `rgba(242,206,88,.16)` 底，浅色 `rgb(23,32,51)` 字 / `rgb(244,229,182)` 底，均 19.2px / 600、`opacity: 1`、`animation: none`、主色 16×16 勾、盒 240.2×29.8px；槽位前后均 30px，三键顶部暗色 328.77px、浅色 340.36px 前后完全一致（无跳动）；从预览出现到换成下一词实测 511–513ms；键盘 `3` 同样走预览再跳词；第三词（最后一句）先显示词义 `n. 好处；v. 有益于` 再进入完成页；预览期间三键暂时禁用、返回按钮保持可用（`backDisabled=false`）。420 / 1280 宽无横向溢出，0 console/page error。`pnpm run build`（含 vue-tsc）通过。截图 `vocab-known-preview-{dark-en,light-zh,420-dark-en}.png`。
 
 ## 构建
 
