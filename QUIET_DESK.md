@@ -601,6 +601,19 @@
   - 移动端保持不变：单词本 ≤420px 仍为 48px / padding 10px；外刊阅读 ≤640px 不应用紧凑覆盖。
 - **验证**：`pnpm run build` 通过；Playwright 暗色英文、暗色中文、浅色英文实测：单词本三按钮均高 40px、字号 17.28px、字重 560、图标 16×16（英文宽 144.4 / 220.9 / 128.1px，中文宽 103.1 / 165.4 / 103.5px，ghost 文字右缘 1570.4px / 页头右缘 1571.4px）；外刊阅读两按钮均高 40px、字号 17.28px、底部与说明文字底缘齐平 143.3px（英文宽 165.6 / 150px，中文宽 120.5 / 134.9px，计数徽章 21.8×21px）；模拟刷新拦截实测 `Updating…` 禁用态高 40px、旋转图标与 0.5 透明度生效；390px 视口下单词本仍为 48px / padding 10px；无横向溢出，0 console/page error。截图 `vocab-head-after-dark-en.png`、`vocab-head-after-dark-zh.png`、`vocab-head-after-light-en.png`、`vocab-head-S1_h40_f90-dark-en.png`、`vocab-head-hover-primary-dark-en.png`、`reading-head-before-dark-en.png`、`reading-head-before-light-zh.png`、`reading-head-after-dark-en.png`、`reading-head-after-dark-zh.png`、`reading-head-after-light-en.png`、`reading-head-updating-dark-en.png`、`reading-page-before-dark-en.png`、`reading-page-after-dark-en.png`。
 
+### 第六十二轮：导入题库页改造成 Settings 风格，并把 Import 移到 Settings 上方（2026-12-28，代码提交 `c500194`）
+
+- **反馈**：Import 模块与 Settings 模块风格保持一致；把 Import 移到 Settings 模块上方。
+- **导航顺序（`App.vue`）**：桌面侧栏改为 **Home / Library / Mistakes / Vocabulary / Reading / AI Tutor / Import / Settings**（Import 直接位于 Settings 上方，AI Tutor 位于 Import 上方）；移动端「更多」面板同步为 **Reading / AI Tutor / Import / Settings**。路由与高亮逻辑不变。
+- **Import 页面风格统一（`ImportView.vue` + `journal-theme.css`）**：
+  - 页面框架与 Settings hub / 子页一致：`width: min(100%, 1100px); max-width: 1100px; margin-inline: auto`（实测与 Settings 页同为 `x=392, width=1100`），卡片统一 `radius 8px`、`border-color: var(--line-strong)`、`surface` 底与 Settings 同款轻阴影。
+  - 页头改为 Settings 子页样式：36px 黑色标题图标块 + 黄色偏移影、衬线大标题、`settings-subtitle` 副标题（各 section 新增独立副标题文案与图标）、右侧 `settings-subpage-actions` 紧凑按钮；子页面返回链接改为 `settings-back-link`（`← Import / 导入题库`）。
+  - 首页内容重构：新增斜体衬线分组标题 + 横线（`Import methods / 导入方式`、`Recent imports / 最近导入`）；三个大卡片入口改为 Settings hub 同款分组列表（单个 8px 圆角面卡、3 行 70–71px、36px 黄色浅底图标块、衬线标题 1rem / 560、`small` 描述 .79rem、右侧 ChevronRight）；悬停 `marker-faint` 底并把图标块翻为墨色 + 100% 反白，键盘聚焦 2px 主题色内描边。
+  - 最近导入 / 导入记录改为「斜体分组标题 + 横线 + 右侧 View all / Refresh」+ Settings 行列表：记录行使用同款图标块与两行文案，历史页分组标题改为「全部导入草稿 / All import drafts」避免与页面标题重复；每条记录保留原来的打开、智能标注与删除行为。
+  - 题库包导出改为 Settings 卡片式结构：图标块 + 标题/说明、底部分隔线、两个紧凑按钮（`Export bank` / `Export with AI labels`）。
+  - 子页面细节同步：`Word / PDF import`、`ESQ question bank` 等 `source-heading` 图标改为 36px 黄色浅底图标块 + 1rem 衬线标题；文件选择框圆角 12→8px、图标块 42→36px、模型辅助选项圆角 11→8px；`.import-page .button` 统一到 Settings 控件规格（38px / padding 8px 13px / radius 9px / .82rem / 600，compact 34px / .78rem），悬停无位移无阴影。
+- **验证**：`pnpm run build` 通过；Playwright 1620px 暗色英文、暗色中文、浅色英文、浅色中文实测：页面 `x=392 / width=1100` 与 Settings 相同；侧栏顺序 `Home, Library, Mistakes, Vocabulary, Reading, AI Tutor, Import, Settings`；首页三行入口宽 1001px、高 70–71px，图标 36px 黄色浅底；页头按钮高 40px、字号 15.744px、圆角 9px；悬停首行背景 `rgba(242,206,88,.08)`、图标块反白，键盘 Tab 聚焦 `:focus-visible` 生效；点击首行进入 `?section=document`、返回 `Import`、点击页头进入 history（分组标题 `All import drafts`）与 labeling 均正常；通过拦截 `/api/imports` 与 `/api/question-banks/imports` 模拟 2 条文档记录 + 1 条 ESQ 记录验证首页最近导入、`View all` 与历史行操作（不写入真实数据库）；检查 document / esq / history / labeling 四个子页面截图；390px 移动端「更多」顺序为 Reading / AI Tutor / Import / Settings；无横向溢出，0 console/page error。截图 `import-before-dark-en.png`、`import-before-light-zh.png`、`import-after-dark-en.png`、`import-after-dark-zh.png`、`import-after-light-en.png`、`import-after-light-zh.png`、`import-home-hover-dark-en.png`、`import-populated-home-dark-en.png`、`import-populated-home-light-zh.png`、`import-populated-history-dark-en.png`、`import-after-document-dark-en.png`、`import-after-esq-dark-en.png`、`import-after-history-dark-en.png`、`import-after-labeling-dark-en.png`、`settings-before-dark-en.png`、`settings-sub-backup-dark-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
