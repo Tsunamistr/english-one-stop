@@ -828,7 +828,7 @@ html:root body #app .paper-card .paper-actions .button.paper-primary-action.seco
   content: "";
   position: absolute;
   right: 0;
-  bottom: -3px;
+  bottom: 2px;
   left: 0;
   height: 1.5px;
   border-radius: 999px;
