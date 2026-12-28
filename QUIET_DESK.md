@@ -817,6 +817,15 @@
   - **单词本详情**：选择 `continue` 后音标旁出现 `US` 按钮（`aria-label="US pronunciation: continue"`），无 `.voice-unavailable`；点击后 `speech/synthesize` `continue` 返回 200、`play()` 为 `ok`、按钮进入 `speaking`。
   - `pnpm run build`（vue-tsc + Vite）通过；真实后端 8765 `speech/status` 返回 `available:true`。截图 `vocab-study-autoplay-speaking-dark-en.png`、`vocab-study-autoplay-dark-en.png`、`vocab-detail-pronunciation-dark-en.png`。
 
+### 第八十四轮：发音按钮播放态图标从空心方框改为实心停止方块（2026-12-28）
+
+- **反馈**：`□ US` 蓝色按钮里的空心方框是本来就这么显示还是显示 bug？并询问发音是否由近 20MB 的模型生成。
+- **说明与做法**：该方框原本是播放态把喇叭图标（`lucide Square`）换成“点击停止”的停止图标，不是字体缺字；但 1.5px 线框在小尺寸下与缺字符号 / 空复选框太像。`PronunciationButtons.vue` 改为：
+  - 播放态用 `<span class="voice-stop">` 实心圆角方块（11×11px、圆角 2px、`background: currentColor`），不再用 `Square` 图标；加载态保持旋转图标，空闲态保持 `Volume2` 喇叭。
+  - 动态无障碍标签/提示：播放中为 `Stop US pronunciation: community` / `Stop pronunciation`；空闲为 `US pronunciation: community` / `Play pronunciation`。
+- **模型确认**：发音确由本地 `tts/en_US/model.onnx`（19,349,795 字节，约 18.5 MiB，Piper `en_US-ljspeech-medium` 的 int8 量化 VITS 模型）经 sherpa-onnx 在 CPU 上合成；同目录 `espeak-ng-data` 等约 16 MiB，整个 `tts/en_US` 35.6 MiB，全部离线、不联网、不调用外部 API；单次合成输出 22.05kHz WAV（约 0.3–0.4s，首次加载模型约 4s）。
+- **验证**：`pnpm run build` 通过；Playwright（mock 学习接口、真实离线合成、设备像素比 2）播放中实测 `.voice-button.speaking`：实心停止块 11×11px、`rgb(16,23,37)`、圆角 2px、无 svg；按钮底 `rgb(143,168,255)`、文字 `US`、`aria-label="Stop US pronunciation: community"`、`title="Stop pronunciation"`；播放结束自动恢复空闲态（`Volume2` svg、`aria-label="US pronunciation: community"`、`title="Play pronunciation"`）；0 console error。截图 `vocab-study-voice-playing.png`、`vocab-voice-playing-stop.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
