@@ -541,6 +541,13 @@
 - **前端（`journal-theme.css`，纯前端改动）**：`.paper-primary-action.secondary::after` 的 `left` 由 `0` 改为 **`3.5px`**。Lucide `Play` 多边形为 `points="6 3 20 12 6 21 6 3"`、`stroke-width: 2`，17px 图标的最左描边位于 `(6 - 1) / 24 × 17 ≈ 3.54px`，因此 3.5px 恰好与三角形视觉左缘齐平；`right: 0`、`bottom: 2px`、1.5px 高与悬停 2px 样式不变。
 - **验证**：`pnpm run build` 通过；Playwright 暗色中文/浅色英文实测横线左缘 339.09px、三角形描边左缘 339.14px（偏差 **-0.04px**），线宽约 91.5px（中文）/116.7px（英文），字形到横线间距仍为 3.9px，无横向溢出、0 console/page error。截图 `startpaper-underline-dark-zh.png`、`startpaper-underline-light-en.png`、`library-startpaper-text-dark-zh.png`、`library-startpaper-text-light-en.png`。
 
+### 第五十六轮：统一「Start paper」横线粗细（2026-12-28，代码提交 `9eeeb33`）
+
+- **反馈**：为什么有些横线粗、有些细。
+- **原因**：① 静止态为 1.5px / 42% 主题色，而悬停/聚焦态变成 2px 实色，鼠标所在卡片会明显更粗更亮；② 1.5px 半像素高度落在不同行的亚像素位置上，DPR=1 时抗锯齿会让部分行看起来略粗/略细。
+- **前端（`journal-theme.css`，纯前端改动）**：横线统一为整数 **2px** 高，静止态 `color-mix(in srgb, var(--primary) 34%, transparent)`（视觉重量与 1.5px×42% 接近）；悬停/聚焦**不再改变高度**，只把颜色变为 `var(--primary-hover)` 实色；移除 `height` 过渡，仅保留背景色过渡。横线位置仍为 `left: 3.5px; right: 0; bottom: 2px`。
+- **验证**：`pnpm run build` 通过；Playwright 暗色中文/浅色英文在鼠标移开时检查全部 18 个按钮：唯一高度 `2px`、唯一背景色 34% 主题色、字形到横线间距 3.4px、hover 数量 0；悬停单个按钮时高度仍为 2px、只变为实色且文字同步变亮；无横向溢出、0 console/page error。截图 `startpaper-underline-dark-zh.png`、`startpaper-underline-hover-dark-zh.png`、`library-startpaper-text-dark-zh.png`、`startpaper-underline-light-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
