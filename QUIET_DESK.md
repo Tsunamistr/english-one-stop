@@ -732,6 +732,15 @@
   - **叮咚音效**：新增 `frontend/src/services/feedbackSound.ts`，用 Web Audio 现场合成（无音频文件、离线可用）。`answer()` 入口在用户点击/按键手势里 `unlockFeedbackSound()` 解锁 AudioContext，`POST /vocabulary/study/rate` 成功且 `result === 'known'` 后 `playKnownChime()`：高音「叮」B5 987.77Hz、低音「咚」G5 783.99Hz 间隔 0.13s，每个音由三角波基频 + 2× / 3.01× 两个低音量正弦泛音组成，4ms 起音、指数衰减（0.32s / 0.55s）；失败或不认识/模糊不播放，键盘 `3` 同样触发。
 - **验证**（Playwright 拦截 `/api/vocabulary/study/*` 模拟 4 词一轮与 350ms 延迟，未写真实数据库）：依次点「不认识」「模糊」「认识」并用键盘 `3` 结束本轮 —— 对返回按钮逐帧采样，整个过程中 `disabled / opacity / color / background / border` 只有一组值（`false / 1 / rgb(201,203,211) / 透明`），无闪烁；音频调用日志：不认识、模糊各 0 个振荡器，认识后 6 个（987.77 / 1975.54 / 2973.19 起于同一时刻，783.99 / 1567.98 / 2359.81 晚 0.13s），键盘 `3` 再 6 个；模拟 500 失败时 0 个、显示错误且返回按钮保持可用。亮色中文 4 次认识共 24 个振荡器（4 次 × 6）。徽章实测 56×56、`rgb(242,206,88)` 底、`rgb(24,32,58)` 勾、0 溢出。`pnpm run build`（含 vue-tsc）通过；420 窄屏无横向溢出。截图 `vocab-round-complete-card-{dark-en,light-zh}.png`、`vocab-round-complete-marker-{dark-en,light-zh,420-dark-en}.png`、`vocab-study-question-{dark-en,light-zh,420-dark-en}.png`、`vocab-study-reveal-dark-en.png`。
 
+### 第七十七轮：去掉「Do you know this word?」提示语，认识后先原地显示半秒词义（2026-12-28）
+
+- **反馈**：去掉题目卡片里「Do you know this word? / 认识这个单词吗？」这句；点「认识 / Know it」后不要立刻跳下一词，先在同一位置弹出约半秒词义再跳转，免得把“看着眼熟”误当“认识”。
+- **做法（`VocabularyStudyView.vue`）**：
+  - 问题态首行不再有提示语：模板删除 `Do you know this word?` / `认识这个单词吗？` 文案（`innerText` 校验不再出现）；原位保留一个空的 28px `.vocab-study-prompt-slot` 槽位，按钮位置与删句前完全一致。
+  - 新增 `confirmingKnown` 状态与 `KNOWN_PREVIEW_MS = 500`。`POST /vocabulary/study/rate` 成功且结果为 `known` 后：计数 + 提示音照旧 → `confirmingKnown = true` → 等待 500ms → `advance()`。等待期间 `saving` 保持 true，三键暂时禁用、返回按钮仍可用、其他按键不响应；换词书 / 重开会话 / 组件卸载都会复位，不会串词。
+  - 预览就放在该槽位里：`<p class="vocab-study-known-preview" role="status" aria-live="polite">` 内为主色勾选图标 + 词义（`summary`，回退 `meanings.join('；')`），墨色 0.95rem / 600、最多 62ch、0.16s 轻微上浮淡入（`prefers-reduced-motion` 下关闭）。最后一句同样先显示词义再进入「Round complete」。
+- **验证**（Playwright 拦截 `/api/vocabulary/study/*` 模拟 3 词一轮，未写真实数据库）：问题态页面文案不含 `Do you know this word?`（zh 亦不含 `认识这个单词吗？`），槽位为空、高 28px；点「认识」后 `.vocab-study-known-preview` 出现，文字为 `n. 社区；群体；共同体`，暗色 `rgb(236,231,219)` / 浅色 `rgb(23,32,51)`、主色 16×16 勾；前后对比三键顶部 `327.8 → 327.9px`（约 0.1px，无跳动）；从预览出现到换成下一词实测 513ms；键盘 `3` 同样走预览再跳词；第三词（最后一句）先显示词义 `n. 好处；v. 有益于` 再进入完成页；预览期间三键暂时禁用、返回按钮保持可用（`backDisabled=false`）。420 / 1280 宽无横向溢出，0 console/page error。`pnpm run build`（含 vue-tsc）通过。截图 `vocab-known-preview-{dark-en,light-zh,420-dark-en}.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
