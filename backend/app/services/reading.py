@@ -96,6 +96,51 @@ BUILTIN_FEEDS: tuple[dict[str, Any], ...] = (
         "category": "science",
         "license": "RSS feed · personal reading",
     },
+    {
+        "builtin_key": "cgtn-china",
+        "title": "CGTN · China",
+        "url": "https://www.cgtn.com/subscribe/rss/section/china.xml",
+        "site_url": "https://www.cgtn.com/china",
+        "description": "China news, society, technology and everyday life from CGTN, China's English-language international broadcaster. Full-text RSS feed; articles link to the original.",
+        "category": "society",
+        "license": "RSS feed · personal reading",
+    },
+    {
+        "builtin_key": "cgtn-business",
+        "title": "CGTN · Business",
+        "url": "https://www.cgtn.com/subscribe/rss/section/business.xml",
+        "site_url": "https://www.cgtn.com/business",
+        "description": "China's economy, companies, markets and trade explained by CGTN. Full-text RSS feed; articles link to the original.",
+        "category": "economy",
+        "license": "RSS feed · personal reading",
+    },
+    {
+        "builtin_key": "cgtn-culture",
+        "title": "CGTN · Culture",
+        "url": "https://www.cgtn.com/subscribe/rss/section/culture.xml",
+        "site_url": "https://www.cgtn.com/culture",
+        "description": "Arts, film, music, heritage and cultural trends in China and beyond from CGTN. Full-text RSS feed; articles link to the original.",
+        "category": "culture",
+        "license": "RSS feed · personal reading",
+    },
+    {
+        "builtin_key": "cgtn-opinion",
+        "title": "CGTN · Opinion",
+        "url": "https://www.cgtn.com/subscribe/rss/section/opinion.xml",
+        "site_url": "https://www.cgtn.com/opinion",
+        "description": "Commentary and analysis on China, global affairs and international issues, giving Chinese perspectives. Full-text RSS feed; articles link to the original.",
+        "category": "society",
+        "license": "RSS feed · personal reading",
+    },
+    {
+        "builtin_key": "pandaily-china-tech",
+        "title": "Pandaily · China Tech",
+        "url": "https://pandaily.com/feed/",
+        "site_url": "https://pandaily.com",
+        "description": "China's technology, AI, electric-vehicle and startup stories in English. Full-text RSS feed; articles link to the original.",
+        "category": "science",
+        "license": "RSS feed · personal reading",
+    },
 )
 
 # Topic keyword groups tuned to common postgraduate / CET reading themes.
@@ -114,6 +159,10 @@ TOPIC_KEYWORDS: dict[str, tuple[str, ...]] = {
 SUPERSEDED_BUILTIN_KEYS = (
     "conversation", "nasa", "sciencedaily",   # v1: science-heavy feeds
     "psyche", "smithsonian", "npr",           # v2: summary-only feeds, removed in v3
+)
+# v5: mainland English-language outlets added after the first seven built-ins.
+V5_BUILTIN_KEYS = (
+    "cgtn-china", "cgtn-business", "cgtn-culture", "cgtn-opinion", "pandaily-china-tech",
 )
 
 DROP_TAGS = {
@@ -497,6 +546,21 @@ def ensure_builtin_feeds(connection: sqlite3.Connection) -> None:
         _insert_builtin_feed(connection, ai_feed)
         connection.execute(
             "INSERT OR IGNORE INTO app_migrations (migration_key) VALUES ('reading-builtin-feeds-v4')"
+        )
+        changed = True
+    done_v5 = connection.execute(
+        "SELECT 1 FROM app_migrations WHERE migration_key = 'reading-builtin-feeds-v5'"
+    ).fetchone()
+    if not done_v5:
+        # v5 adds English-language reporting from mainland outlets (CGTN channels
+        # and Pandaily) to databases created before they were bundled. Fresh
+        # databases already inserted them above; INSERT OR IGNORE keeps this
+        # step idempotent (the URL column is unique).
+        for feed in BUILTIN_FEEDS:
+            if feed["builtin_key"] in V5_BUILTIN_KEYS:
+                _insert_builtin_feed(connection, feed)
+        connection.execute(
+            "INSERT OR IGNORE INTO app_migrations (migration_key) VALUES ('reading-builtin-feeds-v5')"
         )
         changed = True
     if changed:

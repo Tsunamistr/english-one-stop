@@ -66,7 +66,8 @@ class ReadingServiceTest(unittest.TestCase):
         self.assertEqual(
             [feed["builtin_key"] for feed in feeds if feed["is_builtin"]],
             ["conversation-politics", "conversation-economy", "conversation-education", "conversation-arts",
-             "conversation-health", "conversation-environment", "mit-tech-review-ai"],
+             "conversation-health", "conversation-environment", "mit-tech-review-ai",
+             "cgtn-china", "cgtn-business", "cgtn-culture", "cgtn-opinion", "pandaily-china-tech"],
         )
         first_id = feeds[0]["id"]
         reading.delete_feed(self.db, first_id)
@@ -222,7 +223,8 @@ class ReadingServiceTest(unittest.TestCase):
         self.assertEqual(
             builtin_keys,
             {"conversation-politics", "conversation-economy", "conversation-education", "conversation-arts",
-             "conversation-health", "conversation-environment", "mit-tech-review-ai"},
+             "conversation-health", "conversation-environment", "mit-tech-review-ai",
+             "cgtn-china", "cgtn-business", "cgtn-culture", "cgtn-opinion", "pandaily-china-tech"},
         )
         fresh.close()
 
@@ -264,8 +266,11 @@ class ReadingServiceTest(unittest.TestCase):
         self.assertIsNone(fresh.execute("SELECT 1 FROM reading_feeds WHERE is_builtin = 1 AND builtin_key = 'smithsonian'").fetchone())
         builtin_keys = {row["builtin_key"] for row in fresh.execute("SELECT builtin_key FROM reading_feeds WHERE is_builtin = 1")}
         # Existing v2 topics are kept, a topic the user had deleted is not re-added,
-        # and the new AI feed is added by the v4 step.
-        self.assertEqual(builtin_keys, {"conversation-education", "mit-tech-review-ai"})
+        # and the v4 / v5 steps add the AI, CGTN and Pandaily feeds.
+        self.assertEqual(builtin_keys, {
+            "conversation-education", "mit-tech-review-ai",
+            "cgtn-china", "cgtn-business", "cgtn-culture", "cgtn-opinion", "pandaily-china-tech",
+        })
         fresh.close()
 
     def test_v4_adds_ai_feed_once_and_keeps_user_deletion(self):
@@ -289,12 +294,53 @@ class ReadingServiceTest(unittest.TestCase):
         self.assertIsNotNone(fresh.execute("SELECT 1 FROM app_migrations WHERE migration_key = 'reading-builtin-feeds-v4'").fetchone())
         self.assertEqual(
             {row["builtin_key"] for row in fresh.execute("SELECT builtin_key FROM reading_feeds WHERE is_builtin = 1")},
-            {"conversation-education", "mit-tech-review-ai"},
+            {"conversation-education", "mit-tech-review-ai",
+             "cgtn-china", "cgtn-business", "cgtn-culture", "cgtn-opinion", "pandaily-china-tech"},
         )
         # Once the v4 migration has run, a user's deletion of the AI feed is respected.
         reading.delete_feed(fresh, int(ai["id"]))
         reading.ensure_builtin_feeds(fresh)
         self.assertIsNone(fresh.execute("SELECT 1 FROM reading_feeds WHERE builtin_key = 'mit-tech-review-ai'").fetchone())
+        fresh.close()
+
+    def test_v5_adds_mainland_english_feeds_and_keeps_user_deletion(self):
+        fresh = sqlite3.connect(":memory:")
+        fresh.row_factory = sqlite3.Row
+        fresh.executescript(SCHEMA)
+        for key in ("reading-builtin-feeds-v2", "reading-builtin-feeds-v3", "reading-builtin-feeds-v4"):
+            fresh.execute("INSERT INTO app_migrations (migration_key) VALUES (?)", (key,))
+        fresh.execute(
+            "INSERT INTO reading_feeds (title, url, category, is_builtin, builtin_key, enabled, last_status) "
+            "VALUES ('The Conversation · Education', 'https://theconversation.com/us/education/articles.atom', 'education', 1, 'conversation-education', 1, 'ok')"
+        )
+        fresh.execute(
+            "INSERT INTO reading_feeds (title, url, category, is_builtin, builtin_key, enabled, last_status) "
+            "VALUES ('MIT Technology Review · AI', 'https://www.technologyreview.com/topic/artificial-intelligence/feed/', 'science', 1, 'mit-tech-review-ai', 1, 'ok')"
+        )
+        fresh.commit()
+        reading.ensure_builtin_feeds(fresh)
+        rows = {row["builtin_key"]: row for row in fresh.execute("SELECT * FROM reading_feeds WHERE is_builtin = 1")}
+        self.assertEqual(set(rows), {
+            "conversation-education", "mit-tech-review-ai",
+            "cgtn-china", "cgtn-business", "cgtn-culture", "cgtn-opinion", "pandaily-china-tech",
+        })
+        self.assertEqual(rows["cgtn-china"]["title"], "CGTN · China")
+        self.assertEqual(rows["cgtn-china"]["url"], "https://www.cgtn.com/subscribe/rss/section/china.xml")
+        self.assertEqual(rows["cgtn-china"]["category"], "society")
+        self.assertEqual(rows["cgtn-business"]["category"], "economy")
+        self.assertEqual(rows["pandaily-china-tech"]["url"], "https://pandaily.com/feed/")
+        self.assertEqual(rows["pandaily-china-tech"]["category"], "science")
+        for key in reading.V5_BUILTIN_KEYS:
+            self.assertEqual(rows[key]["is_builtin"], 1)
+            self.assertEqual(rows[key]["enabled"], 1)
+            self.assertEqual(rows[key]["last_status"], "pending")
+        self.assertIsNotNone(
+            fresh.execute("SELECT 1 FROM app_migrations WHERE migration_key = 'reading-builtin-feeds-v5'").fetchone()
+        )
+        reading.delete_feed(fresh, int(rows["cgtn-china"]["id"]))
+        reading.ensure_builtin_feeds(fresh)
+        self.assertIsNone(fresh.execute("SELECT 1 FROM reading_feeds WHERE builtin_key = 'cgtn-china'").fetchone())
+        self.assertIsNotNone(fresh.execute("SELECT 1 FROM reading_feeds WHERE builtin_key = 'pandaily-china-tech'").fetchone())
         fresh.close()
 
     def test_topic_classification_and_exam_word_metrics(self):
