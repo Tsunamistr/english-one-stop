@@ -653,12 +653,21 @@ html:root body #app .page.glass-dashboard .todo-item > svg:last-child { color: v
 html:root body #app .page.glass-dashboard .todo-item:hover > svg:last-child { color: var(--primary); transform: translateX(2px); }
 html:root body #app .todos-empty {
   min-height: 60px;
-  padding: 12px 18px;
+  padding: 12px 20px;
   border: 1px dashed var(--line-strong);
   border-radius: 6px;
   background: color-mix(in srgb, var(--surface) 70%, transparent);
 }
-html:root body #app .todos-empty-icon { border-radius: 5px; background: var(--primary-soft); color: var(--primary); }
+/* The home board's first-column icons (today strip, section rows, module
+   empty states) share one 36px box on the same 21px left rail. */
+html:root body #app .todos-empty-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 5px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+html:root body #app .todos-empty-icon svg { width: 22px; height: 22px; }
 html:root body #app .todos-empty strong { font-family: var(--font-ui); font-weight: 560; }
 
 /* Practice by section: one ruled index sheet instead of four stacked cards */
@@ -871,8 +880,9 @@ html:root body #app .page.glass-dashboard .module-article-copy strong { display:
 html:root body #app .page.glass-dashboard .module-article-arrow { justify-self: end; color: var(--muted); transition: color .16s ease, transform .16s ease; }
 html:root body #app .page.glass-dashboard .module-article:hover .module-article-arrow,
 html:root body #app .page.glass-dashboard .module-article:focus-visible .module-article-arrow { color: var(--primary); transform: translateX(2px); }
-html:root body #app .page.glass-dashboard .module-empty { display: grid; flex: 1 1 auto; grid-template-columns: 36px minmax(0, 1fr); align-content: center; align-items: start; column-gap: 12px; min-height: 148px; padding: 18px; }
+html:root body #app .page.glass-dashboard .module-empty { display: grid; flex: 1 1 auto; grid-template-columns: 36px minmax(0, 1fr); align-content: center; align-items: start; column-gap: 12px; min-height: 148px; padding: 18px 18px 18px 20px; }
 html:root body #app .page.glass-dashboard .module-empty-icon { display: grid; place-items: center; width: 36px; height: 36px; margin-top: 4px; border-radius: 5px; background: var(--primary-soft); color: var(--primary); }
+html:root body #app .page.glass-dashboard .module-empty-icon svg { width: 22px; height: 22px; }
 /* CJK serif titles sit closer to the top of their line box than Latin caps. */
 html:root body #app .page.glass-dashboard.is-zh-ui .module-empty-icon { margin-top: 1px; }
 html:root body #app .page.glass-dashboard .module-empty strong { display: block; color: var(--ink); font-family: var(--font-display); font-size: 1rem; font-weight: 560; letter-spacing: -.005em; line-height: 1.35; }
@@ -900,9 +910,9 @@ html:root body #app .page.glass-dashboard .module-foot-action:focus-visible { ou
   html:root body #app .page.glass-dashboard .module-vocab-grid { grid-template-columns: minmax(0, 1fr); }
   html:root body #app .page.glass-dashboard .module-stats > div { padding-inline: 12px; }
   html:root body #app .page.glass-dashboard .module-vocab-body,
-  html:root body #app .page.glass-dashboard .module-empty,
   html:root body #app .page.glass-dashboard .module-article,
   html:root body #app .page.glass-dashboard .module-foot { padding-inline: 14px; }
+  html:root body #app .page.glass-dashboard .module-empty { padding-inline: 20px 14px; }
 }
 
 /* ---- Library, cards & lists --------------------------------------------- */
