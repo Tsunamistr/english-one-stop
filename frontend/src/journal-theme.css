@@ -827,10 +827,11 @@ html:root body #app .paper-card .paper-actions .button.paper-primary-action.seco
 html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary::after {
   content: "";
   position: absolute;
-  right: 0;
-  bottom: 2px;
+  right: auto;
+  bottom: 1px;
   left: 3.5px;
-  height: 2px;
+  width: calc((100% - 3.5px) / 0.682);
+  height: 3px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--primary) 34%, transparent);
   transition: background-color .16s ease;
