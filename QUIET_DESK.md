@@ -511,6 +511,15 @@
   - 去掉左侧 13px 内边距后，按钮与卡片标题左缘对齐（23px）；深色主题色为 `rgb(154, 178, 255)`，浅色主题为 `rgb(31, 63, 150)`。
 - **验证**：`pnpm run build` 通过；Playwright 在暗色中文与浅色英文 `/library` 实测 `border: 0px none`、`background: transparent`、`box-shadow: none`、`padding: 4px 0`、按钮左偏移 23px 与标题 23px 一致，图标与文字同色；0 console/page error。截图 `library-startpaper-text-dark-zh.png`、`library-startpaper-text-light-en.png`。
 
+### 第五十二轮：微调「Start paper」文字大小与三角形图标对齐（2026-12-28，代码提交 `ba26752`）
+
+- **反馈**：无框文字按钮里的三角形图标与文字看着没对齐，文字希望稍大一点。
+- **前端（`journal-theme.css`，纯前端改动）**：
+  - 文字字号 `.84rem` → **`.92rem`**（实测 16.128px → 17.664px），保持 600 字重；按钮 `min-height` 32 → **34px**、图标与文字间距 8 → **7px**。
+  - 图标 `<Play>` 尺寸由 16px 调到 **17px**，并加 `transform: translateY(-1px)` 做光学居中补偿（原来图标中心比文字字形中心低约 0.8px）。
+  - 只作用于 `paper-primary-action.secondary`（开始整卷），继续练习/重新开始与其余布局不变。
+- **验证**：`pnpm run build` 通过；Playwright 暗色中文/浅色英文 `/library` 实测图标中心 440.5px、文字字形中心 440.6px（偏差 **-0.1px**），字号 17.664px，按钮高 34px，左缘与标题对齐 23px，无横向溢出、0 console/page error。截图 `startpaper-after-dark-zh.png`、`startpaper-after-light-en.png`、`library-startpaper-text-dark-zh.png`、`library-startpaper-text-light-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
