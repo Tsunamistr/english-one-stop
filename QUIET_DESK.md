@@ -803,6 +803,20 @@
   - 暗色英文 / 浅色中文 / 420px：全部 0 横向溢出、0 console/page error；移动端来源栏单列显示完整名称、主题按钮两行自然折行。`pnpm run build`（vue-tsc + Vite）通过；真实后端 8765 已以新代码重启并验证 `GET /api/reading/articles?feed_ids=14,15,16,17` 返回 `feed_ids=[14,15,16,17]`。
   - 截图：`reading-grouped-initial-dark-en.png`、`reading-group-cgtn-all-{dark-en,light-zh}.png`、`reading-group-cgtn-china-topic-dark-en.png`、`reading-group-conversation-dark-en.png`、`reading-group-mit-single-dark-en.png`、`reading-group-sports-custom-dark-en.png`、`reading-group-sources-modal-{dark-en,light-zh}.png`、`reading-group-cgtn-420-dark-en.png`。
 
+### 第八十三轮：词汇发音补全，背单词每个新词自动朗读（2026-12-28）
+
+- **反馈**：「关于词汇的部分，能不能添加发音，背单词的时候每个单词自动发音」。
+- **原因**：后端 `/api/speech/status` 返回 `accents: [], available: false` —— `.venv` 已安装 `sherpa_onnx`，但开发工作区根目录 `tts/en_US` 不存在（`tts/` 在 `.gitignore` 中，`scripts/prepare-tts-assets.ps1` 需联网下载，本机直连 GitHub release 仅约 23KB/s 且超时）。因此背单词页不渲染 `PronunciationButtons`，单词本详情显示 `Pronunciation is unavailable`。
+- **发音资源**：从本机已安装的正式版 `C:\Users\14305\AppData\Local\Programs\EnglishPracticeMachinePublic\_internal\tts\en_US` 复制同一套公开版资源到项目根 `tts/en_US`（`model.onnx` 19,349,795B int8、`tokens.txt`、`espeak-ng-data/`、`MODEL_CARD`、`model.onnx.json`；目录仍被 git 忽略，不进入提交）。`GET /api/speech/status` 立即变为 `{"engine":"sherpa-onnx","version":"1.13.8","accents":["us"],"available":true}`；实测 `POST /api/speech/synthesize`（`community`/`us`）返回 36908B WAV（22050Hz），首次加载模型约 4.3s，之后每词 254–416ms。
+- **前端实现**：
+  - `services/pronunciation.ts`：`speak(text, accent, ownerId, options?: { quietPlaybackBlock?: boolean })`；自动朗读传入 `quietPlaybackBlock: true` 时，`audio.play()` 被浏览器拦截会回到 `idle` 且不显示错误（已加载的音频片段仍保留，手动点按钮可立即播放）；手动点击仍保持原来的「浏览器拦截了播放，请再点一次」提示。
+  - `views/VocabularyStudyView.vue`：`STUDY_VOICE_OWNER = 'vocab-study-card'` 与 `PronunciationButtons` 的 `:owner-id` 共用，自动播放时按钮同步显示播放/停止状态；`watch` 监听 `current.word / index / phase / loading / sessionLoading / finished / voiceStatus.loaded / voiceStatus.available`，当问题态新词出现且发音可用时延迟 140ms 调用 `speak(word, accents[0] || 'us', owner, { quietPlaybackBlock: true })`；同一单词不重复触发（点“不认识/模糊”进入 revealed 不重读）；进入 revealed / 完成 / 切换词书 / 卸载时清理定时器并 `stop()`。
+- **验证**（Playwright，学习接口 mock 3 词 `community → approach → benefit`，`/api/speech/*` 代理真实离线合成；临时后端 8799 验证后已停止并删除；0 console/page error）：
+  - **自动播放**（`--autoplay-policy=no-user-gesture-required`）：进入学习页首词自动合成并播放 `community`（首次含模型加载 3.9s，`play()` 状态 `ok`，US 按钮 `speaking=true`、文案 `US`）；点「认识」→ 词义预览 `n. 社区；群体；共同体` → 约 575ms 后切到 `approach`，新词出现后 **141ms** 发起合成、播放 `ok`；对 `approach` 点「不认识」→ 进入 revealed 等待 1.2s 无新合成；点「下一个」→ `benefit` 出现后 **133ms** 发起合成、播放 `ok`；点 US 按钮重播 `benefit` 再触发一次合成/播放；最后点「认识」进入完成页后 1.3s 内合成次数保持 4 次、无 `speaking` 残留；请求文本顺序 `[community, approach, benefit, benefit]`。
+  - **默认自动播放策略**：首词与点击「认识」后的 `approach` 均成功播放（`ok`、`errorShown=false`、按钮未禁用）；`quietPlaybackBlock` 路径确保在被拦截的浏览器中不会出现红色错误提示。
+  - **单词本详情**：选择 `continue` 后音标旁出现 `US` 按钮（`aria-label="US pronunciation: continue"`），无 `.voice-unavailable`；点击后 `speech/synthesize` `continue` 返回 200、`play()` 为 `ok`、按钮进入 `speaking`。
+  - `pnpm run build`（vue-tsc + Vite）通过；真实后端 8765 `speech/status` 返回 `available:true`。截图 `vocab-study-autoplay-speaking-dark-en.png`、`vocab-study-autoplay-dark-en.png`、`vocab-detail-pronunciation-dark-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
