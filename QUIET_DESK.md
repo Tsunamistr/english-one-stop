@@ -662,8 +662,18 @@
 - **原因**：卡片底色沿用 `--primary-faint`，暗色下它是黄色 8% 透明（`rgba(242,206,88,.08)`），叠在墨蓝纸面 `#151c27` 上呈灰褐/炭灰色，与浅色下暖米色 `#faf3dd` 的观感不一致；空态 `.module-empty` 是 `align-items:center` 的 flex，图标相对「标题 + 说明段落」整体居中，顶边比标题行顶低约 14px。
 - **前端（`journal-theme.css`，纯前端改动）**：
   - 仅在暗色（`html:root.dark`）下把 `.module-word` 改为墨蓝淡染：底色 `color-mix(in srgb, var(--primary) 7%, var(--surface))`、边框 `primary` 16%，悬停底色 `primary` 12%、边框 36%；浅色保持暖米色 `--primary-faint` 与 `--primary-soft` 悬停不变，黄色只保留在星标、marker 悬停等点缀处。
-  - `.module-empty` 改为 `display:grid; grid-template-columns:36px minmax(0,1fr); align-content:center; align-items:start; column-gap:12px`，图标 `margin-top:3px` 对齐衬线标题大写字高顶部；整组内容仍在空态区域垂直居中（上下留白相等）。
-- **验证**：`pnpm run build` 通过。Playwright 1620×1000：暗色英文 mock 词汇下卡片静止底色 `color(srgb .1189 .1510 .2122)`（约 `#1e2636`）、边框 `primary/16%`，悬停底色 `color(srgb .1449 .1804 .2546)`（约 `#252e41`）、边框 `primary/36%`，与墨蓝纸面 `#151c27` 同色系；浅色中文保持 `#faf3dd` / 悬停 `#f4e5b2`。失败态与真实空态下，暗/浅、中/英图标块顶边比标题行顶低 3.0px（暗英：图标顶 56.0、标题顶 36.0，约等于标题大写字高顶），空态区域上下留白对称（暗英 36.0 / 36.0，浅中 47.8 / 47.8），两卡一致；1280 / 1024 / 760 / 420 宽横向溢出均为 0；除故意 mock 的 500 外 0 console/page error。截图 `home-module-word-rest-dark-en.png`、`home-module-word-hover-dark-en.png`、`home-module-word-rest-light-zh.png`、`home-module-word-hover-light-zh.png`、`home-module-empty-aligned-dark-en.png`、`home-module-empty-aligned-light-zh.png`、`home-module-empty-aligned-dark-zh.png`、`home-module-empty-real-dark-en.png`、`home-module-empty-real-light-zh.png`；候选对比 `home-module-word-{B_raised_line,C_blue_tint,D_navy_flat,E_ink_blue}-dark-en.png`、`home-module-word-hover-H{1_blue,2_marker}-dark-en.png`、`home-module-empty-F{1_top,2_grid_center,3_grid_center_nudge}-dark-en.png`。
+  - `.module-empty` 改为 `display:grid; grid-template-columns:36px minmax(0,1fr); align-content:center; align-items:start; column-gap:12px`，整组内容仍在空态区域垂直居中。图标顶距的细化见第六十九轮（本轮写入后运行中的 Vite 仍在用旧的样式缓存，实际对齐未生效，以下对齐说法以第六十九轮为准）。
+- **验证**：`pnpm run build` 通过。Playwright 1620×1000：暗色英文 mock 词汇下卡片静止底色 `color(srgb .1189 .1510 .2122)`（约 `#1e2636`）、边框 `primary/16%`，悬停底色 `color(srgb .1449 .1804 .2546)`（约 `#252e41`）、边框 `primary/36%`，与墨蓝纸面 `#151c27` 同色系；浅色中文保持 `#faf3dd` / 悬停 `#f4e5b2`。空态/失败态图标顶距的实测在本轮无效（见第六十九轮），本轮颜色项与横向溢出项有效：1280 / 1024 / 760 / 420 宽横向溢出均为 0；除故意 mock 的 500 外 0 console/page error。截图 `home-module-word-rest-dark-en.png`、`home-module-word-hover-dark-en.png`、`home-module-word-rest-light-zh.png`、`home-module-word-hover-light-zh.png`；候选对比 `home-module-word-{B_raised_line,C_blue_tint,D_navy_flat,E_ink_blue}-dark-en.png`、`home-module-word-hover-H{1_blue,2_marker}-dark-en.png`。
+
+### 第六十九轮：空态图标顶部与标题文字真实对齐（2026-12-28）
+
+- **反馈**：暗色墨蓝词汇卡已确认，只需把空态/失败态图标块再往上提，让图标顶部与右侧标题文字顶部齐平。
+- **原因**：① 第六十八轮写入的网格规则没有被运行中的 Vite 开发服务器加载（服务仍在用样式缓存，页面计算样式还是旧的 `display:flex; align-items:center`、图标 `margin-top:0`），所以实测图标顶仍比标题行顶低约 20px，当时的对齐结论作废；重启 Vite 后网格规则生效。② 网格生效后，衬线标题的拉丁大写字母字形顶部比行框顶低约 4px，而中文宋体字形顶部只低约 1px，同一个固定偏移无法同时贴合中英文。
+- **前端**：
+  - `journal-theme.css`：`.module-empty-icon` 默认 `margin-top:4px`（英文界面，让 36px 图标块顶边贴住英文标题大写字高顶）；新增 `html:root body #app .page.glass-dashboard.is-zh-ui .module-empty-icon { margin-top:1px }`（中文界面）。
+  - `DashboardView.vue`：首页根节点在 `uiLanguage === 'zh'` 时加 `is-zh-ui` 类，供上述中文偏移使用；仅改样式钩子，不改数据与交互。
+  - 开发服务：结束旧 Vite 进程并重新启动，确认 `http://127.0.0.1:5173/src/journal-theme.css` 已返回网格与中文偏移规则。
+- **验证**：`pnpm run build` 通过。Playwright 1620×1000（DPR1/DPR2）失败态与真实空态：`.module-empty` 计算样式为 `display:grid; align-content:center; align-items:start`；英文界面图标顶比标题行框顶低 4.0px（36.02 → 40.02），中文界面低 1.0px（47.78 → 48.78），像素级测量图标块首行比标题字形首行低 0～1px（英文 0.5px、中文 0～0.5px，DPR2 亚像素），词汇、阅读两张卡一致；空态区域仍上下居中；1280 / 1024 / 760 / 420 宽横向溢出 0，窄屏标题换行时图标与标题相对偏移保持 4px（英）/ 1px（中）。截图 `home-module-empty-final-dark-en.png`、`home-module-empty-final-dark-zh.png`、`home-module-empty-final-light-zh.png`、`home-module-empty-final-real-dark-en.png`、`home-module-empty-final-real-light-zh.png`。
 
 ## 构建
 
