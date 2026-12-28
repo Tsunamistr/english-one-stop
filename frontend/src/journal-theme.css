@@ -810,13 +810,18 @@ html:root body #app .paper-card .lead { color: var(--muted); font-size: .82rem; 
 html:root body #app .paper-card .paper-card-head svg { color: var(--primary); opacity: .9; }
 html:root body #app .paper-card .paper-actions { gap: 8px; padding-top: 16px; }
 html:root body #app .paper-card .paper-actions .button { min-height: 40px; padding: 7px 13px; border-radius: 5px; font-size: .82rem; }
+html:root body #app .paper-card .paper-actions .button .paper-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
 html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary {
-  position: relative;
   min-height: 34px;
-  padding: 4px 0;
-  gap: 7px;
+  padding: 0;
+  gap: 10px;
   border: 0;
-  border-radius: 0;
+  border-radius: 6px;
   background: transparent;
   box-shadow: none;
   color: var(--primary);
@@ -824,25 +829,24 @@ html:root body #app .paper-card .paper-actions .button.paper-primary-action.seco
   font-size: .92rem;
   font-weight: 600;
 }
-html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary::after {
-  content: "";
-  position: absolute;
-  right: auto;
-  bottom: 1px;
-  left: 3.5px;
-  width: calc((100% - 3.5px) / 0.682);
-  height: 3px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--primary) 34%, transparent);
-  transition: background-color .16s ease;
-}
-html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary > svg {
-  width: 17px;
-  height: 17px;
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary .paper-action-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
   color: currentColor;
   transform: translateY(-1px);
+  transition: background-color .16s ease, color .16s ease;
 }
-html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:hover,
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary .paper-action-icon > svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:hover:not(:disabled),
 html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:focus-visible {
   background: transparent;
   color: var(--primary-hover);
@@ -850,9 +854,10 @@ html:root body #app .paper-card .paper-actions .button.paper-primary-action.seco
   transform: none;
   text-decoration: none;
 }
-html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:hover::after,
-html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:focus-visible::after {
-  background: var(--primary-hover);
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:hover:not(:disabled) .paper-action-icon,
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:focus-visible .paper-action-icon {
+  background: var(--primary);
+  color: var(--bg);
 }
 html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:focus-visible {
   outline: 2px solid var(--primary);
@@ -861,6 +866,9 @@ html:root body #app .paper-card .paper-actions .button.paper-primary-action.seco
 html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:disabled {
   opacity: .48;
   color: var(--muted);
+}
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:disabled .paper-action-icon {
+  background: color-mix(in srgb, var(--muted) 16%, transparent);
 }
 html:root body #app .library-page .option-sheet-trigger { border-radius: 6px; border-color: var(--line-strong); background: var(--surface); }
 html:root body #app .library-toolbar .button,

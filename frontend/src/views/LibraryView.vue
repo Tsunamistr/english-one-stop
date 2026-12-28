@@ -173,7 +173,7 @@ async function deleteSelected() {
         <h3>{{ displayPaperTitle(paper.title) }}</h3>
         <p class="lead">{{ displaySubject(paper.subject) }} · {{ paper.unit_count }} {{ t('units', '篇') }} · {{ paper.question_count }} {{ t('questions', '题') }}</p>
         <div class="paper-actions">
-          <button class="button paper-primary-action" :class="{ secondary: !paper.active_session_id }" :disabled="paper.status !== 'published' || batchMode" @click.stop="startPaper(paper.id)"><Play :size="16" />{{ paper.active_session_id ? t('Continue', '继续练习') : t('Start paper', '开始整卷') }}</button>
+          <button class="button paper-primary-action" :class="{ secondary: !paper.active_session_id }" :disabled="paper.status !== 'published' || batchMode" @click.stop="startPaper(paper.id)"><span class="paper-action-icon" aria-hidden="true"><Play :size="16" /></span>{{ paper.active_session_id ? t('Continue', '继续练习') : t('Start paper', '开始整卷') }}</button>
           <button v-if="paper.active_session_id" class="button ghost paper-restart-action" :disabled="batchMode" @click.stop="restartPaper(paper.id)">{{ t('Restart', '重新开始') }}</button>
         </div>
       </article>
