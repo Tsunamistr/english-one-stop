@@ -632,6 +632,13 @@
 - **前端（`ImportView.vue`，纯前端改动）**：给附件 summary 套上同款 `.source-heading`（`Paperclip` 图标 + `<h2>` 标题），并让 `.import-attachments summary>.source-heading` 与 `.document-upload-details` 一样使用 `display:inline-flex; vertical-align:middle`；已选文件计数改为 `.import-attachments-count`（Public Sans 14.592px / 500、`var(--muted)`、`margin-left:-4px`），作为标题后的辅助信息而非标题本体。
 - **验证**：`pnpm run build` 通过；Playwright DPR=2 暗色英文、暗色中文、浅色中文实测两个 summary：标题均为 **19.2px Newsreader / 600**、高度 25.9px、左缘同为 533.2px；图标块均 36×36、同为 `rgba(242,206,88,.16)`（浅色 `rgb(244,229,182)`）；summary 高度同为 44px；选中文件后计数显示 `· 2 files selected`（14.592px / 500）；0 console/page error。截图 `import-doc-summaries-dark-en.png`、`import-doc-summaries-selected-dark-en.png`、`import-doc-summaries-dark-zh.png`、`import-doc-summaries-light-zh.png`。
 
+### 第六十五轮：修复 ESQ 页面「题库包导出」与空状态卡片贴在一起（2026-12-28，代码提交 `9d1d1d7`）
+
+- **反馈**：这两个框是不是隔得太近了（截图里导出卡片底边与「等待一份新试卷」卡片顶边直接相接）。
+- **原因**：第 62 轮重排时把 `.import-export` 的下边距设为 0，首页时导出卡是最后一节所以无感，但 ESQ 子页在它后面还有校对空状态/预览区，导致两卡零间距。
+- **前端（`ImportView.vue`，纯前端改动）**：`.import-export { margin-bottom: 0 }` 改为 **`24px`**，与「上传卡 → 导出卡」之间以及其余分区间距一致。
+- **验证**：`pnpm run build` 通过；Playwright 暗色英文 / 浅色中文 `/imports?section=esq` 实测导出卡底边到等待空状态顶边间距 **24px**（与上方上传卡到导出卡的 24px 相同）；首页导入方式→最近导入→导出的间距保持正常；0 console/page error。截图 `import-esq-card-gap-dark-en.png`、`import-esq-card-gap-light-zh.png`、`import-esq-after-gap-dark-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
