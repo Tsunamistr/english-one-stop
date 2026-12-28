@@ -126,6 +126,35 @@ def dashboard(connection: sqlite3.Connection = Depends(get_db)) -> dict:
             (profile_id,),
         ).fetchall()
     }
+    subjective_rows = connection.execute(
+        """
+        SELECT q.id, q.kind, q.paper_id, q.title, q.sequence,
+               p.title AS paper_title, p.year AS paper_year
+        FROM subjective_questions q
+        JOIN papers p ON p.id = q.paper_id
+        WHERE p.profile_id = ?
+          AND p.status = 'published'
+          AND p.deleted_at IS NULL
+        ORDER BY CASE q.kind WHEN 'translation' THEN 0 ELSE 1 END,
+                 COALESCE(q.year, p.year) IS NULL,
+                 COALESCE(q.year, p.year) DESC,
+                 q.paper_id DESC, q.sequence, q.id
+        """,
+        (profile_id,),
+    ).fetchall()
+    subjective_type_counts: dict[str, int] = {}
+    subjective_targets: dict[str, dict] = {}
+    for row in subjective_rows:
+        kind = str(row["kind"])
+        subjective_type_counts[kind] = subjective_type_counts.get(kind, 0) + 1
+        if kind not in subjective_targets:
+            subjective_targets[kind] = {
+                "question_id": int(row["id"]),
+                "paper_id": int(row["paper_id"]),
+                "title": row["title"],
+                "paper_title": row["paper_title"],
+                "sequence": int(row["sequence"] or 0),
+            }
     return {
         "active_profile": dict(profile) if profile else None,
         "paper_count": paper_count,
@@ -135,6 +164,8 @@ def dashboard(connection: sqlite3.Connection = Depends(get_db)) -> dict:
         "frequent_count": frequent_count,
         "unit_type_counts": unit_type_counts,
         "paper_type_counts": paper_type_counts,
+        "subjective_type_counts": subjective_type_counts,
+        "subjective_targets": subjective_targets,
         "recent_sessions": [dict(row) for row in recent],
     }
 

@@ -525,7 +525,17 @@ async function load() {
     loadPendingVocabulary(session.value.id)
     initializeTimer()
     syncCurrentQuestionTargets()
-    void subjectiveExam.load(session.value.id, session.value.mode === 'paper')
+    // A section row on the home page deep-links to the paper exam at one
+    // subjective question ({{ path: '/practice/:id', query: { subjective: id } }}).
+    void subjectiveExam.load(session.value.id, session.value.mode === 'paper').then(() => {
+      if (!current()) return
+      const requested = Number(route.query.subjective)
+      if (requested && subjectiveItems.value.some(item => Number(item.question.id) === requested)) {
+        activeSubjectiveId.value = requested
+        unansweredNotice.value = ''
+        highlightedQuestionId.value = null
+      }
+    })
   }
   catch (e) { if (current()) error.value = String(e) }
   finally { if (current()) { timerLoading.value = false; resumeAutomaticTimer() } }
