@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
-import { LoaderCircle, Square, Volume2 } from 'lucide-vue-next'
+import { LoaderCircle, Volume2 } from 'lucide-vue-next'
 import { loadSpeechStatus, speak, speech, stop, voiceStatus, type SpeechAccent } from '../services/pronunciation'
 import { useUiLanguage } from '../services/uiLanguage'
 const { t } = useUiLanguage()
@@ -19,6 +19,13 @@ const unavailable = computed(() => (voiceStatus.loaded && !voiceStatus.available
 
 function accentLabel(accent: SpeechAccent) {
   return accent === 'us' ? t('US', '美音') : t('UK', '英音')
+}
+
+function buttonLabel(accent: SpeechAccent) {
+  if (active.value && speech.accent === accent) {
+    return t(`Stop ${accentLabel(accent)} pronunciation: ${props.text}`, `停止${accentLabel(accent)}发音：${props.text}`)
+  }
+  return t(`${accentLabel(accent)} pronunciation: ${props.text}`, `${accentLabel(accent)}发音：${props.text}`)
 }
 
 function toggle(accent: SpeechAccent) {
@@ -45,12 +52,13 @@ onBeforeUnmount(() => { void stop(props.ownerId) })
       class="voice-button"
       :class="{ speaking: active && speech.accent === accent }"
       :disabled="disabled || !text.trim()"
-      :aria-label="t(`${accentLabel(accent)} pronunciation: ${text}`, `${accentLabel(accent)}发音：${text}`)"
+      :aria-label="buttonLabel(accent)"
+      :title="active && speech.accent === accent ? t('Stop pronunciation', '停止发音') : t('Play pronunciation', '播放发音')"
       :aria-pressed="active && speech.accent === accent"
       @click.stop.prevent="toggle(accent)"
     >
       <LoaderCircle v-if="active && speech.accent === accent && speech.state === 'loading'" :size="16" class="spin" />
-      <Square v-else-if="active && speech.accent === accent" :size="14" />
+      <span v-else-if="active && speech.accent === accent" class="voice-stop" aria-hidden="true"></span>
       <Volume2 v-else :size="16" />
       <span>{{ accentLabel(accent) }}</span>
     </button>
@@ -91,6 +99,15 @@ onBeforeUnmount(() => { void stop(props.ownerId) })
   border-color: var(--primary);
   background: var(--primary);
   color: white;
+}
+/* Solid stop glyph while speaking; the old outlined Square next to "US"
+   read like a missing-glyph box or an empty checkbox. */
+.voice-stop {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: currentColor;
 }
 .voice-button:disabled {
   opacity: .45;
