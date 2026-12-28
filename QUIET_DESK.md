@@ -625,6 +625,13 @@
   - 删除不再使用的 `frontend/public/assets/quiet-study-empty.webp`（原 1,286,487 字节）；构建后 `src`、`public` 与 `dist` 均无该资源或引用。
 - **验证**：`pnpm run build` 通过；Playwright 暗色英文 / 浅色中文 `/imports?section=esq` 实测选择卡片显示与 `input.sr-only` 尺寸 1×1，无原生文件控件；用模拟 `mock-politics-2025.esq` 触发选择（不真正上传）后卡片显示文件名、`selected` 生效、「Upload ESQ package」由 `disabled: true` 变为可点击；暗色中文文档页展开附件并用模拟 `mock-answers.pdf` / `mock-listening.mp3` 验证两张选择卡片显示文件名与 `selected`；Import 页 `img` 数量为 0；通过拦截 `GET /api/papers` 返回 `[]` 验证题库空状态：插画数 0、`.empty-icon svg` 存在、暗色英文与浅色中文布局与按钮正常；0 console/page error。截图 `import-esq-picker-dark-en.png`、`import-esq-picker-selected-dark-en.png`、`import-esq-picker-light-zh.png`、`import-esq-waiting-empty-dark-en.png`、`import-doc-attachments-native-dark-zh.png`（改前）、`import-doc-attachments-picker-dark-zh.png`、`import-doc-attachments-picker-selected-dark-zh.png`、`library-empty-after-dark-en.png`、`library-empty-after-light-zh.png`。
 
+### 第六十四轮：附件折叠标题统一为与 Word / PDF import 相同的排版（2026-12-28，代码提交 `f83f355`）
+
+- **反馈**：`Answer key & listening audio (optional)` 的字体和上方 `Word / PDF import` 不一致。
+- **原因**：`Word / PDF import` 的 summary 里包了 `.source-heading` + `<h2>`，实际字体是 Newsreader 19.2px / 600 衬线，并配 36px 黄色浅底图标块；而 `Answer key & listening audio (optional)` 只是 summary 裸文本，继承 summary 的 Public Sans 20.4px / 650，既更大又没有图标块。
+- **前端（`ImportView.vue`，纯前端改动）**：给附件 summary 套上同款 `.source-heading`（`Paperclip` 图标 + `<h2>` 标题），并让 `.import-attachments summary>.source-heading` 与 `.document-upload-details` 一样使用 `display:inline-flex; vertical-align:middle`；已选文件计数改为 `.import-attachments-count`（Public Sans 14.592px / 500、`var(--muted)`、`margin-left:-4px`），作为标题后的辅助信息而非标题本体。
+- **验证**：`pnpm run build` 通过；Playwright DPR=2 暗色英文、暗色中文、浅色中文实测两个 summary：标题均为 **19.2px Newsreader / 600**、高度 25.9px、左缘同为 533.2px；图标块均 36×36、同为 `rgba(242,206,88,.16)`（浅色 `rgb(244,229,182)`）；summary 高度同为 44px；选中文件后计数显示 `· 2 files selected`（14.592px / 500）；0 console/page error。截图 `import-doc-summaries-dark-en.png`、`import-doc-summaries-selected-dark-en.png`、`import-doc-summaries-dark-zh.png`、`import-doc-summaries-light-zh.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
