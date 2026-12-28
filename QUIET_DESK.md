@@ -520,6 +520,15 @@
   - 只作用于 `paper-primary-action.secondary`（开始整卷），继续练习/重新开始与其余布局不变。
 - **验证**：`pnpm run build` 通过；Playwright 暗色中文/浅色英文 `/library` 实测图标中心 440.5px、文字字形中心 440.6px（偏差 **-0.1px**），字号 17.664px，按钮高 34px，左缘与标题对齐 23px，无横向溢出、0 console/page error。截图 `startpaper-after-dark-zh.png`、`startpaper-after-light-en.png`、`library-startpaper-text-dark-zh.png`、`library-startpaper-text-light-en.png`。
 
+### 第五十三轮：给「Start paper」加一条底部长横线强化视觉重心（2026-12-28，代码提交 `7002fd6`）
+
+- **反馈**：无框文字按钮下是否加一条横线强化视觉重心。评估后采用“按钮内容同宽的细主题色横线”，比短横线或黄色荧光笔线更克制，也与主题蓝文字统一；18 张卡片出现时形成整齐的节奏而不会抢标题。
+- **前端（`journal-theme.css`，纯前端改动）**：
+  - `.paper-primary-action.secondary` 加 `position: relative` 与 `::after`：`left/right: 0; bottom: -3px; height: 1.5px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 42%, transparent);`（线宽自动等于按钮内容宽，中文约 95px、英文约 120px）。
+  - 悬停/键盘聚焦：文字变为 `var(--primary-hover)`，横线加粗为 2px 并变为实色 `var(--primary-hover)`；移除原来的文字下划线，避免出现双下划线。
+  - 禁用态整体 48% 不透明度（横线同步变淡）；继续练习/重新开始按钮不受影响。
+- **验证**：`pnpm run build` 通过；Playwright 暗色中文/浅色英文实测静止横线高 1.5px、`bottom: -3px`、42% 主题色，悬停后 2px 实色、`text-decoration: none`，图标/文字中心偏差 -0.1px，牌面底部余量 16px，无横向溢出、0 console/page error。截图 `startpaper-underline-dark-zh.png`、`startpaper-underline-hover-dark-zh.png`、`startpaper-underline-light-en.png`、`library-startpaper-text-dark-zh.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
