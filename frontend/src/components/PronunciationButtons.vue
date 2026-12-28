@@ -57,9 +57,9 @@ onBeforeUnmount(() => { void stop(props.ownerId) })
       :aria-pressed="active && speech.accent === accent"
       @click.stop.prevent="toggle(accent)"
     >
-      <LoaderCircle v-if="active && speech.accent === accent && speech.state === 'loading'" :size="16" class="spin" />
+      <LoaderCircle v-if="active && speech.accent === accent && speech.state === 'loading'" :size="14" class="spin" />
       <span v-else-if="active && speech.accent === accent" class="voice-stop" aria-hidden="true"></span>
-      <Volume2 v-else :size="16" />
+      <Volume2 v-else :size="14" />
       <span>{{ accentLabel(accent) }}</span>
     </button>
     <span v-if="unavailable" class="voice-unavailable">{{ t('Pronunciation is unavailable', '发音不可用') }}</span>
@@ -72,55 +72,60 @@ onBeforeUnmount(() => { void stop(props.ownerId) })
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
 }
 .voice-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  min-width: 64px;
-  min-height: 38px;
-  padding: 7px 10px;
+  gap: 4px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 3px 8px;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface-solid);
-  color: var(--primary);
-  font: 600 0.8125rem/1.2 inherit;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font: 560 0.7rem/1.2 inherit;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
+.voice-button > svg { width: 14px; height: 14px; flex: none; }
 .voice-button:hover:not(:disabled) {
-  border-color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 36%, var(--line));
+  background: var(--primary-faint);
+  color: var(--primary);
+}
+.voice-button.speaking,
+.voice-button.speaking:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--primary) 24%, var(--line));
   background: var(--primary-soft);
+  color: var(--ink);
 }
-.voice-button.speaking {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: white;
-}
-/* Solid stop glyph while speaking; the old outlined Square next to "US"
-   read like a missing-glyph box or an empty checkbox. */
+/* Solid stop glyph while speaking; a small blue square matches the primary
+   accent without turning the control into a loud solid-blue pill. */
 .voice-stop {
   flex: none;
-  width: 11px;
-  height: 11px;
-  border-radius: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 1.5px;
   background: currentColor;
 }
+.voice-button.speaking .voice-stop { background: var(--primary); }
 .voice-button:disabled {
   opacity: .45;
   cursor: default;
 }
 .voice-button:focus-visible {
-  outline: 3px solid var(--primary);
-  outline-offset: 3px;
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 .voice-unavailable,
 .voice-error {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   white-space: normal;
 }
 .voice-error {
@@ -128,9 +133,6 @@ onBeforeUnmount(() => { void stop(props.ownerId) })
 }
 .spin { animation: voice-spin 1s linear infinite; }
 @keyframes voice-spin { to { transform: rotate(360deg); } }
-@media (max-width: 900px) {
-  .voice-button { min-width: 58px; padding-inline: 8px; }
-}
 @media (prefers-reduced-motion: reduce) {
   .spin { animation: none; }
 }

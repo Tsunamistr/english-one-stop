@@ -4,6 +4,7 @@ import { Check, LoaderCircle, Plus, Search, Sparkles } from 'lucide-vue-next'
 import PronunciationButtons from './PronunciationButtons.vue'
 import { get, post } from '../api'
 import { apiErrorText } from '../services/apiErrorText'
+import { formatPhonetic } from '../services/phonetic'
 import { loadSpeechStatus, voiceStatus } from '../services/pronunciation'
 import { useUiLanguage } from '../services/uiLanguage'
 
@@ -154,7 +155,7 @@ onBeforeUnmount(() => {
       <div class="vocab-dict-entry-head">
         <div class="vocab-dict-wordline">
           <strong class="vocab-dict-word">{{ result.entry.word }}</strong>
-          <span v-if="result.entry.phonetic" class="vocab-dict-phonetic">{{ result.entry.phonetic }}</span>
+          <span v-if="result.entry.phonetic" class="vocab-dict-phonetic">{{ formatPhonetic(result.entry.phonetic) }}</span>
           <PronunciationButtons v-if="voiceStatus.loaded && voiceStatus.available" :text="result.entry.word" owner-id="vocabulary-dictionary" />
         </div>
         <div class="vocab-dict-actions">

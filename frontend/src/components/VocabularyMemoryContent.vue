@@ -5,6 +5,7 @@ import { hasStudyField } from '../services/dailyStudyContent'
 import type { VocabDisplayConfig } from '../services/vocabularyDisplayConfig'
 import { useUiLanguage } from '../services/uiLanguage'
 import { displayVocabLabel } from '../services/vocabularyLabels'
+import { formatPhonetic } from '../services/phonetic'
 const { t } = useUiLanguage()
 const props = withDefaults(defineProps<{ entry: any; config: VocabDisplayConfig; expanded?: boolean; expansionToken?: number; staticContent?: boolean }>(), { expanded: true, staticContent: false })
 const root = ref<HTMLElement>()
@@ -26,7 +27,7 @@ const groups = computed(() => [
 <template>
   <div ref="root" class="vocab-memory-content">
     <section v-if="config.common_meaning || config.part_of_speech || config.phonetic" class="review-meaning-block detail-section">
-      <div class="review-meaning-heading"><small v-if="config.common_meaning">{{ t('Common meaning', '常用释义') }}</small><span v-if="config.part_of_speech && entry.part_of_speech" class="review-part-of-speech">{{ entry.part_of_speech }}</span><span v-if="config.phonetic && entry.phonetic" class="review-phonetic">{{ entry.phonetic }}</span></div>
+      <div class="review-meaning-heading"><small v-if="config.common_meaning">{{ t('Common meaning', '常用释义') }}</small><span v-if="config.part_of_speech && entry.part_of_speech" class="review-part-of-speech">{{ entry.part_of_speech }}</span><span v-if="config.phonetic && entry.phonetic" class="review-phonetic">{{ formatPhonetic(entry.phonetic) }}</span></div>
       <strong v-if="config.common_meaning">{{ entry.common_meaning || entry.contextual_meaning || t('Meaning pending', '释义待补充') }}</strong>
     </section>
     <section v-if="config.contextual && entry.contextual_meaning" class="memory-layer memory-layer-static contextual-meaning"><h4>{{ t('Contextual meaning', '语境释义') }}</h4><p>{{ entry.contextual_meaning }}</p></section>

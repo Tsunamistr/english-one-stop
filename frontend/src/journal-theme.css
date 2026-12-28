@@ -1129,6 +1129,39 @@ html:root body #app .vocab-study-reveal { border-color: var(--line-strong); back
 html:root body #app .vocab-study-actions .button { border-radius: 6px; }
 html:root body #app .vocab-panel-error,
 html:root body #app .vocab-dict-notice { font-family: var(--font-ui); }
+/* Pronunciation pills sit beside IPA text in word study, vocabulary detail,
+   review cards and dictionary lookups: quiet, compact and themable. */
+html:root body #app .voice-button {
+  min-width: 0;
+  min-height: 28px;
+  padding: 3px 8px;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: .7rem;
+  font-weight: 560;
+  line-height: 1.2;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+html:root body #app .voice-button > svg { width: 14px; height: 14px; flex: none; }
+html:root body #app .voice-button .voice-stop { width: 9px; height: 9px; border-radius: 1.5px; background: currentColor; }
+html:root body #app .voice-button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--primary) 36%, var(--line));
+  background: var(--primary-faint);
+  color: var(--primary);
+}
+html:root body #app .voice-button.speaking,
+html:root body #app .voice-button.speaking:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--primary) 24%, var(--line));
+  background: var(--primary-soft);
+  color: var(--ink);
+}
+html:root body #app .voice-button.speaking .voice-stop { background: var(--primary); }
+html:root body #app .voice-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+html:root body #app .voice-button:disabled { opacity: .45; cursor: default; }
 
 html:root body #app .vocabulary-layout.is-new-empty .vocab-list.card { box-shadow: none; }
 

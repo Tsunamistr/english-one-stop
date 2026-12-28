@@ -7,6 +7,7 @@ import { get, post } from '../api'
 import { apiErrorText } from '../services/apiErrorText'
 import { loadSpeechStatus, speak, stop, voiceStatus } from '../services/pronunciation'
 import { playKnownChime, unlockFeedbackSound } from '../services/feedbackSound'
+import { formatPhonetic } from '../services/phonetic'
 import { useUiLanguage } from '../services/uiLanguage'
 
 const { t, uiLanguage } = useUiLanguage()
@@ -323,7 +324,7 @@ onBeforeUnmount(() => {
           <div class="vocab-study-word">
             <h2>{{ phase === 'revealed' ? (lastResult?.word || current.word) : current.word }}</h2>
             <div class="vocab-study-phonetic">
-              <span v-if="current.phonetic">{{ current.phonetic }}</span>
+              <span v-if="current.phonetic">{{ formatPhonetic(current.phonetic) }}</span>
               <PronunciationButtons v-if="voiceStatus.loaded && voiceStatus.available" :text="current.word" :owner-id="STUDY_VOICE_OWNER" :disabled="saving" />
             </div>
           </div>

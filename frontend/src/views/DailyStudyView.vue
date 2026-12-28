@@ -10,6 +10,7 @@ import VocabularyTerm from '../components/VocabularyTerm.vue'
 import PronunciationButtons from '../components/PronunciationButtons.vue'
 import StudyFilter from '../components/StudyFilter.vue'
 import { DailyStudySession, studyNavigationWindow, type StudyCatalog } from '../services/dailyStudy'
+import { formatPhonetic } from '../services/phonetic'
 import { useUiLanguage } from '../services/uiLanguage'
 const { t } = useUiLanguage()
 const route = useRoute(), router = useRouter()
@@ -175,7 +176,7 @@ onBeforeUnmount(() => {
       </nav>
       <div ref="deck" class="study-deck" :class="{ settling: settling || gesturePhase === 'settling', dragging: gesturePhase === 'dragging' }" :data-gesture="gesturePhase" :data-offset="offset">
         <article v-if="current" :key="current.daily_study_identity" class="study-card card" :aria-busy="state!.busy" :style="{ transform: `translate3d(${offset}px,0,0)` }" @pointerdown="swipe.pointerDown" @pointermove="swipe.pointerMove" @pointerup="swipe.pointerEnd" @pointercancel="swipe.pointerEnd" @lostpointercapture="swipe.lostCapture">
-          <header class="word-heading"><div><h1><VocabularyTerm :term="current.term" :frequent="current.is_frequent" /></h1><p class="tts-phonetic-line"><span v-if="current.phonetic">{{ current.phonetic }}</span><PronunciationButtons :text="current.term" :owner-id="'study-' + current.daily_study_identity" :disabled="switching || state!.busy" /><span v-if="current.part_of_speech" class="pos-badge">{{ current.part_of_speech }}</span></p></div></header>
+          <header class="word-heading"><div><h1><VocabularyTerm :term="current.term" :frequent="current.is_frequent" /></h1><p class="tts-phonetic-line"><span v-if="current.phonetic">{{ formatPhonetic(current.phonetic) }}</span><PronunciationButtons :text="current.term" :owner-id="'study-' + current.daily_study_identity" :disabled="switching || state!.busy" /><span v-if="current.part_of_speech" class="pos-badge">{{ current.part_of_speech }}</span></p></div></header>
           <div ref="scroller" class="study-scroll content-scroll" :data-identity="current.daily_study_identity" @scroll.passive="saveScroll">
             <DailyStudyContent :entry="current" />
           </div>
@@ -183,7 +184,7 @@ onBeforeUnmount(() => {
           <footer class="study-footer"><button class="button secondary previous" :disabled="state!.index === 0 || state!.busy || switching" @click="go(state!.index - 1)"><ArrowLeft :size="17" />{{ t('Previous word', '上一词') }}</button><span role="status">{{ state!.busy ? t('Loading word details…', '正在读取单词详情…') : state!.index === state!.items.length - 1 ? t('Last word reached', '已到最后一个单词') : current.term }}</span><button class="button next" :disabled="state!.index === state!.items.length - 1 || state!.busy || switching" @click="go(state!.index + 1)">{{ t('Next word', '下一词') }}<ArrowRight :size="17" /></button></footer>
         </article>
         <article v-if="current && neighborMember && (offset || switching)" class="study-card card adjacent-card" aria-hidden="true" inert :style="{transform: 'translate3d(' + adjacentTransform + 'px,0,0)'}">
-          <header class="word-heading"><div><h1>{{ neighbor?.term || neighborMember.term }}</h1><p v-if="neighbor">{{ neighbor.phonetic }} {{ neighbor.part_of_speech }}</p></div></header>
+          <header class="word-heading"><div><h1>{{ neighbor?.term || neighborMember.term }}</h1><p v-if="neighbor">{{ formatPhonetic(neighbor.phonetic) }} {{ neighbor.part_of_speech }}</p></div></header>
           <div class="study-scroll content-scroll"><DailyStudyContent v-if="neighbor" :entry="neighbor" /><p v-else class="missing-content">{{ t('Loading word details…', '正在读取单词详情…') }}</p></div>
           <footer class="study-footer"><span>{{ neighborMember.term }}</span></footer>
         </article>

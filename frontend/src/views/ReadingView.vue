@@ -22,6 +22,7 @@ import {
 } from 'lucide-vue-next'
 import { del, get, patch, post } from '../api'
 import { apiErrorText } from '../services/apiErrorText'
+import { formatPhonetic } from '../services/phonetic'
 import { confirmDialog } from '../platform/dialogs'
 import { useUiLanguage } from '../services/uiLanguage'
 
@@ -917,7 +918,7 @@ onBeforeUnmount(() => {
     >
       <div class="reading-lookup-head">
         <strong>{{ lookup.result?.entry?.word || lookup.term }}</strong>
-        <span v-if="lookup.result?.entry?.phonetic">{{ lookup.result.entry.phonetic }}</span>
+        <span v-if="lookup.result?.entry?.phonetic">{{ formatPhonetic(lookup.result.entry.phonetic) }}</span>
       </div>
       <p v-if="lookup.loading" class="reading-lookup-hint">{{ t('Looking up the offline dictionary…', '正在查询离线词典…') }}</p>
       <template v-else-if="lookup.result?.found && lookup.result.entry">

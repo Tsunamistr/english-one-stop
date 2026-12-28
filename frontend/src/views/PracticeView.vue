@@ -16,6 +16,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { get, post, put } from '../api'
 import { apiErrorText } from '../services/apiErrorText'
+import { formatPhonetic } from '../services/phonetic'
 import { useUiLanguage } from '../services/uiLanguage'
 import { confirmDialog } from '../platform/dialogs'
 import { createTimer, elapsedTimer, checkpointTimer, pauseTimerState, resumeTimerState, finishTimerState, timerSnapshot, restoreTimer, type PracticeTimerState, type TimerPauseReason } from '../services/practiceTimer'
@@ -1296,7 +1297,7 @@ async function copySelectedTerm() {
     <div v-if="vocabMenu.visible" class="vocab-context-menu vocab-lookup-menu" :style="{left:`${vocabMenu.x}px`,top:`${vocabMenu.y}px`,maxHeight:`calc(100vh - ${vocabMenu.y + 12}px)`}" @click.stop>
       <div class="vocab-lookup-head">
         <strong>{{ vocabLookup?.entry?.word || vocabMenu.term }}</strong>
-        <span v-if="vocabLookup?.entry?.phonetic">{{ vocabLookup.entry.phonetic }}</span>
+        <span v-if="vocabLookup?.entry?.phonetic">{{ formatPhonetic(vocabLookup.entry.phonetic) }}</span>
       </div>
       <p v-if="vocabLookupLoading" class="vocab-lookup-hint">{{ t('Looking up the offline dictionary…', '正在查询离线词典…') }}</p>
       <template v-else-if="vocabLookup?.found && vocabLookup.entry">

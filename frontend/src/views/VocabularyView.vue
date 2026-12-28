@@ -13,6 +13,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import { useRoute, useRouter } from 'vue-router'
 import { del, get, post, put } from '../api'
 import { apiErrorText } from '../services/apiErrorText'
+import { formatPhonetic } from '../services/phonetic'
 import { useUiLanguage } from '../services/uiLanguage'
 import { VOCAB_REVIEW_DISPLAY_CONFIG, loadVocabDisplayConfig } from '../services/vocabularyDisplayConfig'
 import { reconcileDueQueue, orderedDueKeys, completeDueWord, wordKey, type DueQueue } from '../vocabulary-due-queue'
@@ -1264,7 +1265,7 @@ function revealStatChip(event: FocusEvent) {
             <div class="review-discrimination-grid">
               <article v-for="(member, index) in discriminationMembers" :key="index">
                 <h2><VocabularyTerm :term="member.term" /></h2>
-                <p class="tts-phonetic-line"><span v-if="member.phonetic">{{ member.phonetic }}</span><PronunciationButtons :text="member.term" :owner-id="'discrimination-' + index + '-' + (member.id || member.term)" /></p>
+                <p class="tts-phonetic-line"><span v-if="member.phonetic">{{ formatPhonetic(member.phonetic) }}</span><PronunciationButtons :text="member.term" :owner-id="'discrimination-' + index + '-' + (member.id || member.term)" /></p>
                 <p class="review-discrimination-meaning">{{ member.common_meaning || member.contextual_meaning || t('No meaning available yet', '暂无可用释义') }}</p>
               </article>
             </div>
@@ -1297,7 +1298,7 @@ function revealStatChip(event: FocusEvent) {
           <div class="review-term"><VocabularyTerm :term="reviewSnapshot.term" :frequent="reviewSnapshot.is_frequent" /></div>
 <span v-if="currentReviewGroup" class="review-group-badge">{{ t(`Similar-form pair · ${currentReviewGroupPosition}/${currentReviewGroup.keys.length}`, `形近词组 · ${currentReviewGroupPosition}/${currentReviewGroup.keys.length}`) }}</span>
 <div v-if="completedReviewGroup" class="review-discrimination-entry"><button class="button secondary compact" type="button" :disabled="reviewSaving" @click="openReviewDiscrimination">{{ t('Compare forms', '查看辨析') }}</button><span>{{ t('Both words in this pair are done for now', '本组两个词已完成本次作答') }}</span></div>
-          <div class="review-phonetic tts-phonetic-line"><span v-if="reviewSnapshot.phonetic">{{ reviewSnapshot.phonetic }}</span><PronunciationButtons :text="reviewSnapshot.term" :owner-id="'review-' + reviewSnapshot.id" :disabled="reviewSaving" /></div>
+          <div class="review-phonetic tts-phonetic-line"><span v-if="reviewSnapshot.phonetic">{{ formatPhonetic(reviewSnapshot.phonetic) }}</span><PronunciationButtons :text="reviewSnapshot.term" :owner-id="'review-' + reviewSnapshot.id" :disabled="reviewSaving" /></div>
           <div class="review-answer" :class="{ 'answer-reserved': !reveal }" :inert="!reveal" :aria-hidden="!reveal">
             <p v-if="!reviewDetailOf(reviewWord)" class="muted" aria-live="polite">{{ t('Loading meaning and exam sentence…', '正在读取释义与原句…') }}</p>
             <VocabularyMemoryContent v-else :entry="reviewSnapshot" :config="reviewDisplayConfig" />
@@ -1330,7 +1331,7 @@ function revealStatChip(event: FocusEvent) {
             </button>
             <section v-if="selected?.id===word.id" class="portrait-vocab-detail" :aria-label="t('Word details', '单词详情')">
               <div class="vocab-detail-head">
-                <div><span v-if="selected.is_frequent" class="eyebrow">{{ t('Frequent word', '高频词') }}</span><h2 class="vocab-term-text">{{ selected.term }}</h2><p v-if="showsLemma(selected)" class="vocab-term-meta">{{ t('Base form', '原形') }} {{ selected.lemma }}</p><p class="tts-phonetic-line"><span v-if="selected.phonetic">{{ selected.phonetic }}</span><PronunciationButtons :text="selected.term" :owner-id="'vocab-' + selected.id" /><span v-if="selected.part_of_speech">{{ selected.phonetic ? ' · ' : '' }}{{ selected.part_of_speech }}</span></p></div>
+                <div><span v-if="selected.is_frequent" class="eyebrow">{{ t('Frequent word', '高频词') }}</span><h2 class="vocab-term-text">{{ selected.term }}</h2><p v-if="showsLemma(selected)" class="vocab-term-meta">{{ t('Base form', '原形') }} {{ selected.lemma }}</p><p class="tts-phonetic-line"><span v-if="selected.phonetic">{{ formatPhonetic(selected.phonetic) }}</span><PronunciationButtons :text="selected.term" :owner-id="'vocab-' + selected.id" /><span v-if="selected.part_of_speech">{{ selected.phonetic ? ' · ' : '' }}{{ selected.part_of_speech }}</span></p></div>
                 <div class="vocab-tools"><button class="button ghost" @click="expandedAll=true; expansionToken++">{{ t('Expand enabled sections', '展开已启用栏目') }}</button><button class="button ghost" @click="editing=!editing">{{ t('Edit', '编辑') }}</button><button class="button ghost danger-text vocab-tool-delete" :aria-label="t('Delete word', '删除单词')" @click="removeEntry"><Trash2 :size="17" /></button></div>
               </div>
               <div v-if="!editing && selected.translation_status!=='ready'" class="vocab-pending-panel">
@@ -1375,7 +1376,7 @@ function revealStatChip(event: FocusEvent) {
 
       <section class="vocab-detail desktop-vocab-detail card" v-if="selected">
         <div class="vocab-detail-head">
-          <div><span v-if="selected.is_frequent" class="eyebrow">{{ t('Frequent word', '高频词') }}</span><h2 class="vocab-term-text">{{ selected.term }}</h2><p v-if="showsLemma(selected)" class="vocab-term-meta">{{ t('Base form', '原形') }} {{ selected.lemma }}</p><p class="tts-phonetic-line"><span v-if="selected.phonetic">{{ selected.phonetic }}</span><PronunciationButtons :text="selected.term" :owner-id="'vocab-' + selected.id" /><span v-if="selected.part_of_speech">{{ selected.phonetic ? ' · ' : '' }}{{ selected.part_of_speech }}</span></p></div>
+          <div><span v-if="selected.is_frequent" class="eyebrow">{{ t('Frequent word', '高频词') }}</span><h2 class="vocab-term-text">{{ selected.term }}</h2><p v-if="showsLemma(selected)" class="vocab-term-meta">{{ t('Base form', '原形') }} {{ selected.lemma }}</p><p class="tts-phonetic-line"><span v-if="selected.phonetic">{{ formatPhonetic(selected.phonetic) }}</span><PronunciationButtons :text="selected.term" :owner-id="'vocab-' + selected.id" /><span v-if="selected.part_of_speech">{{ selected.phonetic ? ' · ' : '' }}{{ selected.part_of_speech }}</span></p></div>
           <div class="vocab-tools"><button class="button ghost" @click="editing=!editing">{{ t('Edit', '编辑') }}</button><button class="button ghost danger-text vocab-tool-delete" :aria-label="t('Delete word', '删除单词')" @click="removeEntry"><Trash2 :size="17" /></button></div>
         </div>
         <div v-if="!editing && selected.translation_status!=='ready'" class="vocab-pending-panel">
