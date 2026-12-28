@@ -829,7 +829,7 @@ html:root body #app .paper-card .paper-actions .button.paper-primary-action.seco
   position: absolute;
   right: 0;
   bottom: 2px;
-  left: 0;
+  left: 3.5px;
   height: 1.5px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--primary) 42%, transparent);
