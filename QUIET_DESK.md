@@ -699,6 +699,12 @@
 - **做法（`DashboardView.vue`）**：副标题只保留 `题数 + 单位`，直接复用 `practiceCountUnit('subjective', subjectiveTotal)` → 英文 `3 questions`（1 题时 `1 question`）、中文 `3 题可练`；移除 `subjectiveBreakdown` / `subjectiveCountUnit`。所在试卷信息移到行的 `title` 悬停提示（如 `Opens 2026 Postgraduate English I at its first subjective question; switch tabs for the rest`）。行高、文件夹卡片、点击跳转逻辑不变。
 - **验证**：`pnpm run build` 通过；Playwright 1620×1000 暗色英文 `Subjective / 3 questions`、浅色中文 `主观题 / 3 题可练`，`title` 正确；1280 / 1024 / 760 / 420 宽溢出均为 0，420 宽不再折行（行高 66.3px），整块仍为 325.3px、文件夹 317.3px（账目行 67.8px），胶囊几何与颜色不变，0 console/page error。截图 `home-merged-subjective-simple-{dark-en,light-zh}.png`、`home-merged-subjective-simple-board-{dark-en,light-zh,420-dark-en}.png`。
 
+### 第七十三轮：题型索引行上下留白与图标略放大（2026-12-28）
+
+- **反馈**：合并成四行后单行稍显紧凑，希望每个部分上下加宽几个像素，内部图标也放大一点。
+- **做法（`journal-theme.css` 的 `.page.glass-dashboard .practice-*`）**：行最小高度 62 → 72px、内边距 `10px 20px` → `14px 20px`、列宽 `30px / 22px` → `36px / 24px`、间距 14 → 16px；图标底 30 → 36px（圆角 4 → 5px）、内部 svg 19 → 22px、右侧箭头 20 → 22px。标题 `1.02rem`、副标题 `.75rem`、数字 `.96rem` 不变（保留第七十、七十一轮的紧凑文字层级）。四行实际高 73.3 / 74.3px，整块 357.3px，文件夹卡片 349.3px（+8px 外边距与左侧齐平，账目行 78.4 / 77.1px，仍在自然范围），胶囊几何与颜色未动。
+- **验证**：`pnpm run build` 通过。注意 Vite 对连续 CSS 编辑再次只更新了部分规则（新行高但图标仍 30px），重启 5173 后确认服务端 CSS 为 36px / 22px / 22px 再验证：1620×1000 暗色英文与浅色中文行高 73.3 / 74.3px、图标 36px、svg 22px、箭头 22px，hover 底色与图标反色未变（暗 `rgba(242,206,88,.08)`、浅 `rgba(242,206,88,.14)`）；1280 / 1024 / 760 / 560 / 420 宽横向溢出均为 0，0 console/page error。截图 `home-merged-subjective-roomier-{dark-en,light-zh,1280-dark-en,420-dark-en,hover-dark-en,hover-light-zh}.png`、`home-merged-subjective-roomier-board-{dark-en,light-zh}.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
