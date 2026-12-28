@@ -646,6 +646,16 @@
 - **前端（`journal-theme.css`，纯前端改动）**：`.brand-mark` 由 40→**43px**（宽高与 flex-basis 同步 43px），增加 `transform: translateY(-2.75px)`；内部书本 SVG 21→**22px** 保持比例；`.brand` 的 gap 由 12→**9px**，使右侧标题仍从 x=72 开始，品牌总宽保持 231px 不溢出。
 - **验证**：`pnpm run build` 通过；Playwright DPR=4 暗/浅英文与中文实测：图标块 43×43、`translateY(-2.75px)`、SVG 22px，品牌 scrollWidth=clientWidth=231、侧栏 263/263、页面横向溢出 0，1280 视口同样无溢出；最终像素测量（暗色英文）：图标块 y **3.25–46.25**（高 43.00），E 顶部 **3.25**，`One` 底部 **46.25**，上下偏差均为 **0.00px**；浅色英文 E 顶偏差 -0.25px（抗锯齿阈值）、底部偏差 0.00px，黄色偏移影底缘落在副标题下伸笔画附近；0 console/page error。截图 `brand-before-dark-en-dpr4.png`、`brand-after-dark-en.png`、`brand-after-light-en.png`、`sidebar-header-after-dark-en.png`、`brand-context-E-dark-en.png`、`brand-cand-E_43_g9_275-dark-en.png`、`brand-cand-E_43_g9_ty275-dark-zh.png`。
 
+### 第六十七轮：首页加入真实数据驱动的「单词本」「外刊阅读」模块（2026-12-28，代码提交 `7e95b8c`）
+
+- **思路**：首页保留原有练习主线（引言、日期与登录统计、题库切换、今日待办、题型练习 + 题库台账），在其下方新增并排的两张「复习桌」卡片——单词本与外刊阅读；数据来自现有只读接口，不写数据库。版式延续 Ink & Marker 编辑风：板面标题行（衬线标题 + 右侧斜体衬线副题）、8px 纸面卡片、三栏等分统计带、细分隔线、黄色 marker 悬停与主题色脚注操作。
+- **数据加载（`DashboardView.vue`）**：首页并行请求 `/startup`、`/vocabulary/home?limit=20`、`/vocabulary/status`、`/reading/articles?state=unread&sort=latest&limit=3`、`/reading/feeds`（仅 `/startup` 保留重试）；题库切换时一并刷新，词汇翻页页码回到第 1 页。
+- **单词本模块**：统计「词条 / 今日到期 / 已掌握」。有词时显示 2×2 词汇回顾（沿用每 5 秒翻页、悬停或聚焦暂停、圆点手动切换、减少动效时不自动翻页、高频词星标，点词条进入 `/vocabulary?word=id`）；脚注左侧「查看单词本 → `/vocabulary`」，右侧在到期数 > 0 时显示「复习到期 N 词 → `/vocabulary?review=scheduled`」，否则「开始背单词 → `/vocabulary/study`」。无词、已有词但释义整理中、速览加载失败三种情况各有独立说明文案。
+- **外刊阅读模块**：统计「未读 / 收藏 / 订阅源（已启用）」。列出最新 3 篇未读文章（来源 · 阅读时长 · 考纲词数 + 最多两行标题），点击经 `/reading?article=id` 直接在阅读页打开文章；脚注左侧「查看外刊阅读 → `/reading`」，右侧按状态显示「阅读未读 → `/reading?state=unread`」「收藏文章 → `/reading?state=saved`」或「浏览订阅源」。空态区分「全部读完了」与「还没有订阅源」，文章加载失败时显示中性提示。
+- **阅读页深链（`ReadingView.vue`）**：页面初始读取 `?state=all|unread|saved`、`?sort=latest|exam`（未指定时仍沿用本机 `reading-sort`）与 `?article=id` 自动打开对应文章（保留「返回列表」）；不新增存储，无数据库写入。
+- **清理**：删除旧 `.vocabulary-ticker` / `.ticker-*` 在 `styles.css`、`dashboard-glass.css`、`journal-theme.css` 中的失效样式；保留 `.vocabulary-flip-*` 过渡，并为模块内 hover / 箭头 / 圆点 / 脚注补充 `prefers-reduced-motion` 规则。
+- **验证**：`pnpm run build` 通过。Playwright 1620×1000：暗色英文 / 浅色中文真实数据（0 词、160 未读、7 个来源）下两卡顶对齐（y=919 / 923）、各宽 616、高 367，位于练习台账下方 32px，横向溢出 0；mock 词汇（24 词 / 5 到期 / 8 已掌握 + 5 个词分两页）时 2×2 卡片、悬停背景与边框、圆点翻到第 2 页显示第 5 个词、脚注「复习到期 5 词」链接均正常；mock 无未读空态（保留收藏入口）与 3 个接口 500 的失败态文案正常；从首页点击真实文章经 `/reading?article=221` 打开读者视图（文章 PATCH 已 mock，未写库），点击「阅读未读」请求带 `state=unread` 并显示未读筛选；1280 宽双列（471+471）、1024 与 760 宽单列堆叠均无横向溢出；`prefers-reduced-motion: reduce` 下等待 6 秒不自动翻页、点圆点仍可切到第 2 页；除故意 mock 的 500 响应外 0 console/page error。截图 `home-modules-real-dark-en.png`、`home-modules-real-crop-dark-en.png`、`home-modules-real-light-zh.png`、`home-modules-populated-crop-dark-en.png`、`home-modules-populated-crop-light-zh.png`、`home-modules-empty-states-light-zh.png`、`home-modules-failed-dark-en.png`、`home-modules-width-1280.png`、`home-modules-width-1024.png`、`home-reading-click-article-dark-en.png`、`reading-deep-link-dark-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
