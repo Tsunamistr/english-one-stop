@@ -844,6 +844,15 @@ html:root body #app .page.glass-dashboard .module-vocab-window { min-height: 0; 
 html:root body #app .page.glass-dashboard .module-vocab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; }
 html:root body #app .page.glass-dashboard .module-word { display: flex; align-items: flex-start; gap: 7px; min-height: 78px; padding: 10px 12px; border: 1px solid transparent; border-radius: 6px; background: var(--primary-faint); color: var(--ink); text-decoration: none; transition: background-color .16s ease, border-color .16s ease; }
 html:root body #app .page.glass-dashboard .module-word:hover { background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 22%, transparent); }
+/* Dark paper reads yellow-over-navy as grey, so quick-review cards use an ink-blue wash instead. */
+html:root.dark body #app .page.glass-dashboard .module-word {
+  background: color-mix(in srgb, var(--primary) 7%, var(--surface));
+  border-color: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+html:root.dark body #app .page.glass-dashboard .module-word:hover {
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--primary) 36%, transparent);
+}
 html:root body #app .page.glass-dashboard .module-word:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 html:root body #app .page.glass-dashboard .module-word .vocab-star { flex: none; margin-top: 3px; }
 html:root body #app .page.glass-dashboard .module-word-copy { display: grid; flex: 1 1 auto; gap: 2px; min-width: 0; }
@@ -861,8 +870,8 @@ html:root body #app .page.glass-dashboard .module-article-copy strong { display:
 html:root body #app .page.glass-dashboard .module-article-arrow { justify-self: end; color: var(--muted); transition: color .16s ease, transform .16s ease; }
 html:root body #app .page.glass-dashboard .module-article:hover .module-article-arrow,
 html:root body #app .page.glass-dashboard .module-article:focus-visible .module-article-arrow { color: var(--primary); transform: translateX(2px); }
-html:root body #app .page.glass-dashboard .module-empty { display: flex; flex: 1 1 auto; align-items: center; gap: 12px; min-height: 148px; padding: 18px; }
-html:root body #app .page.glass-dashboard .module-empty-icon { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 5px; background: var(--primary-soft); color: var(--primary); }
+html:root body #app .page.glass-dashboard .module-empty { display: grid; flex: 1 1 auto; grid-template-columns: 36px minmax(0, 1fr); align-content: center; align-items: start; column-gap: 12px; min-height: 148px; padding: 18px; }
+html:root body #app .page.glass-dashboard .module-empty-icon { display: grid; place-items: center; width: 36px; height: 36px; margin-top: 3px; border-radius: 5px; background: var(--primary-soft); color: var(--primary); }
 html:root body #app .page.glass-dashboard .module-empty strong { display: block; color: var(--ink); font-family: var(--font-display); font-size: 1rem; font-weight: 560; letter-spacing: -.005em; line-height: 1.35; }
 html:root body #app .page.glass-dashboard .module-empty p { margin: 3px 0 0; max-width: 46ch; color: var(--muted); font-family: var(--font-ui); font-size: .79rem; line-height: 1.55; }
 html:root body #app .page.glass-dashboard .module-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; margin-top: auto; padding: 10px 18px; border-top: 1px solid var(--line); }
