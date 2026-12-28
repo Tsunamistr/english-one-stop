@@ -529,6 +529,12 @@
   - 禁用态整体 48% 不透明度（横线同步变淡）；继续练习/重新开始按钮不受影响。
 - **验证**：`pnpm run build` 通过；Playwright 暗色中文/浅色英文实测静止横线高 1.5px、`bottom: -3px`、42% 主题色，悬停后 2px 实色、`text-decoration: none`，图标/文字中心偏差 -0.1px，牌面底部余量 16px，无横向溢出、0 console/page error。截图 `startpaper-underline-dark-zh.png`、`startpaper-underline-hover-dark-zh.png`、`startpaper-underline-light-en.png`、`library-startpaper-text-dark-zh.png`。
 
+### 第五十四轮：把「Start paper」下划线向文字收近（2026-12-28，代码提交 `874abf5`）
+
+- **反馈**：横线加上后效果不错，但担心线与文字距离偏远。实测原 `bottom: -3px` 时文字字形底到横线顶约 8.9px。
+- **前端（`journal-theme.css`，纯前端改动）**：`::after` 的 `bottom` 由 `-3px` 调整为 **`2px`**（横线整体上移 5px），字形底到横线顶缩到 **3.9px**；高度 1.5px、42% 主题色及悬停变 2px 实色不变。横线收入按钮盒内后，卡片底部留白为 21px，卡片高度不变。
+- **验证**：`pnpm run build` 通过；Playwright 暗色中文/浅色英文实测 `bottom: 2px`、字形到线间距 3.9px、悬停高度 2px 实色、无横向溢出、0 console/page error。截图 `startpaper-underline-dark-zh.png`、`startpaper-underline-light-en.png`、`library-startpaper-text-dark-zh.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
