@@ -353,6 +353,38 @@ html:root body #app .settings-hub .settings-hub-chevron { color: var(--muted); }
 html:root body #app .settings-language-row .button,
 html:root body #app .settings-hub .settings-language-row .button { border-radius: 4px; }
 
+/* Import hub and subpages follow the Settings frame, cards and control scale. */
+html:root body #app .import-page {
+  width: min(100%, 1100px);
+  max-width: 1100px;
+  margin-inline: auto;
+}
+html:root body #app .import-page .card {
+  border-radius: 8px;
+  border-color: var(--line-strong);
+  background: var(--surface);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent);
+}
+html:root body #app .import-page .button {
+  min-height: 38px;
+  padding: 8px 13px;
+  gap: 7px;
+  border-radius: 9px;
+  font-family: var(--font-ui);
+  font-size: .82rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+html:root body #app .import-page .button.compact {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: .78rem;
+}
+html:root body #app .import-page .button:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
 /* ---- Controls ----------------------------------------------------------- */
 html:root body #app .card {
   border: 1px solid var(--line);
