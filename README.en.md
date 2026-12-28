@@ -25,6 +25,16 @@
   </p>
 </div>
 
+## About this repository
+
+This repository ([Tsunamistr/english-one-stop](https://github.com/Tsunamistr/english-one-stop)) is an independently maintained derivative of **English One-Stop**, based on the open-source project by **往事随风k** at [wssfk12138/english-multiple-choice-practice-machine](https://github.com/wssfk12138/english-multiple-choice-practice-machine) (GPL-3.0-only).
+
+- Copyright in the original project remains with **往事随风k**. This repository is not an official release of the upstream project and is not endorsed or maintained by the original author.
+- Additions and changes in this repository (offline dictionary and FSRS word study, RSS reading, subjective-exam AI grading, backup/restore, home check-in statistics, visual refresh, etc.) are maintained by [Tsunamistr](https://github.com/Tsunamistr); see [QUIET_DESK.md](QUIET_DESK.md).
+- The code remains licensed under **GPL-3.0-only** — see [LICENSE](LICENSE) for the full terms and [NOTICE.md](NOTICE.md) for third-party components and question-bank content notices.
+
+> The Windows / Android installers under “Download 1.0.1” below link to the original author's older releases and **do not include this repository's changes**. To run the current code, start from source (see [QUIET_DESK.md](QUIET_DESK.md) and `start-dev.ps1` / `open-quiet-desk-dev.ps1`).
+
 ## Download 1.0.1
 
 | Platform | Version | Get it |

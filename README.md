@@ -25,6 +25,16 @@
   </p>
 </div>
 
+## 关于本仓库
+
+本仓库（[Tsunamistr/english-one-stop](https://github.com/Tsunamistr/english-one-stop)）是 **英语一站式 / English One-Stop** 的独立衍生版本，基于 **往事随风k** 的开源项目 [wssfk12138/english-multiple-choice-practice-machine](https://github.com/wssfk12138/english-multiple-choice-practice-machine)（GPL-3.0-only）继续开发而来。
+
+- 原项目的著作权归原作者 **往事随风k** 所有；本仓库不是原作者的官方发布，也不代表原作者认可或维护本仓库的改动。
+- 本仓库在原项目之上的新增与改动（离线词典与 FSRS 单词学习、外刊阅读、主观题 AI 判分、备份恢复、主页登录统计、界面重做等）由 [Tsunamistr](https://github.com/Tsunamistr) 维护，详见 [QUIET_DESK.md](QUIET_DESK.md)。
+- 代码继续以 **GPL-3.0-only** 许可发布，完整条款见 [LICENSE](LICENSE)；第三方组件与题库内容许可见 [NOTICE.md](NOTICE.md)。
+
+> 下方“下载 1.0.1”中的 Windows / Android 安装包链接指向原作者发布的旧版本，**不包含本仓库的改动**。当前仓库版本请通过源码运行（见 [QUIET_DESK.md](QUIET_DESK.md) 与 `start-dev.ps1` / `open-quiet-desk-dev.ps1`）。
+
 ## 下载 1.0.1
 
 | 平台 | 版本 | 获取方式 |

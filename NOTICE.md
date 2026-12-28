@@ -1,6 +1,8 @@
 # 英语一站式版权与许可说明
 
-Copyright (C) 2026 往事随风k
+Copyright (C) 2026 往事随风k（原项目作者）
+
+本仓库（Tsunamistr/english-one-stop）是基于原项目的独立衍生版本，衍生修改由 Tsunamistr 维护，同样以 GPL-3.0-only 发布；原项目版权仍归原作者所有。本仓库不是原作者的官方发布。
 
 英语刷题机程序代码以 GNU General Public License v3.0 only
 （SPDX 标识：`GPL-3.0-only`）发布，完整条款见根目录 `LICENSE`。
