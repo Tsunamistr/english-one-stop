@@ -684,6 +684,15 @@
   - **练习页（`PracticeView.vue`）**：加载整卷的主观题列表后识别 `?subjective=<id>`，自动切到该主观题标签页（翻译或小/大作文）；整卷首次进入仍沿用原有「是否计时」询问，之后复习/继续不再重复询问。
 - **验证**：`pnpm run build` 通过；后端重启后真实 `/api/startup` 返回 `subjective_type_counts: {translation: 1, writing: 2}`、`subjective_targets` 指向 2026 英语一第 18 卷（翻译 #3、小作文 #4）。为避免写入真实数据，Playwright 全部 API 代理到使用数据库副本的临时后端（8799，验证后已停止并清理）：暗色英文 / 浅色中文首页均出现 5 行题型，文案为 `Cloze / Reading / Part B / Translation / Writing` 与 `完形填空 / 阅读理解 / 阅读 Part B / 翻译 / 写作`；点击「翻译」发出 `{"mode":"paper","paper_id":18,"shuffle_options":true}` 并进入 `/practice/2?subjective=3`，页面显示「2026 English I · Translation」与 `Write your translation` 且翻译标签页为选中态；点击「写作」沿用同一进行中会话并进入 `?subjective=4`，显示「2026 English I · Writing A」；重新加载深链仍停留在该题，选择「不计时」后不再弹计时询问；1280 / 1024 / 760 / 420 宽横向溢出均为 0，0 console/page error，真实数据库 `practice_sessions` 仍为 0、`subjective_attempts` 仍为 0。截图 `home-subjective-sections-board-{dark-en,light-zh,420-dark-en}.png`、`home-subjective-sections-{dark-en,light-zh}.png`、`practice-subjective-translation-deeplink-dark-en.png`、`practice-subjective-writing-deeplink-{dark-en,light-zh}.png`。
 
+### 第七十一轮：收紧题型索引行，翻译与写作合并为「主观题」入口（2026-12-28）
+
+- **反馈**：首页「题型练习」加到 5 行后左列太长，右侧题库文件夹卡片被一起拉高，三条账目各约 120px 高，显得空荡；随后提出把翻译和作文合并为「主观题」。
+- **做法**：
+  - **合并入口**：翻译与写作原本就是同一套 `subjective_questions`（仅 `kind` 不同）且都绑定试卷、随整卷提交，因此题型索引只保留一行「主观题 / Subjective」（`PenLine` 图标），副标题给出总题量与构成：英文 `3 questions · translation 1 · writing 2 · 2026 Postgraduate English I`，中文 `3 题 · 翻译 1 · 写作 2 · 2026年考研英语一真题`；只有一种题型时只列该题型（`1 question · translation 1 · …`）。`/startup` 的 `subjective_targets` 在原有 `translation` / `writing` 之外新增 `subjective`（按试卷年份、卷号、题序取最新卷的第一道主观题，并附 `kind`），两种计数均来自 `subjective_type_counts`，无绑定题目时整行不显示。
+  - **点击行为**：沿用整卷会话 `POST /practice/sessions { mode: 'paper', paper_id, shuffle_options: true }`，已有进行中的该卷练习自动继续，再以 `/practice/:id?subjective=<questionId>` 定位到第一道主观题；同一张卷内的翻译、小作文、大作文在顶部标签页切换。
+  - **行高收紧（`journal-theme.css`）**：`.practice-row` 最小高度 74 → 62px、内边距 `13px 20px` → `10px 20px`、图标 36 → 30px（内部 svg 19px）、标题 `1.16rem` → `1.02rem`、数字 `1.04rem` → `.96rem`、箭头 22 → 20px。四行合计 266px，整块 325.3px，恰好等于文件夹卡片自身内容高度 317.3px + 底部 8px 外边距，右卡不再被拉长，账目行回落到自然高度 67.8px（此前 119.8px）。文件夹几何（viewBox `0 0 30 300`、`4.5 × 28` 胶囊在 `x=13.75, y=38, rx=2.25`、`#ffe066`、透明度 1）未动。
+- **验证**：`pnpm run build` 通过；重启 5173 Vite（否则仍返回旧 CSS）与 8765 后端；Playwright 全部写入走数据库副本临时后端（8799，验证后已停止并清理），真实库 `practice_sessions` / `subjective_attempts` 仍为 0。1620×1000 暗色英文 / 浅色中文首页为 4 行 `Cloze / Reading / Part B / Subjective` 与 `完形填空 / 阅读理解 / 阅读 Part B / 主观题`，hover 底色仍为 `rgba(242,206,88,.08)`（暗）/ `.14`（浅）；点击「主观题」发出 `{"mode":"paper","paper_id":18,"shuffle_options":true}`，进入 `/practice/2?subjective=3` 并激活「2026 English I · Translation」，卷内点「Writing A」切到小作文；1280 / 1024 / 760 / 560 / 420 宽横向溢出均为 0，420 宽副标题自然折成两行（行高 85.3px）；mock 去掉主观题时只剩 3 行、行不出现，只留翻译时显示 `1 question · translation 1`；mock POST 500 时按钮恢复可用并显示警告、不跳转；除故意 500 外 0 console/page error。截图 `home-merged-subjective-{dark-en,light-zh,1280-dark-en,420-dark-en,no-subjective-dark-en,one-kind-dark-en,hover-dark-en,post-error-dark-en}.png`、`practice-subjective-merged-deeplink-dark-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
