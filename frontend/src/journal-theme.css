@@ -871,7 +871,9 @@ html:root body #app .page.glass-dashboard .module-article-arrow { justify-self: 
 html:root body #app .page.glass-dashboard .module-article:hover .module-article-arrow,
 html:root body #app .page.glass-dashboard .module-article:focus-visible .module-article-arrow { color: var(--primary); transform: translateX(2px); }
 html:root body #app .page.glass-dashboard .module-empty { display: grid; flex: 1 1 auto; grid-template-columns: 36px minmax(0, 1fr); align-content: center; align-items: start; column-gap: 12px; min-height: 148px; padding: 18px; }
-html:root body #app .page.glass-dashboard .module-empty-icon { display: grid; place-items: center; width: 36px; height: 36px; margin-top: 3px; border-radius: 5px; background: var(--primary-soft); color: var(--primary); }
+html:root body #app .page.glass-dashboard .module-empty-icon { display: grid; place-items: center; width: 36px; height: 36px; margin-top: 4px; border-radius: 5px; background: var(--primary-soft); color: var(--primary); }
+/* CJK serif titles sit closer to the top of their line box than Latin caps. */
+html:root body #app .page.glass-dashboard.is-zh-ui .module-empty-icon { margin-top: 1px; }
 html:root body #app .page.glass-dashboard .module-empty strong { display: block; color: var(--ink); font-family: var(--font-display); font-size: 1rem; font-weight: 560; letter-spacing: -.005em; line-height: 1.35; }
 html:root body #app .page.glass-dashboard .module-empty p { margin: 3px 0 0; max-width: 46ch; color: var(--muted); font-family: var(--font-ui); font-size: .79rem; line-height: 1.55; }
 html:root body #app .page.glass-dashboard .module-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; margin-top: auto; padding: 10px 18px; border-top: 1px solid var(--line); }

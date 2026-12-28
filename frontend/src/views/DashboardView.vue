@@ -276,7 +276,7 @@ async function randomPractice(type: string) {
 </script>
 
 <template>
-  <div class="page glass-dashboard">
+  <div class="page glass-dashboard" :class="{ 'is-zh-ui': uiLanguage === 'zh' }">
     <header class="dashboard-masthead">
       <div class="masthead-copy">
         <h1>{{ t('The limits of my language', '语言的边界，') }}<br />{{ t('mean the limits of my world.', '就是世界的边界。') }}</h1>
