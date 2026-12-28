@@ -159,13 +159,14 @@ function subjectiveTarget(): any {
   return target
 }
 const hasSubjective = computed(() => subjectiveTotal.value > 0 && !!subjectiveTarget())
-const subjectiveBreakdown = computed(() => {
-  const parts: string[] = []
-  if (subjectiveCount('translation')) parts.push(t(`translation ${subjectiveCount('translation')}`, `翻译 ${subjectiveCount('translation')}`))
-  if (subjectiveCount('writing')) parts.push(t(`writing ${subjectiveCount('writing')}`, `写作 ${subjectiveCount('writing')}`))
-  return parts
-})
 const subjectivePaper = computed(() => displayPaperTitle(subjectiveTarget()?.paper_title || ''))
+const subjectiveRowTitle = computed(() => {
+  if (!subjectivePaper.value) return t('Opens the paper at its first subjective question; switch tabs for the rest', '打开所在试卷并定位到第一道主观题，其余题目可在卷内切换')
+  return t(
+    `Opens ${subjectivePaper.value} at its first subjective question; switch tabs for the rest`,
+    `打开 ${subjectivePaper.value} 并定位到第一道主观题，其余题目可在卷内切换`,
+  )
+})
 const hasAnyPractice = computed(() =>
   ['cloze', 'reading', 'part_b', 'listening'].some(hasPracticeType) || hasSubjective.value,
 )
@@ -180,7 +181,6 @@ const practiceCountUnit = (type: string, count = practiceCount(type)) =>
   type === 'listening'
     ? t(count === 1 ? 'set ready' : 'sets ready', '套可练')
     : t(count === 1 ? 'question' : 'questions', '题可练')
-const subjectiveCountUnit = (count: number) => t(count === 1 ? 'question' : 'questions', '题')
 async function startSubjective() {
   if (subjectiveBusy.value) return
   const target = subjectiveTarget()
@@ -419,11 +419,11 @@ async function randomPractice(type: string) {
             type="button"
             :disabled="subjectiveBusy"
             :aria-busy="subjectiveBusy"
-            :title="t('Opens the paper at its first subjective question; switch tabs for the rest', '打开所在试卷并定位到第一道主观题，其余题目可在卷内切换')"
+            :title="subjectiveRowTitle"
             @click="startSubjective"
           >
             <span class="practice-icon"><PenLine :size="23" aria-hidden="true" /></span>
-            <span class="practice-copy"><strong>{{ t('Subjective', '主观题') }}</strong><small><b>{{ subjectiveTotal }}</b> {{ subjectiveCountUnit(subjectiveTotal) }}<template v-for="part in subjectiveBreakdown" :key="part"> · {{ part }}</template><template v-if="subjectivePaper"> · {{ subjectivePaper }}</template></small></span>
+            <span class="practice-copy"><strong>{{ t('Subjective', '主观题') }}</strong><small><b>{{ subjectiveTotal }}</b> {{ practiceCountUnit('subjective', subjectiveTotal) }}</small></span>
             <ArrowRight class="practice-row-arrow" :size="19" aria-hidden="true" />
           </button>
         </div>
