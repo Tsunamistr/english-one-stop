@@ -826,6 +826,18 @@
 - **模型确认**：发音确由本地 `tts/en_US/model.onnx`（19,349,795 字节，约 18.5 MiB，Piper `en_US-ljspeech-medium` 的 int8 量化 VITS 模型）经 sherpa-onnx 在 CPU 上合成；同目录 `espeak-ng-data` 等约 16 MiB，整个 `tts/en_US` 35.6 MiB，全部离线、不联网、不调用外部 API；单次合成输出 22.05kHz WAV（约 0.3–0.4s，首次加载模型约 4s）。
 - **验证**：`pnpm run build` 通过；Playwright（mock 学习接口、真实离线合成、设备像素比 2）播放中实测 `.voice-button.speaking`：实心停止块 11×11px、`rgb(16,23,37)`、圆角 2px、无 svg；按钮底 `rgb(143,168,255)`、文字 `US`、`aria-label="Stop US pronunciation: community"`、`title="Stop pronunciation"`；播放结束自动恢复空闲态（`Volume2` svg、`aria-label="US pronunciation: community"`、`title="Play pronunciation"`）；0 console error。截图 `vocab-study-voice-playing.png`、`vocab-voice-playing-stop.png`。
 
+### 第八十五轮：音标统一加斜线，发音按钮收小并与主题融合（2026-12-28）
+
+- **反馈**：音标两边加上斜线（类似 `/xxxx/`）；发音按钮偏大、文字也大，显得突兀。
+- **音标斜线**：新增 `frontend/src/services/phonetic.ts` 的 `formatPhonetic(value)`：去空白 → 去掉已有的首尾 `/` 或 `[` `]` → 输出 `/核心/`（幂等，空值返回空串）。替换全部 12 处展示点：背单词卡片（`VocabularyStudyView`）、单词详情 / 复习卡 / 辨析面板（`VocabularyView` 3 处 `selected.phonetic` + `member` + `reviewSnapshot`）、常用释义与每日一学内容（`VocabularyMemoryContent`）、每日一学主卡与相邻词预览（`DailyStudyView` 2 处）、离线词典（`VocabularyDictionaryPanel`）、做题页生词弹窗（`PracticeView`）、外刊阅读查词浮层（`ReadingView`）。编辑表单仍保留原始值，不加斜线。
+- **发音按钮（`PronunciationButtons.vue` + `journal-theme.css` 同套规则，后者覆盖 `design-refresh.css` 的蓝色实心播放态）**：
+  - 尺寸：最小高度 38 → **28px**、最小宽度 64px → 自适应（暗色英文 US 按钮约 54.7×28、中文 美音 约 62.9×28）、内边距 `7px 10px` → `3px 8px`、圆角 10 → 5px、图标 16 → 14px、停止块 11 → 9px（圆角 1.5px）、间距 5 → 4px；文字 `.8125rem`（15.6px）→ **`.7rem`（13.44px）**、字重 600 → 560。
+  - 视觉：空闲态改透明底 + `--line` 细描边 + `--muted` 文字（原为浅底 + 主题色文字）；hover 为 `--primary-faint` 底 + `--primary` 文字/描边；播放态由整块实心蓝底改为 `--primary-soft` 淡主题色底（暗 `rgba(242,206,88,.16)` / 浅 `rgb(244,229,182)`）+ `--ink` 文字（暗 `rgb(236,231,219)` / 浅 `rgb(23,32,51)`）+ `--primary` 实心停止方块（暗 `rgb(154,178,255)` / 浅 `rgb(31,63,150)`），不再突兀。
+- **验证**（Playwright，学习接口 mock 两个原始音标无斜线的词 `continue` `kən'tinju:` 与 `social` `'səuʃəl`，其余只读临时后端 8799 副本，验证后停止并删除；0 console/page error）：
+  - 背单词：暗色英文音标显示 `/kən'tinju:/`、浅色中文同样 `/kən'tinju:/`；空闲 US 按钮 54.7×28px / 13.44px / 560 / 透明底 / `rgb(154,164,179)` 字 / 可见 14×14 喇叭；播放中 49.7×28px、底 `rgba(242,206,88,.16)`、字 `rgb(236,231,219)`、停止块 9×9 `rgb(154,178,255)`，`aria-label="Stop US pronunciation: continue"`；浅色中文空闲 62.9×28px、播放中底 `rgb(244,229,182)` / 字 `rgb(23,32,51)` / 停止块 `rgb(31,63,150)`，`aria-label="停止美音发音：continue"`。
+  - 单词详情（临时后端真实数据）：`/kən'tinju:/ US · vi.`（中文 `/kən'tinju:/ 美音 · vi.`），释义标题内音标也为 `/kən'tinju:/`，按钮 54.7×28px（中文 62.9×28px）、详情区无横向溢出。
+  - `pnpm run build`（vue-tsc + Vite）通过。截图 `vocab-study-card-compact-voice-{dark-en,light-zh}.png`、`vocab-phonetic-{idle,playing}-{dark-en,light-zh}.png`、`vocab-detail-{compact,head-compact}-{dark-en,light-zh}.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
