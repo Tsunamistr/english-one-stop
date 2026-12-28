@@ -838,6 +838,17 @@
   - 单词详情（临时后端真实数据）：`/kən'tinju:/ US · vi.`（中文 `/kən'tinju:/ 美音 · vi.`），释义标题内音标也为 `/kən'tinju:/`，按钮 54.7×28px（中文 62.9×28px）、详情区无横向溢出。
   - `pnpm run build`（vue-tsc + Vite）通过。截图 `vocab-study-card-compact-voice-{dark-en,light-zh}.png`、`vocab-phonetic-{idle,playing}-{dark-en,light-zh}.png`、`vocab-detail-{compact,head-compact}-{dark-en,light-zh}.png`。
 
+### 第八十六轮：英语二题库补入 2025 真题主观题（翻译 / 小作文 / 大作文）（2026-12-28）
+
+- **反馈**：切换到 Postgraduate English II 后，首页「Practice by section」只剩 Cloze / Reading / Part B，缺少 Subjective 行。
+- **原因**：不是切换或前端渲染问题——`/api/startup` 本来就按当前 profile 过滤 `subjective_questions`，但 `postgraduate-english-two.esq` 是纯客观题题库（2010–2025，仅 cloze / reading / part_b），profile 2 在 `subjective_questions` 中为 0 行；`hasSubjective` 因此为 false。英语一此前也只在真实库中为最新 2026 卷补过 3 道主观题（不在内置 ESQ 中），两者口径一致。
+- **数据补全（本地数据库，不改代码与内置 ESQ）**：以 2025 考研英语二真题 PDF（`exam-2025-en2/2025-en2.pdf`，page 10–11）核对原文与图表，并从 PDF 提取原图 `p11-FXX2.png`（1857×1065，老年人主要休闲活动调查柱状图：看电视 90.80% / 散步 68.30% / 养花 34.70% / 阅读 31.80% / 下棋 18.40%）。在 `../english-practice-machine-design/exam-2025-en2/` 生成 `package/manifest.json`、`package/images/2025-en2-writing-b.png` 与 `2025-english-two-subjective-supplement.zip`：
+  - `2025 英语二 翻译`（sequence 1，15 分）：原文 Directions + 4 段「尴尬沉默」短文；参考译文与采分点评分标准。
+  - `2025 英语二 小作文`（sequence 2，writing/part_a，10 分，80–120 词）：以中国古典小说改编短剧写邮件给 John 介绍并邀请参加；参考范文与评分标准。
+  - `2025 英语二 大作文`（sequence 3，writing/part_b，15 分，120–180 词）：柱状图作文，配图 `2025-en2-writing-b.png` + 图表数据说明；参考范文与评分标准。
+  - 真实库备份：`exam-2025-en2/work/question_bank.before-2025-en2-subjective.db`（5,771,264B）；先在实际库副本上跑 `validate_whole_package(paper_id=34)`（mode attach、new 3、errors/warnings 空）与导入，再经真实后端 `POST /api/paper-packages/validate` + `/import` 绑定 paper 34 创建 3 题（`subjective_created=3`，生成主观题图片 `edcd9be8….png`，30,841B）。
+- **验证**：真实 `/api/startup`（active=考研英语二）返回 `subjective_type_counts {translation:1, writing:2}`、`subjective_targets.subjective = {question_id:6, paper_id:34, paper_title:"2025年英语二真题", kind:"translation"}`；实际主页（暗色英文，只读 + mock 登录，0 写请求、0 overflow、0 console error）显示 4 行：Cloze 320 / Reading 320 / Part B 80 / **Subjective 3 questions**，悬停提示 `Opens 2025 Postgraduate English II at its first subjective question; switch tabs for the rest`，整块 357.3px / 文件夹 349.3px 不变。隔离临时后端上用 Playwright 点击 Subjective：进入 `/practice/2?subjective=6`，标签栏 9 项（6 客观 + `2025 English II · Translation / Writing A / Writing B`），默认定位翻译且题干 1072 字符；切到 Writing A 显示邮件题面；Writing B 显示 720.6×414.1 的图表原图（natural 1857×1065，HTTP 200）与 Directions。临时后端与数据已清理。截图 `home-en2-subjective-live-dark-en.png`、`home-en2-workbench-live-dark-en.png`、`practice-en2-subjective-translation-dark-en.png`、`practice-en2-subjective-writing-b-dark-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
