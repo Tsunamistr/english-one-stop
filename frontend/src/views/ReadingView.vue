@@ -867,7 +867,7 @@ onBeforeUnmount(() => {
 .reading-page { display: flex; flex-direction: column; gap: 14px; }
 .reading-head { margin-bottom: 6px; }
 .reading-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.reading-count-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--action-ink) 20%, transparent); font-size: .7rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.reading-count-badge { display: inline-grid; place-items: center; min-width: 21px; height: 21px; margin-left: 3px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--action-ink) 20%, transparent); font-size: .72rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 .reading-refresh-warning { display: flex; align-items: flex-start; gap: 9px; padding: 11px 14px; border-color: color-mix(in srgb, var(--danger) 30%, var(--line)); background: var(--danger-soft); color: var(--danger); font-size: .8rem; line-height: 1.55; }
 .reading-refresh-warning ul { margin: 3px 0 0; padding-left: 17px; }
 .reading-notice { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-left: 3px solid var(--marker); background: var(--primary-faint); color: var(--ink); font-size: .82rem; }
