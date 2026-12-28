@@ -535,6 +535,12 @@
 - **前端（`journal-theme.css`，纯前端改动）**：`::after` 的 `bottom` 由 `-3px` 调整为 **`2px`**（横线整体上移 5px），字形底到横线顶缩到 **3.9px**；高度 1.5px、42% 主题色及悬停变 2px 实色不变。横线收入按钮盒内后，卡片底部留白为 21px，卡片高度不变。
 - **验证**：`pnpm run build` 通过；Playwright 暗色中文/浅色英文实测 `bottom: 2px`、字形到线间距 3.9px、悬停高度 2px 实色、无横向溢出、0 console/page error。截图 `startpaper-underline-dark-zh.png`、`startpaper-underline-light-en.png`、`library-startpaper-text-dark-zh.png`。
 
+### 第五十五轮：横线左缘与三角形图标左缘对齐（2026-12-28，代码提交 `ce00c25`）
+
+- **反馈**：底部长横线的左端比三角形图标稍微超出了一点，希望与三角形左边对齐。
+- **前端（`journal-theme.css`，纯前端改动）**：`.paper-primary-action.secondary::after` 的 `left` 由 `0` 改为 **`3.5px`**。Lucide `Play` 多边形为 `points="6 3 20 12 6 21 6 3"`、`stroke-width: 2`，17px 图标的最左描边位于 `(6 - 1) / 24 × 17 ≈ 3.54px`，因此 3.5px 恰好与三角形视觉左缘齐平；`right: 0`、`bottom: 2px`、1.5px 高与悬停 2px 样式不变。
+- **验证**：`pnpm run build` 通过；Playwright 暗色中文/浅色英文实测横线左缘 339.09px、三角形描边左缘 339.14px（偏差 **-0.04px**），线宽约 91.5px（中文）/116.7px（英文），字形到横线间距仍为 3.9px，无横向溢出、0 console/page error。截图 `startpaper-underline-dark-zh.png`、`startpaper-underline-light-en.png`、`library-startpaper-text-dark-zh.png`、`library-startpaper-text-light-en.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
