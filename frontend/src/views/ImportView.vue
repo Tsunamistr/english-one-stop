@@ -13,6 +13,7 @@ import {
   LibraryBig,
   Lock,
   PackageOpen,
+  Paperclip,
   Pause,
   Play,
   RefreshCw,
@@ -1017,7 +1018,7 @@ async function exportEsq(includeLabels = false) {
               {{ selectedFile ? t('Change file', '更换文件') : t('Choose file', '选择文件') }}
             </label>
           </div>
-          <details class="import-attachments"><summary>{{ t('Answer key & listening audio (optional)', '答案与听力附件（可选）') }}<small v-if="selectedAnswerFiles.length || selectedAudioFiles.length"> · {{ selectedAnswerFiles.length + selectedAudioFiles.length }} {{ t('files selected', '个文件已选') }}</small></summary><div class="document-upload-fields">
+          <details class="import-attachments"><summary><span class="source-heading"><Paperclip :size="22" /><h2>{{ t('Answer key & listening audio (optional)', '答案与听力附件（可选）') }}</h2><small v-if="selectedAnswerFiles.length || selectedAudioFiles.length" class="import-attachments-count">· {{ selectedAnswerFiles.length + selectedAudioFiles.length }} {{ t('files selected', '个文件已选') }}</small></span></summary><div class="document-upload-fields">
           <div class="import-doc-file" :class="{ selected: selectedAnswerFiles.length }">
             <span class="import-doc-file-icon" aria-hidden="true"><FileKey2 :size="20" /></span>
             <div class="import-doc-file-copy">
@@ -1473,7 +1474,7 @@ async function exportEsq(includeLabels = false) {
 .import-export-actions{display:flex;flex-wrap:wrap;gap:8px;padding:11px 16px;border-top:1px solid var(--line)}
 .source-heading{display:flex;align-items:center;gap:12px;min-width:0}.source-heading>svg{box-sizing:content-box;width:18px;height:18px;padding:9px;border-radius:5px;background:var(--primary-soft);color:var(--primary);flex:0 0 auto}.source-heading h2,.source-heading h3{margin:0;color:var(--ink);font-family:var(--font-display);font-size:1rem;font-weight:600;letter-spacing:-.01em;line-height:1.35}
 .import-page .import-source-grid,.import-page .import-review-grid{grid-template-columns:minmax(0,1fr)}.import-page .import-source-grid>:first-child{grid-row:auto}
-.document-upload-details summary,.import-attachments summary{cursor:pointer;font-weight:650;min-height:44px;align-content:center}.document-upload-details summary>.source-heading{display:inline-flex;vertical-align:middle}.document-upload-fields{display:grid;gap:14px;padding-top:12px}
+.document-upload-details summary,.import-attachments summary{cursor:pointer;font-weight:650;min-height:44px;align-content:center}.document-upload-details summary>.source-heading,.import-attachments summary>.source-heading{display:inline-flex;vertical-align:middle}.import-attachments-count{margin-left:-4px;color:var(--muted);font-family:var(--font-ui);font-size:.76rem;font-weight:500;line-height:1.4;white-space:nowrap}.document-upload-fields{display:grid;gap:14px;padding-top:12px}
 .import-page .question-label-workspace{margin-top:0}
 .import-waiting-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:220px;padding:32px 24px;border-style:dashed;text-align:center}
 .import-waiting-icon{width:44px;height:44px;margin-bottom:4px;display:grid;place-items:center;border:1px solid var(--line);border-radius:11px;background:var(--bg-soft);color:var(--muted)}
