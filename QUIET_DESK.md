@@ -639,6 +639,13 @@
 - **前端（`ImportView.vue`，纯前端改动）**：`.import-export { margin-bottom: 0 }` 改为 **`24px`**，与「上传卡 → 导出卡」之间以及其余分区间距一致。
 - **验证**：`pnpm run build` 通过；Playwright 暗色英文 / 浅色中文 `/imports?section=esq` 实测导出卡底边到等待空状态顶边间距 **24px**（与上方上传卡到导出卡的 24px 相同）；首页导入方式→最近导入→导出的间距保持正常；0 console/page error。截图 `import-esq-card-gap-dark-en.png`、`import-esq-card-gap-light-zh.png`、`import-esq-after-gap-dark-en.png`。
 
+### 第六十六轮：侧栏品牌书本图标块上下对齐 E 顶部与 One 底部（2026-12-28，代码提交 `964a75c`）
+
+- **反馈**：左边书本按钮图标顶部与右边 `English` 的 E 顶部对齐，底部与下面 `One` 的底部对齐；图标偏小可微调大小。
+- **测量（改前，DPR=4 像素分析，暗色英文）**：40px 图标块位于品牌框内 y 7.00–47.00；标题大写 E 实际墨迹顶部 3.25，副标题 `One` 字母底部（基线）46.25。图标块顶部偏低 **3.75px**、底部偏低 **0.75px**；要同时对齐需要 **43px** 高（3.25–46.25）。
+- **前端（`journal-theme.css`，纯前端改动）**：`.brand-mark` 由 40→**43px**（宽高与 flex-basis 同步 43px），增加 `transform: translateY(-2.75px)`；内部书本 SVG 21→**22px** 保持比例；`.brand` 的 gap 由 12→**9px**，使右侧标题仍从 x=72 开始，品牌总宽保持 231px 不溢出。
+- **验证**：`pnpm run build` 通过；Playwright DPR=4 暗/浅英文与中文实测：图标块 43×43、`translateY(-2.75px)`、SVG 22px，品牌 scrollWidth=clientWidth=231、侧栏 263/263、页面横向溢出 0，1280 视口同样无溢出；最终像素测量（暗色英文）：图标块 y **3.25–46.25**（高 43.00），E 顶部 **3.25**，`One` 底部 **46.25**，上下偏差均为 **0.00px**；浅色英文 E 顶偏差 -0.25px（抗锯齿阈值）、底部偏差 0.00px，黄色偏移影底缘落在副标题下伸笔画附近；0 console/page error。截图 `brand-before-dark-en-dpr4.png`、`brand-after-dark-en.png`、`brand-after-light-en.png`、`sidebar-header-after-dark-en.png`、`brand-context-E-dark-en.png`、`brand-cand-E_43_g9_275-dark-en.png`、`brand-cand-E_43_g9_ty275-dark-zh.png`。
+
 ## 构建
 
 在 `frontend` 目录执行：
