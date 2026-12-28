@@ -369,6 +369,12 @@ html:root body #app .import-page {
   max-width: 1100px;
   margin-inline: auto;
 }
+/* No title icon on Import: the heading and subtitle start on the same left edge
+   as the page cards. Title icon on other Settings subpages is unchanged. */
+html:root body #app .import-page .settings-subtitle { margin-left: 0; }
+/* One icon rail (x = card edge + 15px) across import methods, recent records and export. */
+html:root body #app .import-page .card.import-export-card { padding: 0; }
+html:root body #app .import-page .card.import-records:not(.is-empty) { padding: 0; }
 html:root body #app .import-page .card {
   border-radius: 8px;
   border-color: var(--line-strong);
