@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   ArrowLeft,
+  AudioLines,
   History,
   Check,
   ChevronRight,
@@ -1016,9 +1017,29 @@ async function exportEsq(includeLabels = false) {
               {{ selectedFile ? t('Change file', '更换文件') : t('Choose file', '选择文件') }}
             </label>
           </div>
-          <details class="import-attachments"><summary>{{ t('Answer key & listening audio (optional)', '答案与听力附件（可选）') }}<small v-if="selectedAnswerFiles.length || selectedAudioFiles.length"> · {{ t('files selected', '个文件已选') }} {{ selectedAnswerFiles.length + selectedAudioFiles.length }}</small></summary><div class="document-upload-fields">
-          <label class="field"><span>{{ t('Answer files (multiple allowed)', '答案附件（可多选）') }}</span><input type="file" accept=".doc,.docx,.pdf" multiple @change="selectedAnswerFiles=Array.from(($event.target as HTMLInputElement).files || [])"><small v-if="selectedAnswerFiles.length">{{ selectedAnswerFiles.length }} {{ t('answer files selected', '份答案附件已选择') }}</small></label>
-          <label class="field"><span>{{ t('Listening audio (MP3 / M4A / WAV / OGG, multiple allowed)', '听力音频（可多选，支持 MP3 / M4A / WAV / OGG）') }}</span><input type="file" accept=".mp3,.m4a,.wav,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/ogg" multiple @change="selectedAudioFiles=Array.from(($event.target as HTMLInputElement).files || [])"><small v-if="selectedAudioFiles.length">{{ selectedAudioFiles.length }} {{ t('audio files selected', '个音频文件已选择') }}</small></label>
+          <details class="import-attachments"><summary>{{ t('Answer key & listening audio (optional)', '答案与听力附件（可选）') }}<small v-if="selectedAnswerFiles.length || selectedAudioFiles.length"> · {{ selectedAnswerFiles.length + selectedAudioFiles.length }} {{ t('files selected', '个文件已选') }}</small></summary><div class="document-upload-fields">
+          <div class="import-doc-file" :class="{ selected: selectedAnswerFiles.length }">
+            <span class="import-doc-file-icon" aria-hidden="true"><FileKey2 :size="20" /></span>
+            <div class="import-doc-file-copy">
+              <strong>{{ selectedAnswerFiles.length ? (selectedAnswerFiles.length === 1 ? selectedAnswerFiles[0].name : t(`${selectedAnswerFiles.length} answer files selected`, `已选择 ${selectedAnswerFiles.length} 份答案附件`)) : t('Choose answer files', '选择答案附件') }}</strong>
+              <small>{{ t('DOC, DOCX or PDF; multiple files allowed.', '支持 DOC、DOCX 或 PDF，可多选。') }}</small>
+            </div>
+            <label class="button secondary compact import-doc-file-button">
+              <input class="sr-only" type="file" accept=".doc,.docx,.pdf" multiple @change="selectedAnswerFiles=Array.from(($event.target as HTMLInputElement).files || [])">
+              {{ selectedAnswerFiles.length ? t('Change files', '更换文件') : t('Choose files', '选择文件') }}
+            </label>
+          </div>
+          <div class="import-doc-file" :class="{ selected: selectedAudioFiles.length }">
+            <span class="import-doc-file-icon" aria-hidden="true"><AudioLines :size="20" /></span>
+            <div class="import-doc-file-copy">
+              <strong>{{ selectedAudioFiles.length ? (selectedAudioFiles.length === 1 ? selectedAudioFiles[0].name : t(`${selectedAudioFiles.length} audio files selected`, `已选择 ${selectedAudioFiles.length} 个音频文件`)) : t('Choose listening audio', '选择听力音频') }}</strong>
+              <small>{{ t('MP3, M4A, WAV or OGG; multiple files allowed.', '支持 MP3 / M4A / WAV / OGG，可多选。') }}</small>
+            </div>
+            <label class="button secondary compact import-doc-file-button">
+              <input class="sr-only" type="file" accept=".mp3,.m4a,.wav,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/ogg" multiple @change="selectedAudioFiles=Array.from(($event.target as HTMLInputElement).files || [])">
+              {{ selectedAudioFiles.length ? t('Change files', '更换文件') : t('Choose files', '选择文件') }}
+            </label>
+          </div>
           </div></details>
           <div class="import-assist-group" role="group" :aria-label="t('Model assistance', '模型辅助')">
             <p class="import-assist-title">{{ t('Model assistance', '模型辅助') }}</p>
@@ -1043,9 +1064,18 @@ async function exportEsq(includeLabels = false) {
         </div>
         <div v-show="section === 'esq'" class="card">
           <details :open="!esqCurrent" class="document-upload-details"><summary><span class="source-heading"><FileArchive :size="22" /><h2>{{ t('ESQ question bank', 'ESQ 共享题库') }}</h2></span></summary><div class="document-upload-fields">
-          <label class="field"><span>{{ t('Upload an ESQ package', '导入 ESQ 共享题库') }}</span><input type="file" accept=".esq,.zip" @change="selectedEsqFile=($event.target as HTMLInputElement).files?.[0] || null"></label>
+          <div class="import-doc-file" :class="{ selected: selectedEsqFile }">
+            <span class="import-doc-file-icon" aria-hidden="true"><FileArchive :size="20" /></span>
+            <div class="import-doc-file-copy">
+              <strong>{{ selectedEsqFile ? selectedEsqFile.name : t('Choose an ESQ package', '选择 ESQ 题库包') }}</strong>
+              <small>{{ t('ESQ or ZIP package. Packages are previewed first and never replace your library automatically.', '支持 .esq 或 .zip 格式；题库包会先进入预览，不会自动覆盖本地题库。') }}</small>
+            </div>
+            <label class="button secondary compact import-doc-file-button">
+              <input class="sr-only" type="file" accept=".esq,.zip" @change="selectedEsqFile=($event.target as HTMLInputElement).files?.[0] || null">
+              {{ selectedEsqFile ? t('Change file', '更换文件') : t('Choose file', '选择文件') }}
+            </label>
+          </div>
           <button class="button secondary" style="width:100%" :disabled="!selectedEsqFile || busy" @click="uploadEsq"><FileArchive :size="16" />{{ busy ? t('Validating…', '正在校验…') : t('Upload ESQ package', '上传 ESQ 题库包') }}</button>
-          <div class="lead" style="font-size:0.75rem;margin-top:10px">{{ t('Packages are previewed first. Nothing replaces your library automatically.', '题库包会先进入预览，不会自动覆盖本地题库。') }}</div>
 <div v-if="stagedEsqTasks.length" class="staged-tasks">
 <div v-for="task in stagedEsqTasks" :key="task.stage_id" class="staged-task-row">
 <span><b>{{ task.filename }}</b><small>{{ stagedTaskSize(task.archive_bytes) }} · {{ stagedTaskPhase(task) }}</small></span>
@@ -1205,9 +1235,9 @@ async function exportEsq(includeLabels = false) {
         </div>
         </fieldset>
       </section>
-      <div v-if="(section === 'document' && !current?.draft) || (section === 'esq' && !esqCurrent?.preview)" class="card empty illustrated-empty">
-        <img src="/assets/quiet-study-empty.webp" alt="" />
-        <span class="source-heading"><FileUp :size="22" /><strong>{{ t('Waiting for a new paper', '等待一份新试卷') }}</strong></span>
+      <div v-if="(section === 'document' && !current?.draft) || (section === 'esq' && !esqCurrent?.preview)" class="card empty import-waiting-empty">
+        <span class="import-waiting-icon" aria-hidden="true"><FileUp :size="22" /></span>
+        <strong>{{ t('Waiting for a new paper', '等待一份新试卷') }}</strong>
         <p>{{ t('Upload a paper or select an import record to review it here.', '上传或选择一条导入记录后，在这里校对题库。') }}</p>
       </div>
     </div>
@@ -1444,7 +1474,11 @@ async function exportEsq(includeLabels = false) {
 .source-heading{display:flex;align-items:center;gap:12px;min-width:0}.source-heading>svg{box-sizing:content-box;width:18px;height:18px;padding:9px;border-radius:5px;background:var(--primary-soft);color:var(--primary);flex:0 0 auto}.source-heading h2,.source-heading h3{margin:0;color:var(--ink);font-family:var(--font-display);font-size:1rem;font-weight:600;letter-spacing:-.01em;line-height:1.35}
 .import-page .import-source-grid,.import-page .import-review-grid{grid-template-columns:minmax(0,1fr)}.import-page .import-source-grid>:first-child{grid-row:auto}
 .document-upload-details summary,.import-attachments summary{cursor:pointer;font-weight:650;min-height:44px;align-content:center}.document-upload-details summary>.source-heading{display:inline-flex;vertical-align:middle}.document-upload-fields{display:grid;gap:14px;padding-top:12px}
-.import-page .question-label-workspace{margin-top:0}.import-page .illustrated-empty .source-heading{justify-content:center}
+.import-page .question-label-workspace{margin-top:0}
+.import-waiting-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:220px;padding:32px 24px;border-style:dashed;text-align:center}
+.import-waiting-icon{width:44px;height:44px;margin-bottom:4px;display:grid;place-items:center;border:1px solid var(--line);border-radius:11px;background:var(--bg-soft);color:var(--muted)}
+.import-waiting-empty strong{color:var(--ink);font-family:var(--font-display);font-size:.98rem;font-weight:650;letter-spacing:-.015em}
+.import-waiting-empty p{margin:0;max-width:430px;color:var(--muted);font-family:var(--font-ui);font-size:.82rem;line-height:1.6}
 .import-page :deep(.api-model-row){flex-wrap:wrap;gap:12px}.import-page :deep(.api-model-row>span){min-width:0;overflow-wrap:anywhere}.import-page :deep(.draft-unit-head){flex-wrap:wrap}
 .import-doc-file{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px;border:1px dashed var(--line-strong);border-radius:8px;background:var(--surface);transition:border-color .18s ease,background-color .18s ease}
 .import-doc-file.selected{border-style:solid;border-color:color-mix(in srgb,var(--primary) 34%,var(--line));background:var(--primary-faint)}

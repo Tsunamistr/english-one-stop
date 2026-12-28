@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckSquare, MoveRight, PenLine, Play, Trash2, X } from 'lucide-vue-next'
+import { CheckSquare, LibraryBig, MoveRight, PenLine, Play, Trash2, X } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { del, get, post } from '../api'
@@ -179,7 +179,7 @@ async function deleteSelected() {
       </article>
     </div>
     <div v-else class="card empty illustrated-empty">
-      <img src="/assets/quiet-study-empty.webp" alt="" />
+      <span class="empty-icon" aria-hidden="true"><LibraryBig :size="22" /></span>
       <strong>{{ t('Your library is empty', '题库还是空的') }}</strong>
       <p>{{ emptyHint }}</p>
       <RouterLink class="button compact empty-action" to="/imports">{{ t('Open Import', '前往导入题库') }}</RouterLink>
