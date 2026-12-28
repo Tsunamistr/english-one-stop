@@ -876,7 +876,57 @@ html:root body #app .library-toolbar .button,
 html:root body #app .paper-toolbar .button { border-radius: 5px; }
 
 /* ---- Vocabulary refinements --------------------------------------------- */
-html:root body #app .vocab-head-actions .button { border-radius: 6px; }
+/* Header shortcuts: compact, quieter buttons so they sit alongside the
+   text-only Daily Study action instead of towering over it. */
+@media (min-width: 421px) {
+  html:root body #app .vocab-head-actions { gap: 8px; }
+  html:root body #app .vocab-head-actions .button {
+    min-height: 38px;
+    padding: 5px 12px;
+    gap: 6px;
+    border-radius: 6px;
+    font-size: .84rem;
+    font-weight: 540;
+    line-height: 1.25;
+  }
+  html:root body #app .vocab-head-actions .button > svg { width: 15px; height: 15px; }
+  html:root body #app .vocab-head-actions .button:not(.secondary):not(.ghost) {
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    color: var(--primary);
+    box-shadow: none;
+  }
+  html:root body #app .vocab-head-actions .button:not(.secondary):not(.ghost):hover:not(:disabled),
+  html:root body #app .vocab-head-actions .button:not(.secondary):not(.ghost):focus-visible {
+    background: color-mix(in srgb, var(--primary) 24%, transparent);
+    color: var(--primary-hover);
+    box-shadow: none;
+    transform: none;
+  }
+  html:root body #app .vocab-head-actions .button.secondary {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--ink) 36%, transparent);
+    color: var(--ink);
+  }
+  html:root body #app .vocab-head-actions .button.secondary:hover:not(:disabled),
+  html:root body #app .vocab-head-actions .button.secondary:focus-visible {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+    border-color: color-mix(in srgb, var(--ink) 60%, transparent);
+    color: var(--ink);
+    box-shadow: none;
+    transform: none;
+  }
+  html:root body #app .vocab-head-actions .button.ghost {
+    padding: 5px 0 5px 8px;
+    color: var(--muted);
+  }
+  html:root body #app .vocab-head-actions .button.ghost:hover:not(:disabled),
+  html:root body #app .vocab-head-actions .button.ghost:focus-visible {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+    color: var(--ink);
+    box-shadow: none;
+    transform: none;
+  }
+}
 html:root body #app .vocabulary-page .vocab-stat-chip {
   font-family: var(--font-ui);
   font-size: .84rem;
