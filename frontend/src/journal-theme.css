@@ -138,18 +138,19 @@ html:root body #app .sidebar {
   border-right: 1px solid var(--line-strong);
   box-shadow: -5px 0 0 -4px var(--line) inset;
 }
-html:root body #app .brand { gap: 12px; padding: 2px 4px 26px; align-items: center; }
+html:root body #app .brand { gap: 9px; padding: 2px 4px 26px; align-items: center; }
 html:root body #app .brand-mark {
-  width: 40px;
-  height: 40px;
-  flex-basis: 40px;
+  width: 43px;
+  height: 43px;
+  flex-basis: 43px;
   border-radius: 5px;
   background: var(--ink);
   color: var(--surface);
   box-shadow: 3px 3px 0 var(--marker);
   overflow: visible;
+  transform: translateY(-2.75px);
 }
-html:root body #app .brand-mark svg { width: 21px; height: 21px; stroke-width: 1.65; }
+html:root body #app .brand-mark svg { width: 22px; height: 22px; stroke-width: 1.65; }
 html:root body #app .brand strong {
   color: var(--ink);
   font-family: var(--font-editorial);
