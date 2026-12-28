@@ -845,6 +845,7 @@ html:root body #app .paper-card .paper-actions .button.paper-primary-action.seco
   fill: currentColor;
   stroke: currentColor;
   stroke-width: 1.5;
+  transform: translateX(0.75px);
 }
 html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:hover:not(:disabled),
 html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:focus-visible {
