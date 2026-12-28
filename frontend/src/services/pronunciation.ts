@@ -111,9 +111,25 @@ export function loadSpeechStatus(): Promise<void> {
   return statusRequest
 }
 
-export async function speak(text: string, accent: SpeechAccent, ownerId: string) {
+export async function speak(
+  text: string,
+  accent: SpeechAccent,
+  ownerId: string,
+  options: { quietPlaybackBlock?: boolean } = {},
+) {
   const value = text.trim()
   if (!value || !ownerId) return
+  // Auto-pronunciation passes quietPlaybackBlock so a browser that blocks
+  // playback before the first click stays silent instead of showing an error.
+  const blocked = () => {
+    if (options.quietPlaybackBlock) {
+      speech.state = 'idle'
+      speech.error = ''
+    } else {
+      speech.state = 'error'
+      speech.error = t('The browser blocked playback. Click again to play.', '浏览器拦截了播放，请再点一次')
+    }
+  }
   const canReuse = Boolean(
     loadedClip
     && audio
@@ -133,10 +149,7 @@ export async function speak(text: string, accent: SpeechAccent, ownerId: string)
       await audio.play()
       if (token === serial && speech.ownerId === ownerId) speech.state = 'playing'
     } catch {
-      if (token === serial && speech.ownerId === ownerId) {
-        speech.state = 'error'
-        speech.error = t('The browser blocked playback. Click again to play.', '浏览器拦截了播放，请再点一次')
-      }
+      if (token === serial && speech.ownerId === ownerId) blocked()
     }
     return
   }
@@ -189,10 +202,7 @@ export async function speak(text: string, accent: SpeechAccent, ownerId: string)
       await audio.play()
       if (token === serial && speech.ownerId === ownerId) speech.state = 'playing'
     } catch {
-      if (token === serial && speech.ownerId === ownerId) {
-        speech.state = 'error'
-        speech.error = t('The browser blocked playback. Click again to play.', '浏览器拦截了播放，请再点一次')
-      }
+      if (token === serial && speech.ownerId === ownerId) blocked()
     }
   } catch (error) {
     if (token !== serial) return

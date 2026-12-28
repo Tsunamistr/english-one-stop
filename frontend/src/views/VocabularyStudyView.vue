@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowRight, BookOpen, BookOpenCheck, Check, RefreshCw, X } from 'lucide-vue-next'
 import PronunciationButtons from '../components/PronunciationButtons.vue'
 import { get, post } from '../api'
 import { apiErrorText } from '../services/apiErrorText'
-import { loadSpeechStatus, voiceStatus } from '../services/pronunciation'
+import { loadSpeechStatus, speak, stop, voiceStatus } from '../services/pronunciation'
 import { playKnownChime, unlockFeedbackSound } from '../services/feedbackSound'
 import { useUiLanguage } from '../services/uiLanguage'
 
@@ -32,6 +32,10 @@ let disposed = false
 let sessionToken = 0
 // How long the meaning stays on screen after "Know it" before the next word.
 const KNOWN_PREVIEW_MS = 500
+// Shared with PronunciationButtons so the button mirrors auto-play state.
+const STUDY_VOICE_OWNER = 'vocab-study-card'
+let autoSpeakTimer: number | undefined
+let lastAutoWord = ''
 
 const books = computed(() => overview.value.books || [])
 const currentBook = computed(() => books.value.find((book: any) => book.key === bookKey.value) || null)
@@ -57,6 +61,43 @@ const revealedMeanings = computed<string[]>(() => {
 function bookLabel(book: any) { return uiLanguage.value === 'en' ? book.label_en : book.label_zh }
 function tagLabel(tag: any) { return uiLanguage.value === 'en' ? tag.en : tag.zh }
 function formLabel(form: any) { return uiLanguage.value === 'en' ? form.label_en : form.label_zh }
+
+// Pronounce each word as it appears. Before the first click a browser may block
+// audio; that attempt stays quiet and the next word (after an answer) plays.
+watch(
+  () => [
+    current.value?.word || '',
+    index.value,
+    phase.value,
+    loading.value,
+    sessionLoading.value,
+    finished.value,
+    voiceStatus.loaded,
+    voiceStatus.available,
+  ] as const,
+  ([word, , currentPhase, isLoading, isSessionLoading, isFinished, statusLoaded, statusAvailable]) => {
+    if (disposed) return
+    if (autoSpeakTimer !== undefined) {
+      window.clearTimeout(autoSpeakTimer)
+      autoSpeakTimer = undefined
+    }
+    const canSpeak = currentPhase === 'question' && !isLoading && !isSessionLoading && !isFinished
+      && Boolean(word) && statusLoaded && statusAvailable
+    if (!canSpeak) {
+      lastAutoWord = ''
+      if (currentPhase !== 'question' || isFinished || isLoading || isSessionLoading) void stop(STUDY_VOICE_OWNER)
+      return
+    }
+    if (word === lastAutoWord) return
+    lastAutoWord = word
+    autoSpeakTimer = window.setTimeout(() => {
+      autoSpeakTimer = undefined
+      if (disposed) return
+      // The accent list is advertised by the local speech backend (US).
+      void speak(word, voiceStatus.accents[0] || 'us', STUDY_VOICE_OWNER, { quietPlaybackBlock: true })
+    }, 140)
+  },
+)
 
 async function loadOverview() {
   const result: any = await get('/vocabulary/study/overview')
@@ -200,7 +241,12 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   disposed = true
+  if (autoSpeakTimer !== undefined) {
+    window.clearTimeout(autoSpeakTimer)
+    autoSpeakTimer = undefined
+  }
   window.removeEventListener('keydown', keys)
+  void stop(STUDY_VOICE_OWNER)
 })
 </script>
 
@@ -278,7 +324,7 @@ onBeforeUnmount(() => {
             <h2>{{ phase === 'revealed' ? (lastResult?.word || current.word) : current.word }}</h2>
             <div class="vocab-study-phonetic">
               <span v-if="current.phonetic">{{ current.phonetic }}</span>
-              <PronunciationButtons v-if="voiceStatus.loaded && voiceStatus.available" :text="current.word" owner-id="vocab-study-card" :disabled="saving" />
+              <PronunciationButtons v-if="voiceStatus.loaded && voiceStatus.available" :text="current.word" :owner-id="STUDY_VOICE_OWNER" :disabled="saving" />
             </div>
           </div>
 
