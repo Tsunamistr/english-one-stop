@@ -810,6 +810,37 @@ html:root body #app .paper-card .lead { color: var(--muted); font-size: .82rem; 
 html:root body #app .paper-card .paper-card-head svg { color: var(--primary); opacity: .9; }
 html:root body #app .paper-card .paper-actions { gap: 8px; padding-top: 16px; }
 html:root body #app .paper-card .paper-actions .button { min-height: 40px; padding: 7px 13px; border-radius: 5px; font-size: .82rem; }
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary {
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--primary);
+  font-family: var(--font-ui);
+  font-size: .84rem;
+  font-weight: 600;
+}
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary > svg { color: currentColor; }
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:hover,
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:focus-visible {
+  background: transparent;
+  color: var(--primary-hover);
+  box-shadow: none;
+  transform: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+html:root body #app .paper-card .paper-actions .button.paper-primary-action.secondary:disabled {
+  opacity: .48;
+  color: var(--muted);
+}
 html:root body #app .library-page .option-sheet-trigger { border-radius: 6px; border-color: var(--line-strong); background: var(--surface); }
 html:root body #app .library-toolbar .button,
 html:root body #app .paper-toolbar .button { border-radius: 5px; }
