@@ -849,6 +849,20 @@
   - 真实库备份：`exam-2025-en2/work/question_bank.before-2025-en2-subjective.db`（5,771,264B）；先在实际库副本上跑 `validate_whole_package(paper_id=34)`（mode attach、new 3、errors/warnings 空）与导入，再经真实后端 `POST /api/paper-packages/validate` + `/import` 绑定 paper 34 创建 3 题（`subjective_created=3`，生成主观题图片 `edcd9be8….png`，30,841B）。
 - **验证**：真实 `/api/startup`（active=考研英语二）返回 `subjective_type_counts {translation:1, writing:2}`、`subjective_targets.subjective = {question_id:6, paper_id:34, paper_title:"2025年英语二真题", kind:"translation"}`；实际主页（暗色英文，只读 + mock 登录，0 写请求、0 overflow、0 console error）显示 4 行：Cloze 320 / Reading 320 / Part B 80 / **Subjective 3 questions**，悬停提示 `Opens 2025 Postgraduate English II at its first subjective question; switch tabs for the rest`，整块 357.3px / 文件夹 349.3px 不变。隔离临时后端上用 Playwright 点击 Subjective：进入 `/practice/2?subjective=6`，标签栏 9 项（6 客观 + `2025 English II · Translation / Writing A / Writing B`），默认定位翻译且题干 1072 字符；切到 Writing A 显示邮件题面；Writing B 显示 720.6×414.1 的图表原图（natural 1857×1065，HTTP 200）与 Directions。临时后端与数据已清理。截图 `home-en2-subjective-live-dark-en.png`、`home-en2-workbench-live-dark-en.png`、`practice-en2-subjective-translation-dark-en.png`、`practice-en2-subjective-writing-b-dark-en.png`。
 
+### 第八十七轮：单词发音优先使用在线词典音频并本地缓存，本地模型保留为离线回退（2026-12-29）
+
+- **反馈**：当前本地 VITS 模型读单个词时偶尔像“从句子中截取”，不够干净；询问是否有更好的模型，或直接用现成发音音频。
+- **选型判断**：
+  - 现成离线音频包没有许可证干净、覆盖 4800+ 考纲词的免费整套（Wiktionary 等零散且多为 CC BY-SA 需逐条署名），不适合直接打进仓库。
+  - 更换更大的本地模型（Piper high / Kokoro 等 60–300MB）仍是句子级 TTS，体积和首载时间都会明显增加，不能保证解决单词韵律问题。
+  - 单个词的词典录音（有道公开发音接口 `https://dict.youdao.com/dictvoice?audio=<word>&type=2`，US）实测 250–400ms、约 12KB MP3，清晰独立；因此做「在线词典音频优先 + 本机缓存 + 离线回退本地 sherpa 模型」，短语与句子继续走本地模型。
+- **后端**：
+  - `backend/app/services/speech.py`：新增 `word_audio()`、`_download_word_audio()`、`online_word_audio_enabled()`、`detect_audio_media_type()`；仅接受单个英文词 `[A-Za-z][A-Za-z'’-]{0,47}`；缓存目录 `DATA_DIR/speech_audio/<sha256(accent:word)>.audio`（原子写入，同名复用，缓存命中不发网络请求）；下载超时 connect 1.4s / 总 2.4s，校验 HTTP 200、大小 512B–512KB 与音频魔数（ID3/MPEG/WAV/MP4/Ogg）；网络或接口失败后进入 60s 冷却（避免离线时每个词都等超时）；环境变量 `ENGLISH_PRACTICE_SPEECH_ONLINE=0` 可关闭在线查询。失败抛 `WordAudioUnavailable`（503，`speech_word_audio_unavailable`），非单词/非法输入抛 400 `speech_not_single_word`。
+  - `backend/app/routers/speech.py`：新增 `GET /api/speech/word?text=...&accent=us`，返回 `audio/mpeg`（按内容识别）并带 `X-Speech-Source: online|cache`；原 `POST /api/speech/synthesize`（本地 WAV）保持不变，既有测试全部兼容。
+  - 新增 `tests/test_word_audio.py`（6 项）：下载后缓存复用不再联网、网络失败 503 + 冷却、非法负载/HTTP 错误、仅接受单词、环境变量禁用、路由返回 MP3/缓存头/400 错误；`tests.test_word_audio + tests.test_speech_policy + tests.test_speech` 共 19 项通过（1 项 GB 模型按预期跳过）。
+- **前端（`services/pronunciation.ts`）**：`speak()` 在进入离线合成前先对单个英文词 `GET /api/speech/word`；返回 2xx 且 `content-type` 为 `audio/*`、体积 >512B 时直接播放 MP3；任何非 2xx/网络错误静默回退 `POST /api/speech/synthesize`（AbortError 照常吞掉）；多词短语/句子不请求词典接口；`quietPlaybackBlock` 逻辑保持不变。
+- **验证**：真实后端 `/api/speech/word?text=community&accent=us` 首次 200 `audio/mpeg` 12333B、`source=online`，第二次 `source=cache`，缓存文件 `eb65eecd…audio` 12333B。Playwright（mock 学习接口、真实后端发音，自动播放策略允许）：背单词首词自动播放只发 `GET /api/speech/word?text=community&accent=us`（命中 cache，MP3）→ `play()` ok，点击 US 重播同样走词典接口；拦截 `/api/speech/word` 返回 503 时自动回退到 `POST /api/speech/synthesize` 返回 audio/wav（`community`、`approach` 各一次）并 `play()` 均 ok、页面无错误提示；0 console/page error。`pnpm run build` 通过。截图未变（样式未改）；前端本次无视觉变化。
+
 ## 构建
 
 在 `frontend` 目录执行：
