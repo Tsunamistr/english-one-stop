@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import time
 from collections import OrderedDict
 import importlib.util
 import io
@@ -10,17 +11,32 @@ import struct
 import threading
 import wave
 from pathlib import Path
+from urllib.parse import quote
 
-from ..config import ROOT_DIR
+import httpx
+
+from ..config import DATA_DIR, ROOT_DIR
 
 
 TTS_DIR_ENV = "ENGLISH_PRACTICE_TTS_DIR"
+ONLINE_WORD_AUDIO_ENV = "ENGLISH_PRACTICE_SPEECH_ONLINE"
 ACCENT_DIRS = {"us": "en_US", "gb": "en_GB"}
 ALLOWED_ACCENTS = ('us',)
 MAX_CACHE_BYTES = 64 * 1024 * 1024
 MAX_TEXT_CHARS = 80
 MAX_WORDS = 5
 TEXT_PATTERN = re.compile(r"[A-Za-z][A-Za-z'’ .,!?-]*")
+# Single-word dictionary audio (recorded/human-sounding) is used when online;
+# the local sherpa model remains the offline fallback and handles phrases.
+WORD_AUDIO_CACHE_DIR = DATA_DIR / "speech_audio"
+WORD_AUDIO_PATTERN = re.compile(r"[A-Za-z][A-Za-z'’\-]{0,47}")
+WORD_AUDIO_TIMEOUT_SECONDS = 2.4
+WORD_AUDIO_CONNECT_TIMEOUT_SECONDS = 1.4
+WORD_AUDIO_MAX_BYTES = 512 * 1024
+WORD_AUDIO_COOLDOWN_SECONDS = 60.0
+WORD_AUDIO_FALLBACK_URL = "https://dict.youdao.com/dictvoice"
+_online_fail_until = 0.0
+_online_lock = threading.Lock()
 
 
 class SpeechError(Exception):
@@ -39,6 +55,118 @@ class SpeechUnavailable(SpeechError):
 class SpeechAccentUnavailable(SpeechError):
     def __init__(self, accent: str) -> None:
         super().__init__(f"当前版本不提供 {accent} 口音", 503, "speech_accent_unavailable")
+
+
+class WordAudioUnavailable(SpeechError):
+    def __init__(self, message: str = "在线词典发音暂不可用") -> None:
+        super().__init__(message, 503, "speech_word_audio_unavailable")
+
+
+def online_word_audio_enabled() -> bool:
+    value = os.environ.get(ONLINE_WORD_AUDIO_ENV, "1").strip().lower()
+    return value not in {"0", "false", "off", "no"}
+
+
+def detect_audio_media_type(data: bytes) -> str:
+    if data.startswith(b"ID3") or data[:2] in {b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"}:
+        return "audio/mpeg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+        return "audio/wav"
+    if data[4:8] == b"ftyp":
+        return "audio/mp4"
+    if data.startswith(b"OggS"):
+        return "audio/ogg"
+    return ""
+
+
+def _normalize_word(value: str) -> str:
+    word = " ".join(str(value or "").split())
+    if not word:
+        raise SpeechError("请输入要朗读的单词", 400, "speech_text_empty")
+    if not WORD_AUDIO_PATTERN.fullmatch(word):
+        raise SpeechError("词典发音仅支持单个英文单词", 400, "speech_not_single_word")
+    return word
+
+
+def _word_audio_path(word: str, accent: str, cache_dir: Path | None = None) -> Path:
+    directory = cache_dir or WORD_AUDIO_CACHE_DIR
+    digest = hashlib.sha256(f"{accent}:{word.lower()}".encode("utf-8")).hexdigest()
+    return directory / f"{digest}.audio"
+
+
+def _download_word_audio(
+    word: str,
+    accent: str,
+    transport: httpx.BaseTransport | None = None,
+) -> tuple[bytes, str]:
+    type_code = "1" if accent == "gb" else "2"
+    url = f"{WORD_AUDIO_FALLBACK_URL}?audio={quote(word)}&type={type_code}"
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) EnglishOneStop/1.0",
+        "Referer": "https://dict.youdao.com/",
+        "Accept": "audio/mpeg,audio/*;q=0.8,*/*;q=0.5",
+    }
+    timeout = httpx.Timeout(WORD_AUDIO_TIMEOUT_SECONDS, connect=WORD_AUDIO_CONNECT_TIMEOUT_SECONDS)
+    try:
+        with httpx.Client(timeout=timeout, follow_redirects=True, headers=headers, transport=transport) as client:
+            response = client.get(url)
+    except httpx.HTTPError as error:
+        raise WordAudioUnavailable("在线词典发音连接失败") from error
+    if response.status_code != 200:
+        raise WordAudioUnavailable(f"在线词典发音返回 HTTP {response.status_code}")
+    data = response.content
+    media_type = detect_audio_media_type(data)
+    if len(data) < 512 or len(data) > WORD_AUDIO_MAX_BYTES or not media_type:
+        raise WordAudioUnavailable("在线词典发音返回了无效音频")
+    return data, media_type
+
+
+def word_audio(
+    word_text: str,
+    accent: str = "us",
+    *,
+    cache_dir: Path | None = None,
+    transport: httpx.BaseTransport | None = None,
+) -> dict[str, object]:
+    """Single-word pronunciation: online dictionary audio, cached on disk.
+
+    Falls back to the local sherpa model on the client when this raises.
+    """
+    word = _normalize_word(word_text)
+    if accent not in ACCENT_DIRS:
+        raise SpeechError("不支持的口音", 400, "speech_accent_invalid")
+    if not online_word_audio_enabled():
+        raise WordAudioUnavailable("在线词典发音已关闭")
+    path = _word_audio_path(word, accent, cache_dir)
+    try:
+        cached = path.read_bytes()
+    except OSError:
+        cached = b""
+    if cached:
+        media_type = detect_audio_media_type(cached)
+        if len(cached) >= 512 and media_type:
+            return {"audio": cached, "media_type": media_type, "source": "cache", "word": word, "accent": accent}
+    global _online_fail_until
+    with _online_lock:
+        if time.monotonic() < _online_fail_until:
+            raise WordAudioUnavailable("在线词典发音暂不可用")
+    try:
+        data, media_type = _download_word_audio(word, accent, transport)
+    except WordAudioUnavailable:
+        with _online_lock:
+            _online_fail_until = time.monotonic() + WORD_AUDIO_COOLDOWN_SECONDS
+        raise
+    with _online_lock:
+        _online_fail_until = 0.0
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(path.name + f".{os.getpid()}.{threading.get_ident()}.tmp")
+        temporary.write_bytes(data)
+        os.replace(temporary, path)
+    except OSError:
+        # A read-only data directory must not break pronunciation playback.
+        pass
+    return {"audio": data, "media_type": media_type, "source": "online", "word": word, "accent": accent}
 
 
 class SpeechService:

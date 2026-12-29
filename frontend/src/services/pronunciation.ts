@@ -111,6 +111,29 @@ export function loadSpeechStatus(): Promise<void> {
   return statusRequest
 }
 
+const SINGLE_WORD = /^[A-Za-z][A-Za-z'’-]{0,47}$/
+
+// Dictionary recordings sound natural for one isolated word; the backend caches
+// them locally. Any failure (offline, disabled, non-200) quietly falls back to
+// the local offline synthesizer below.
+async function fetchWordAudio(value: string, accent: SpeechAccent, signal: AbortSignal): Promise<Blob | null> {
+  if (!SINGLE_WORD.test(value)) return null
+  try {
+    const response = await fetch(
+      `/api/speech/word?text=${encodeURIComponent(value)}&accent=${encodeURIComponent(accent)}`,
+      { headers: { Accept: 'audio/*' }, signal },
+    )
+    if (!response.ok) return null
+    const type = response.headers.get('content-type') || ''
+    if (!type.startsWith('audio/')) return null
+    const blob = await response.blob()
+    return blob.size > 512 ? blob : null
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    return null
+  }
+}
+
 export async function speak(
   text: string,
   accent: SpeechAccent,
@@ -167,21 +190,25 @@ export async function speak(
   speech.error = ''
 
   try {
-    const response = await fetch('/api/speech/synthesize', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'audio/wav' },
-      body: JSON.stringify({ text: value, accent, request_id: speech.requestId }),
-      signal: controller.signal,
-    })
-    if (!response.ok) {
-      let message = t('Offline pronunciation failed. Please try again.', '离线发音失败，请稍后重试')
-      try {
-        const data = await response.json() as { detail?: unknown }
-        if (typeof data.detail === 'string' && data.detail.trim()) message = data.detail
-      } catch { /* non-JSON error bodies fall back to the generic message. */ }
-      throw new SpeechRequestError(message)
+    let blob = await fetchWordAudio(value, accent, controller.signal)
+    if (token !== serial) return
+    if (!blob) {
+      const response = await fetch('/api/speech/synthesize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'audio/wav' },
+        body: JSON.stringify({ text: value, accent, request_id: speech.requestId }),
+        signal: controller.signal,
+      })
+      if (!response.ok) {
+        let message = t('Offline pronunciation failed. Please try again.', '离线发音失败，请稍后重试')
+        try {
+          const data = await response.json() as { detail?: unknown }
+          if (typeof data.detail === 'string' && data.detail.trim()) message = data.detail
+        } catch { /* non-JSON error bodies fall back to the generic message. */ }
+        throw new SpeechRequestError(message)
+      }
+      blob = await response.blob()
     }
-    const blob = await response.blob()
     if (token !== serial) return
     objectUrl = URL.createObjectURL(blob)
     audio = new Audio(objectUrl)
