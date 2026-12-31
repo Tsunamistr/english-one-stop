@@ -238,20 +238,25 @@ AI Tutor 是可选增强功能，不启用模型也可以完成全部基础刷�
 - **对话房间**：像剧本一样的「通话舞台」而不是聊天气泡；按住圆形按钮或空格说话（16 kHz PCM，每 200 ms 流式上行），松手结束；识别中间结果实时替换显示；AI 流式文字逐字出现并同步语音回复，主按钮在 AI 说话时变为「点击打断」；支持「重播上句」「提示」（优先 AI 给出一句英文 + 中文释义，模型不可用时回退主题关键句型）与「结束对话」。右侧可折叠场景简报显示主题背景、你的目标、对方立场、关键句型、提示和隐私说明。
 - **语气控制**：仅允许 `[happy]`、`[excited]`、`[surprised]`、`[whispering]`、`[sighs]`、`[laughs]` 六个 Seed TTS 3.0 行内标签，由 LLM 按角色人设自然插入；字幕/转写中自动移除标签，TTS 原始文本才保留标签。
 - **复盘**：结束后由对话模型生成中文复盘（整体评价、做得好的地方、可以改进的地方、表达升级「你的原句 → 更自然的说法 → 说明」、本场值得记住的表达、下一步建议）并保存；统计开口时长、发言轮次、平均句长与填充词次数。模型失败或无法解析时自动生成本地统计版复盘（标注为本地生成）。
-- **数据与隐私**：角色、主题、会话、轮次、复盘保存在本地 SQLite（`tutor_roles / tutor_topics / tutor_sessions / tutor_turns`）；会话保存开始时的角色/主题快照，修改或删除自定义角色/主题不影响历史记录，支持「再练一次」按快照新建会话。**不保存录音**，只保留转写、时长和复盘；语音 Key 只存在后端环境变量中。
+- **数据与隐私**：角色、主题、会话、轮次、复盘保存在本地 SQLite（`tutor_roles / tutor_topics / tutor_sessions / tutor_turns`）；会话保存开始时的角色/主题快照，修改或删除自定义角色/主题不影响历史记录，支持「再练一次」按快照新建会话。**不保存录音**，只保留转写、时长和复盘；语音 Key 通过 Windows DPAPI 加密保存在本机数据库（或环境变量），不会回传浏览器。
 
-**语音服务配置（必需）**：AI Tutor 语音使用火山引擎豆包语音，需要先在[豆包语音控制台](https://console.volcengine.com/speech)为对应项目开通「豆包语音合成模型 3.0」和「豆包流式语音识别模型 2.0」，然后在启动后端的终端里设置环境变量（`start-dev.ps1` 会继承当前终端环境）：
+**语音服务配置（软件内或环境变量）**：AI Tutor 语音使用火山引擎豆包语音，需要先在[豆包语音控制台](https://console.volcengine.com/speech)为对应项目开通「豆包语音合成模型 3.0」和「豆包流式语音识别模型 2.0」。之后有两种配置方式：
+
+- **软件内配置（推荐）**：打开 AI Tutor 页面，点击标题栏的语音状态胶囊（「语音服务未配置 / 语音服务已就绪」）或提示条里的「配置语音」按钮，粘贴豆包语音 API Key（UUID 形式）后点「保存并测试」。Key 通过 Windows DPAPI 加密保存在本机数据库 `app_settings`（键 `volc_speech_api_key`），接口只返回是否已配置与来源（`app / env / none`），绝不回传 Key；同一弹窗可「清除已保存 Key」。**软件内保存的 Key 优先于环境变量**，保存后无需重启即可生效。
+- **环境变量（备选）**：在启动后端的终端设置 `VOLC_SPEECH_API_KEY`（`start-dev.ps1` 会继承当前终端环境）；没有软件内 Key 时使用它：
 
 ```powershell
 $env:VOLC_SPEECH_API_KEY = "<豆包语音 API Key，UUID 形式>"
 .\start-dev.ps1
 ```
 
+对应接口：`GET /api/speech/config`、`PUT /api/speech/config`（`{api_key}`）、`DELETE /api/speech/config`、`POST /api/speech/config/test`（握手验证流式 ASR 资源 + 用默认 Sarah 音色合成一个 “Hi” 并丢弃音频）。
+
 - ASR：`wss://openspeech.bytedance.com/api/v3/sauc/bigmodel`，资源 `volc.seedasr.sauc.duration`（流式输入、累积修正，最终结果为权威转写）。
 - TTS：`wss://voice.cn-beijing.volces.com/api/v3/text-to-speech/<voice_id>/streaming-input`，模型 `doubao-seed-tts-3.0`，返回 24 kHz 16-bit 单声道 PCM，由浏览器 WebAudio 排队无缝播放；默认音色 `multi_female_sarah_v3_uranus_bigtts`。
-- 对话模型仍使用「模型与 API」中已配置的默认 profile（需支持 OpenAI 兼容流式输出；非 OpenAI 协议自动回退为一次性回复）；本应用不把该 Key 写入数据库或发送给浏览器。
+- 对话模型仍使用「模型与 API」中已配置的默认 profile（需支持 OpenAI 兼容流式输出；非 OpenAI 协议自动回退为一次性回复）；对话模型 Key 由本机 DPAPI 加密凭据库保存，不会发送给浏览器。
 - **OpenCode Go**：Base URL 填 `https://opencode.ai/inference/go/v1`（只列出 2 个 Go 订阅模型 `deepseek-v4.1-flash` / `deepseek-v4.1-flash-fast`）；不要填 `https://opencode.ai/inference/openai/v1`，那是 Console 按量余额通道，用 Go Key 调 `deepseek-v4.1-flash` 会返回 402（该模型 billed from your balance, not your Go subscription）。后端对 `opencode.ai` 会自动带上 Go 必需的 `x-opencode-session` 请求头（每个会话稳定）。
-- 未配置 `VOLC_SPEECH_API_KEY` 时，界面上方会提示「还差一把语音钥匙」，可浏览角色/主题和历史，但需要配置后才能开始语音对话。
+- 未配置语音 Key 时，界面上方会提示「还差一把语音钥匙」，可浏览角色/主题和历史，配置后才能开始语音对话。
 
 #### 模型与 API 设置
 

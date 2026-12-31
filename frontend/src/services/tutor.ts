@@ -118,8 +118,18 @@ export type TutorSessionSummary = {
 
 export type TutorStatus = {
   speech_available: boolean
+  speech_source?: 'app' | 'env' | 'none'
   ai_available: boolean
   ai_model: string
+}
+
+export type SpeechConfig = {
+  configured: boolean
+  source: 'app' | 'env' | 'none'
+  provider: string
+  tts_model: string
+  asr_resource_id: string
+  default_voice_id: string
 }
 
 export type TutorCorrectionMode = {
@@ -255,6 +265,13 @@ export function topicFromPreset(topic: TutorTopic): TutorTopic {
     key_phrases: [...(topic.key_phrases || [])],
     opening_question: topic.opening_question || '',
   }
+}
+
+export const speechApi = {
+  config: () => get<SpeechConfig>('/speech/config'),
+  save: (apiKey: string) => put<SpeechConfig>('/speech/config', { api_key: apiKey }),
+  clear: () => del<SpeechConfig>('/speech/config'),
+  test: () => post<{ ok: boolean; message: string; config?: SpeechConfig }>('/speech/config/test'),
 }
 
 export const tutorApi = {

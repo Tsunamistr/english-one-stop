@@ -31,12 +31,74 @@ class VolcSpeechError(Exception):
         return self.message
 
 
+SPEECH_CONFIG_KEY = "volc_speech_api_key"
+
+
+def _stored_speech_key() -> str:
+    """Read the DPAPI-encrypted speech key saved from the app settings UI."""
+    try:
+        from contextlib import closing
+        from ..database import connect
+        from ..security import unprotect_text
+
+        with closing(connect()) as connection:
+            row = connection.execute(
+                "SELECT value FROM app_settings WHERE key = ?",
+                (SPEECH_CONFIG_KEY,),
+            ).fetchone()
+        if row is None:
+            return ""
+        encrypted = row["value"] if hasattr(row, "keys") else row[0]
+        if not encrypted:
+            return ""
+        return unprotect_text(str(encrypted)).strip()
+    except Exception:  # noqa: BLE001 - missing/corrupt settings just mean "not configured"
+        return ""
+
+
+def speech_key_source() -> str:
+    if _stored_speech_key():
+        return "app"
+    if os.environ.get(SPEECH_KEY_ENV, "").strip():
+        return "env"
+    return "none"
+
+
 def speech_api_key() -> str:
+    # A key saved in the app overrides the environment variable so users can
+    # change it inside the UI without restarting; clearing it falls back to env.
+    stored = _stored_speech_key()
+    if stored:
+        return stored
     return os.environ.get(SPEECH_KEY_ENV, "").strip()
 
 
 def speech_available() -> bool:
     return bool(speech_api_key())
+
+
+def save_speech_key(connection, api_key: str) -> None:
+    value = str(api_key or "").strip()
+    if not value:
+        raise ValueError("请输入语音 API Key")
+    if len(value) > 512 or any(character.isspace() for character in value):
+        raise ValueError("语音 API Key 格式不正确")
+    from ..security import protect_text
+
+    encrypted = protect_text(value)
+    connection.execute(
+        """
+        INSERT INTO app_settings(key, value) VALUES(?, ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value
+        """,
+        (SPEECH_CONFIG_KEY, encrypted),
+    )
+    connection.commit()
+
+
+def clear_speech_key(connection) -> None:
+    connection.execute("DELETE FROM app_settings WHERE key = ?", (SPEECH_CONFIG_KEY,))
+    connection.commit()
 
 
 def _auth_headers(api_key: str, resource_id: str) -> dict[str, str]:

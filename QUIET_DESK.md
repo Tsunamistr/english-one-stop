@@ -905,6 +905,19 @@
 - 用户实测后选择直接用 DeepSeek 官方 API（首个内容明显更快）。真实库先备份到 `../english-practice-machine-design/tutor-mvp/backup-before-deepseek-official-switch/`，然后停用本地模型与 OpenCode Go（保留 OpenCode Go 的配置和 Key），新增并设为默认：`DeepSeek 官方 · V4.1 Flash`（profile 4，`https://api.deepseek.com`，`deepseek-flash`，`openai-chat`，temperature 0.2，max_tokens 4096），Key 通过既有 DPAPI sidecar 保存（来自环境变量 `DEEPSEEK_API_KEY`）。
 - 验证：真实库默认 profile 的 `chat_completion` 返回 `OK`；`stream_chat_completion` 首个 content 约 **821ms**（OpenCode Go 的 `deepseek-v4.1-flash` 约 2.2s、fast 版约 1.36s），完整回复约 877ms。AI Tutor 仍通过官方 profile 调用（`provider_session` 只对 opencode.ai 生效，不影响官方接口）。
 
+### 第八十八轮补充三：语音模型支持在软件内配置（2026-12-31）
+
+- **需求**：用户问如何「在软件里面」配置语音模型；此前 `VOLC_SPEECH_API_KEY` 只能通过环境变量配置，软件界面没有入口。
+- **后端**：
+  - `services/volc_speech.py`：`speech_api_key()` 优先读取 `app_settings` 中的 `volc_speech_api_key`（经 `security.protect_text` DPAPI 加密存储），没有时回退 `VOLC_SPEECH_API_KEY`；新增 `save_speech_key()` / `clear_speech_key()` / `speech_key_source()`（`app / env / none`）；`speech_available()` 据此判断。每次读取 1 次本地 SQLite 查询，无跨库缓存泄漏。
+  - `routers/speech.py`：新增 `GET /api/speech/config`、`PUT /api/speech/config`（只返回 configured/source 与模型信息，不回传 Key）、`DELETE /api/speech/config`、`POST /api/speech/config/test`（先 `AsrSession.connect()` 握手校验流式识别资源后关闭且不上传音频，再用 Sarah 合成 “Hi” 验证 Seed TTS 3.0，丢弃音频）。Key 为空/含空白返回 400。
+  - `services/tutor.py`：`tutor_status` 增加 `speech_source`，AI Tutor bootstrap 状态可用。
+  - `tests/test_tutor.py` 新增 `SpeechConfigApiTests` 3 项：保存后加密存储且响应/GET 均不含明文 Key、bootstrap 状态变为 available/source=app；环境变量回退与软件内 Key 优先/清除后回退；空 Key、含空格 Key、未配置时测试接口均 400。`tests.test_tutor` 18 项通过。
+- **前端（`views/TutorView.vue`、`services/tutor.ts`）**：
+  - 顶部语音状态胶囊改为可点击按钮（带钥匙图标）；未配置提示条增加「配置语音」按钮；点击打开「配置语音模型」弹窗：显示固定模型 `Seed TTS 3.0 / 流式语音识别 2.0`、当前来源（软件内已保存 / 环境变量 / 未配置）、四步开通与获取 Key 指引、密码输入框、`保存并测试`（PUT 后自动 POST test 并刷新 bootstrap）、`清除已保存 Key`（仅来源为 app 时显示）。
+  - 保存成功后弹窗显示「语音识别与语音合成连接成功」并更新顶部「语音服务已就绪」、隐藏提示条、启用「开始对话」；保存的 Key 输入后即清空不保留在页面。
+- **验证**：临时数据目录副本 + 临时后端 8799（不设 `VOLC_SPEECH_API_KEY`）用真实豆包语音 Key 走浏览器（Chrome headless CDP）实测：初始 `Voice not configured` 且开始按钮禁用；点击状态胶囊打开弹窗；粘贴 Key → 保存并测试 → 成功提示；`Voice ready`、提示条消失、开始按钮启用；重开弹窗点「清除已保存 Key」→ 回到未配置。截图 `../english-practice-machine-design/tutor-mvp/10-speech-config-note.png`、`11-speech-config-modal.png`、`12-speech-config-verified.png`；`pnpm run build` 通过。临时后端、Chrome 配置与临时数据已清理，真实库未被测试写入 Key。
+
 ## 构建
 
 在 `frontend` 目录执行：

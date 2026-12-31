@@ -362,5 +362,85 @@ class VolcProtocolHelperTests(unittest.TestCase):
         self.assertEqual(parsed["payload"]["result"]["text"], "hello")
 
 
+class SpeechConfigApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.temp = TemporaryDirectory()
+        database_path = Path(cls.temp.name) / "speech-config-test.db"
+        cls.db_patch = patch("backend.app.database.DATABASE_PATH", database_path)
+        cls.db_patch.start()
+        from backend.app.database import initialize_database
+        from backend.app.main import app
+
+        initialize_database()
+        cls.client = TestClient(app)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.client.close()
+        cls.db_patch.stop()
+        try:
+            cls.temp.cleanup()
+        except PermissionError:
+            pass
+
+    def tearDown(self) -> None:
+        with patch.dict(os.environ, {"VOLC_SPEECH_API_KEY": ""}):
+            self.client.delete("/api/speech/config")
+
+    def test_saved_key_is_encrypted_and_never_returned(self) -> None:
+        secret = "11111111-2222-3333-4444-555555555555"
+        with patch.dict(os.environ, {"VOLC_SPEECH_API_KEY": ""}):
+            initial = self.client.get("/api/speech/config")
+            self.assertEqual(initial.status_code, 200)
+            self.assertFalse(initial.json()["configured"])
+            self.assertEqual(initial.json()["source"], "none")
+
+            saved = self.client.put("/api/speech/config", json={"api_key": secret})
+            self.assertEqual(saved.status_code, 200, saved.text)
+            self.assertTrue(saved.json()["configured"])
+            self.assertEqual(saved.json()["source"], "app")
+            self.assertNotIn(secret, saved.text)
+            self.assertEqual(saved.json()["tts_model"], "doubao-seed-tts-3.0")
+
+            read = self.client.get("/api/speech/config")
+            self.assertEqual(read.json()["source"], "app")
+            self.assertNotIn(secret, read.text)
+            bootstrap = self.client.get("/api/tutor/bootstrap").json()
+            self.assertTrue(bootstrap["status"]["speech_available"])
+            self.assertEqual(bootstrap["status"]["speech_source"], "app")
+
+            from backend.app.database import connect
+            with connect() as connection:
+                row = connection.execute("SELECT value FROM app_settings WHERE key = 'volc_speech_api_key'").fetchone()
+            self.assertIsNotNone(row)
+            self.assertNotEqual(row["value"], secret)
+            self.assertNotIn(secret, str(row["value"]))
+
+            cleared = self.client.delete("/api/speech/config")
+            self.assertEqual(cleared.status_code, 200)
+            self.assertFalse(cleared.json()["configured"])
+            self.assertEqual(cleared.json()["source"], "none")
+
+    def test_env_fallback_and_app_key_priority(self) -> None:
+        secret = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        with patch.dict(os.environ, {"VOLC_SPEECH_API_KEY": "env-speech-key"}):
+            env_config = self.client.get("/api/speech/config").json()
+            self.assertTrue(env_config["configured"])
+            self.assertEqual(env_config["source"], "env")
+            self.client.put("/api/speech/config", json={"api_key": secret})
+            app_config = self.client.get("/api/speech/config").json()
+            self.assertEqual(app_config["source"], "app")
+            self.client.delete("/api/speech/config")
+            fallback_config = self.client.get("/api/speech/config").json()
+            self.assertEqual(fallback_config["source"], "env")
+
+    def test_empty_key_and_missing_key_test_are_rejected(self) -> None:
+        with patch.dict(os.environ, {"VOLC_SPEECH_API_KEY": ""}):
+            self.assertEqual(self.client.put("/api/speech/config", json={"api_key": "   "}).status_code, 400)
+            self.assertEqual(self.client.put("/api/speech/config", json={"api_key": "has space"}).status_code, 400)
+            self.assertEqual(self.client.post("/api/speech/config/test").status_code, 400)
+
+
 if __name__ == "__main__":
     unittest.main()

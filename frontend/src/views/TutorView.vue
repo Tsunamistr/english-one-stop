@@ -8,12 +8,14 @@ import {
   Copy,
   Edit3,
   History,
+  KeyRound,
   LibraryBig,
   Lightbulb,
   LoaderCircle,
   MessageSquareText,
   Mic,
   Plus,
+  ShieldCheck,
   RefreshCw,
   RotateCcw,
   Search,
@@ -38,6 +40,7 @@ import {
   formatSessionDate,
   monogram,
   roleFromPreset,
+  speechApi,
   topicFromPreset,
   tutorApi,
   voiceLabel,
@@ -91,6 +94,12 @@ type ConfirmState = { kind: 'role' | 'topic' | 'session'; id: number; title: str
 const confirmState = ref<ConfirmState | null>(null)
 const deleting = ref(false)
 
+const speechModalOpen = ref(false)
+const speechKeyInput = ref('')
+const speechBusy = ref(false)
+const speechModalError = ref('')
+const speechModalNotice = ref('')
+
 const topicFilter = ref(ALL_CATEGORIES)
 
 const roles = computed(() => data.value?.roles ?? [])
@@ -101,6 +110,11 @@ const voices = computed(() => data.value?.voices ?? [])
 const status = computed(() => data.value?.status ?? { speech_available: false, ai_available: false, ai_model: '' })
 const speechReady = computed(() => Boolean(status.value.speech_available))
 const aiReady = computed(() => Boolean(status.value.ai_available))
+const speechSource = computed<'app' | 'env' | 'none'>(() => {
+  const source = status.value.speech_source
+  if (source === 'app' || source === 'env' || source === 'none') return source
+  return speechReady.value ? 'env' : 'none'
+})
 
 const selectedRole = computed(() => roles.value.find(role => role.id === selectedRoleId.value) || null)
 const selectedTopic = computed(() => topics.value.find(topic => topic.id === selectedTopicId.value) || null)
@@ -471,6 +485,54 @@ function formatRoleSpeed(speed: number) {
   return `${Number(speed || 1).toFixed(2)}×`
 }
 
+function openSpeechModal() {
+  speechModalOpen.value = true
+  speechKeyInput.value = ''
+  speechModalError.value = ''
+  speechModalNotice.value = ''
+}
+
+async function saveSpeechConfig() {
+  if (speechBusy.value) return
+  const key = speechKeyInput.value.trim()
+  if (!key) {
+    speechModalError.value = t('Paste your Doubao Speech API Key first.', '请先粘贴火山引擎豆包语音 API Key。')
+    return
+  }
+  speechBusy.value = true
+  speechModalError.value = ''
+  speechModalNotice.value = ''
+  try {
+    await speechApi.save(key)
+    speechKeyInput.value = ''
+    await loadBootstrap()
+    const result = await speechApi.test()
+    speechModalNotice.value = result.message || t('Saved and verified.', '已保存并验证通过。')
+  } catch (cause) {
+    speechModalError.value = apiErrorText(cause)
+    await loadBootstrap()
+  } finally {
+    speechBusy.value = false
+  }
+}
+
+async function clearSpeechConfig() {
+  if (speechBusy.value) return
+  speechBusy.value = true
+  speechModalError.value = ''
+  speechModalNotice.value = ''
+  try {
+    await speechApi.clear()
+    speechKeyInput.value = ''
+    speechModalNotice.value = t('Saved in-app key removed.', '已清除软件内保存的语音 Key。')
+    await loadBootstrap()
+  } catch (cause) {
+    speechModalError.value = apiErrorText(cause)
+  } finally {
+    speechBusy.value = false
+  }
+}
+
 onMounted(() => { void loadBootstrap(true) })
 </script>
 
@@ -502,10 +564,17 @@ onMounted(() => { void loadBootstrap(true) })
           <p class="lead">{{ t('Choose a role, pick a topic, and start talking. Every conversation ends with a practical review.', '选一个角色，定一个主题，开口聊起来。每次对话结束后都会得到一份可操作的复盘。') }}</p>
         </div>
         <div class="tutor-head-side">
-          <span class="tutor-status-pill" :class="{ 'is-ok': speechReady }">
+          <button
+            class="tutor-status-pill is-button"
+            :class="{ 'is-ok': speechReady }"
+            type="button"
+            :title="t('Configure the speech model (Volcengine Doubao Speech)', '配置语音模型（火山引擎豆包语音）')"
+            @click="openSpeechModal"
+          >
             <span class="tutor-status-dot" aria-hidden="true"></span>
             {{ speechReady ? t('Voice ready', '语音服务已就绪') : t('Voice not configured', '语音服务未配置') }}
-          </span>
+            <KeyRound :size="13" />
+          </button>
           <span class="tutor-status-pill" :class="{ 'is-ok': aiReady }">
             <span class="tutor-status-dot" aria-hidden="true"></span>
             {{ aiReady ? (status.ai_model || t('Chat model ready', '对话模型已就绪')) : t('No chat model', '对话模型未配置') }}
@@ -529,9 +598,10 @@ onMounted(() => { void loadBootstrap(true) })
         <div v-if="!speechReady && data" class="tutor-config-note">
           <Lightbulb :size="17" />
           <div>
-            <strong>{{ t('Speech service is not configured yet', '还差一把语音钥匙') }}</strong>
-            <p>{{ t('Set the environment variable VOLC_SPEECH_API_KEY (Volcengine Doubao Speech API Key) before starting the backend, then restart the app. The key stays on the backend and is never sent to the browser.', '请在启动后端前设置环境变量 VOLC_SPEECH_API_KEY（火山引擎豆包语音 API Key），然后重启应用。密钥只保存在后端，不会发送到浏览器。') }}</p>
+            <strong>{{ t('Configure the speech model to start talking', '还差一把语音钥匙') }}</strong>
+            <p>{{ t('Click “Configure speech” and paste a Volcengine Doubao Speech API Key. It is encrypted on this device and used only by the local backend. Advanced users can still set VOLC_SPEECH_API_KEY instead.', '点击右侧「配置语音」填入火山引擎豆包语音 API Key 即可启用；它会加密保存在本机，只由本地后端使用。也可以在启动前设置环境变量 VOLC_SPEECH_API_KEY。') }}</p>
           </div>
+          <button class="button compact" type="button" @click="openSpeechModal"><KeyRound :size="15" />{{ t('Configure speech', '配置语音') }}</button>
         </div>
         <div v-if="!aiReady && data" class="tutor-config-note">
           <MessageSquareText :size="17" />
@@ -1082,6 +1152,65 @@ onMounted(() => { void loadBootstrap(true) })
       </section>
     </div>
 
+    <!-- ============ SPEECH CONFIG ============ -->
+    <div v-if="speechModalOpen" class="tutor-overlay" @click.self="speechModalOpen = false">
+      <section class="tutor-modal is-speech card" role="dialog" aria-modal="true" :aria-label="t('Configure speech model', '配置语音模型')">
+        <header class="tutor-modal-head">
+          <div>
+            <p class="eyebrow">SPEECH · VOLCENGINE DOUBAO</p>
+            <h2>{{ t('Configure speech model', '配置语音模型') }}</h2>
+          </div>
+          <button class="tutor-icon-btn" type="button" :aria-label="t('Close', '关闭')" @click="speechModalOpen = false"><X :size="18" /></button>
+        </header>
+
+        <div class="tutor-speech-models">
+          <span class="tutor-speech-model"><b>TTS</b>{{ t('Seed TTS 3.0', 'Seed TTS 3.0') }} · doubao-seed-tts-3.0</span>
+          <span class="tutor-speech-model"><b>ASR</b>{{ t('Streaming ASR 2.0', '流式语音识别 2.0') }} · volc.seedasr.sauc.duration</span>
+        </div>
+
+        <div class="tutor-speech-source" :class="`is-${speechSource}`">
+          <ShieldCheck :size="16" />
+          <span v-if="speechSource === 'app'">{{ t('An API key is saved in the app (DPAPI-encrypted) and takes priority over the environment variable.', '已在软件内保存 API Key（Windows DPAPI 加密）；软件内保存的 Key 优先于环境变量。') }}</span>
+          <span v-else-if="speechSource === 'env'">{{ t('Currently using the VOLC_SPEECH_API_KEY environment variable. Saving a key below will override it.', '当前使用环境变量 VOLC_SPEECH_API_KEY；在下方保存 Key 后将优先使用软件内设置。') }}</span>
+          <span v-else>{{ t('No speech API key is configured yet.', '尚未配置语音 API Key。') }}</span>
+        </div>
+
+        <ol class="tutor-speech-steps">
+          <li>{{ t('Open the Volcengine Doubao Speech console (console.volcengine.com/speech) and confirm the project at the top-left (usually default).', '打开火山引擎豆包语音控制台（console.volcengine.com/speech），确认左上角项目（通常是 default）。') }}</li>
+          <li>{{ t('Under “开通管理”, make sure “豆包语音合成模型 3.0” and “豆包流式语音识别模型 2.0” are opened or trial-claimed.', '在「开通管理」确认已开通或领取试用：豆包语音合成模型 3.0、豆包流式语音识别模型 2.0。') }}</li>
+          <li>{{ t('Go to “API Key 管理” and create/copy an API Key (a UUID-style speech key, not an Ark key starting with ark-).', '在「API Key 管理」创建/复制 API Key（UUID 形式的豆包语音 Key，不是方舟 ark- 开头的 Key）。') }}</li>
+          <li>{{ t('Paste it below and click “Save & test”. Once verified, close this dialog and start a voice conversation.', '粘贴到下方，点「保存并测试」；验证通过后关闭弹窗即可开始语音对话。') }}</li>
+        </ol>
+
+        <form class="tutor-form" @submit.prevent="saveSpeechConfig">
+          <label class="tutor-field">
+            <span>{{ t('Doubao Speech API Key', '豆包语音 API Key') }}</span>
+            <input
+              v-model="speechKeyInput"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="512"
+              :placeholder="speechSource === 'app' ? t('Saved — paste a new key only to replace it', '已保存；只有更换时才需要粘贴新 Key') : t('Paste the UUID-format Doubao Speech API Key', '粘贴 UUID 形式的豆包语音 API Key')"
+            >
+          </label>
+          <p v-if="speechModalError" class="tutor-form-error" role="alert">{{ speechModalError }}</p>
+          <p v-if="speechModalNotice" class="tutor-form-success" role="status">{{ speechModalNotice }}</p>
+          <footer class="tutor-modal-foot">
+            <button v-if="speechSource === 'app'" class="button secondary compact" type="button" :disabled="speechBusy" @click="clearSpeechConfig">
+              <Trash2 :size="14" />{{ t('Remove saved key', '清除已保存 Key') }}
+            </button>
+            <span class="tutor-modal-spacer"></span>
+            <button class="button secondary compact" type="button" :disabled="speechBusy" @click="speechModalOpen = false">{{ t('Close', '关闭') }}</button>
+            <button class="button compact" type="submit" :disabled="speechBusy || !speechKeyInput.trim()">
+              <LoaderCircle v-if="speechBusy" :size="15" class="tutor-spin" /><KeyRound v-else :size="15" />
+              {{ speechBusy ? t('Saving & testing…', '正在保存并测试…') : t('Save & test', '保存并测试') }}
+            </button>
+          </footer>
+        </form>
+      </section>
+    </div>
+
     <!-- ============ CONFIRM ============ -->
     <div v-if="confirmState" class="tutor-overlay" @click.self="confirmState = null">
       <section class="tutor-modal is-confirm card" role="alertdialog" aria-modal="true" :aria-label="confirmState.title">
@@ -1128,6 +1257,9 @@ onMounted(() => { void loadBootstrap(true) })
   font-size: .74rem; font-weight: 600; max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .tutor-status-pill.is-ok { color: var(--ink-soft); border-color: var(--line-strong); }
+.tutor-status-pill.is-button { font: inherit; font-size: .74rem; font-weight: 600; cursor: pointer; transition: border-color .15s ease, color .15s ease, background-color .15s ease; }
+.tutor-status-pill.is-button:hover { border-color: var(--ink); color: var(--ink); background: var(--surface-raised); }
+.tutor-status-pill.is-button > svg { flex: none; opacity: .7; }
 .tutor-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .5; flex: none; }
 .tutor-status-pill.is-ok .tutor-status-dot { background: var(--marker); opacity: 1; box-shadow: 0 0 0 3px var(--marker-soft); }
 
@@ -1139,10 +1271,12 @@ onMounted(() => { void loadBootstrap(true) })
 .tutor-banner-close:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 .tutor-link-btn { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: var(--ink-soft); font-size: .78rem; font-weight: 600; padding: 5px 6px; border-radius: 7px; white-space: nowrap; }
 .tutor-link-btn:hover { color: var(--ink); background: var(--surface); }
-.tutor-config-note { display: flex; gap: 11px; align-items: flex-start; padding: 13px 15px; border: 1px solid color-mix(in srgb, var(--marker) 55%, var(--line)); border-radius: 13px; background: var(--marker-faint); }
-.tutor-config-note > svg { flex: none; margin-top: 2px; color: var(--ink-soft); }
+.tutor-config-note { display: flex; gap: 11px; align-items: center; padding: 13px 15px; border: 1px solid color-mix(in srgb, var(--marker) 55%, var(--line)); border-radius: 13px; background: var(--marker-faint); flex-wrap: wrap; }
+.tutor-config-note > svg { flex: none; color: var(--ink-soft); }
+.tutor-config-note > div { flex: 1 1 320px; min-width: 0; }
 .tutor-config-note strong { display: block; font-size: .86rem; color: var(--ink); margin-bottom: 2px; }
 .tutor-config-note p { margin: 0; color: var(--ink-soft); font-size: .8rem; line-height: 1.65; overflow-wrap: anywhere; }
+.tutor-config-note .button { flex: none; white-space: nowrap; }
 
 .tutor-tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
 .tutor-tabs button {
@@ -1317,6 +1451,17 @@ onMounted(() => { void loadBootstrap(true) })
 .tutor-modal { width: min(100%, 620px); max-height: min(88vh, 820px); overflow-y: auto; padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 14px; background: var(--surface-raised); box-shadow: var(--shadow); border-radius: 18px; }
 .tutor-modal.is-picker { width: min(100%, 760px); }
 .tutor-modal.is-confirm { width: min(100%, 460px); }
+.tutor-modal.is-speech { width: min(100%, 620px); }
+.tutor-speech-models { display: flex; flex-wrap: wrap; gap: 6px; }
+.tutor-speech-model { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink-soft); font-size: .74rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.tutor-speech-model b { padding: 1px 5px; border-radius: 4px; background: var(--ink); color: var(--surface); font-family: inherit; font-size: .62rem; letter-spacing: .04em; }
+.tutor-speech-source { display: flex; gap: 8px; align-items: flex-start; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink-soft); font-size: .78rem; line-height: 1.55; }
+.tutor-speech-source > svg { flex: none; margin-top: 2px; }
+.tutor-speech-source.is-app { border-color: color-mix(in srgb, var(--marker) 60%, var(--line)); background: var(--marker-faint); }
+.tutor-speech-steps { margin: 0; padding-left: 20px; display: grid; gap: 5px; color: var(--ink-soft); font-size: .8rem; line-height: 1.62; }
+.tutor-speech-steps b { color: var(--ink); }
+.tutor-form-success { margin: 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--marker) 30%, var(--surface)); color: var(--ink); font-size: .78rem; line-height: 1.5; overflow-wrap: anywhere; }
+.tutor-modal-spacer { flex: 1; }
 .tutor-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .tutor-modal-head .eyebrow { margin: 0 0 4px; color: var(--muted); font-size: .62rem; }
 .tutor-modal-head h2 { margin: 0; font-size: 1.35rem; line-height: 1.2; }

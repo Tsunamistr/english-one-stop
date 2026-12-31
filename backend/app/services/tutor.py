@@ -566,7 +566,7 @@ def hint_for_session(connection: sqlite3.Connection, session_id: int) -> dict[st
 
 def tutor_status(connection: sqlite3.Connection) -> dict[str, Any]:
     from .ai_client import get_ai_profile
-    from .volc_speech import speech_available
+    from .volc_speech import speech_available, speech_key_source
 
     try:
         profile = get_ai_profile(connection)
@@ -577,6 +577,7 @@ def tutor_status(connection: sqlite3.Connection) -> dict[str, Any]:
         ai_model = ""
     return {
         "speech_available": speech_available(),
+        "speech_source": speech_key_source(),
         "ai_available": ai_available,
         "ai_model": ai_model,
     }
