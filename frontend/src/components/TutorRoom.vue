@@ -73,6 +73,12 @@ const role = computed(() => props.session.role)
 const topic = computed(() => props.session.topic)
 const topicTitle = computed(() => topic.value.title || t('Free talk', '自由闲聊'))
 const topicMeta = computed(() => [topic.value.category, `CEFR ${props.session.difficulty}`].filter(Boolean).join(' · '))
+const stageSubtitle = computed(() => [
+  role.value.identity || t('Conversation partner', '对话伙伴'),
+  voiceLabel(props.voices, role.value.voice_id),
+  topicTitle.value,
+  `CEFR ${props.session.difficulty}`,
+].filter(Boolean).join(' · '))
 const roleName = computed(() => role.value.name || 'Tutor')
 const monogramText = computed(() => monogram(roleName.value))
 const liveAssistant = computed(() => stripTutorTagsLive(rawAssistant.value))
@@ -696,13 +702,7 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
           <div class="tutor-stage-title">
             <p class="eyebrow">{{ stageState }}</p>
             <h1>{{ roleName }}</h1>
-            <p class="tutor-stage-sub">
-              <span>{{ role.identity || t('Conversation partner', '对话伙伴') }}</span>
-              <span class="tutor-dot" aria-hidden="true">·</span>
-              <span>{{ voiceLabel(voices, role.voice_id) }}</span>
-              <span class="tutor-dot" aria-hidden="true">·</span>
-              <span>{{ topicTitle }} · CEFR {{ session.difficulty }}</span>
-            </p>
+            <p class="tutor-stage-sub">{{ stageSubtitle }}</p>
           </div>
           <span class="tutor-phase-badge" :class="`phase-${phase}`">
             <LoaderCircle v-if="phase === 'thinking'" :size="14" class="tutor-spin" />
@@ -924,8 +924,7 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
 .tutor-stage-title { min-width: 0; flex: 1; }
 .tutor-stage-title .eyebrow { margin: 0 0 2px; color: var(--muted); font-size: .64rem; letter-spacing: .1em; }
 .tutor-stage-title h1 { margin: 0; font-size: clamp(1.45rem, 2.1vw, 1.9rem); line-height: 1.12; letter-spacing: -.02em; }
-.tutor-stage-sub { margin: 4px 0 0; color: var(--muted); font-size: .78rem; display: flex; flex-wrap: wrap; gap: 4px 6px; }
-.tutor-dot { opacity: .6; }
+.tutor-stage-sub { margin: 4px 0 0; color: var(--muted); font-size: .78rem; line-height: 1.5; overflow-wrap: anywhere; }
 .tutor-phase-badge {
   display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
   border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft);
