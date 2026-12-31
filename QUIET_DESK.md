@@ -900,6 +900,11 @@
   - 真实库配置修正（先备份到 `../english-practice-machine-design/tutor-mvp/backup-before-opencode-profile-fix/`）：profile 3 改名 `OpenCode Go · DeepSeek V4.1 Flash`，`base_url` 改为 `https://opencode.ai/inference/go/v1`，设为默认并启用；Command Code（profile 2）停用；清理 profile 3 的 83 条旧模型缓存，只保留 `deepseek-v4.1-flash`（默认）与 `deepseek-v4.1-flash-fast`。
 - **验证**：用真实库默认 profile 调用 `chat_completion`（Test connection 路径）返回 `OK`；`stream_chat_completion` 首 content 约 2.2s（flash）/约 1.36s（fast 变体），完整回复正常。`tests.test_ai_client + test_tutor + test_assistant_agent` 24 项通过。用户需重启 `start-dev.ps1` 以加载新增的 `x-opencode-session` 头与 Tutor 路由；之后在「模型与 API」可见 2 个 Go 模型，AI Tutor 的提示/复盘/回复都走 OpenCode Go。
 
+### 第八十八轮补充二：默认对话模型切回 DeepSeek 官方（2026-12-31）
+
+- 用户实测后选择直接用 DeepSeek 官方 API（首个内容明显更快）。真实库先备份到 `../english-practice-machine-design/tutor-mvp/backup-before-deepseek-official-switch/`，然后停用本地模型与 OpenCode Go（保留 OpenCode Go 的配置和 Key），新增并设为默认：`DeepSeek 官方 · V4.1 Flash`（profile 4，`https://api.deepseek.com`，`deepseek-flash`，`openai-chat`，temperature 0.2，max_tokens 4096），Key 通过既有 DPAPI sidecar 保存（来自环境变量 `DEEPSEEK_API_KEY`）。
+- 验证：真实库默认 profile 的 `chat_completion` 返回 `OK`；`stream_chat_completion` 首个 content 约 **821ms**（OpenCode Go 的 `deepseek-v4.1-flash` 约 2.2s、fast 版约 1.36s），完整回复约 877ms。AI Tutor 仍通过官方 profile 调用（`provider_session` 只对 opencode.ai 生效，不影响官方接口）。
+
 ## 构建
 
 在 `frontend` 目录执行：
