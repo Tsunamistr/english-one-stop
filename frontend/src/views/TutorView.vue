@@ -28,7 +28,7 @@ import {
   X,
 } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { apiErrorText } from '../services/apiErrorText'
 import { primeTutorAudio } from '../services/tutorAudio'
 import { useUiLanguage } from '../services/uiLanguage'
@@ -57,11 +57,18 @@ import TutorRoom from '../components/TutorRoom.vue'
 
 const { t } = useUiLanguage()
 const router = useRouter()
+const route = useRoute()
+
+function initialTab(): 'practice' | 'free' | 'roles' | 'topics' | 'history' {
+  const raw = Array.isArray(route.query.tab) ? route.query.tab[0] : route.query.tab
+  const value = String(raw || '')
+  return value === 'free' || value === 'roles' || value === 'topics' || value === 'history' ? value : 'practice'
+}
 
 const loading = ref(true)
 const error = ref('')
 const data = ref<TutorBootstrap | null>(null)
-const tab = ref<'practice' | 'free' | 'roles' | 'topics' | 'history'>('practice')
+const tab = ref<'practice' | 'free' | 'roles' | 'topics' | 'history'>(initialTab())
 
 const selectedRoleId = ref<number | null>(null)
 const selectedTopicId = ref<number | null>(null)

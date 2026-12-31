@@ -117,11 +117,29 @@ const vocabularyCounts = ref({ total: 0, review: 0, mastered: 0, frequent: 0, pe
 const readingPreview = ref<any[]>([])
 const readingCounts = ref({ all: 0, unread: 0, saved: 0 })
 const readingFeeds = ref<any[]>([])
+const tutorData = ref<any>(null)
+const tutorLoadFailed = ref(false)
 const homeModulesReady = ref(false)
 const vocabularyWordsFailed = ref(false)
 const readingArticlesFailed = ref(false)
 const readingEnabledFeeds = computed(() => readingFeeds.value.filter(feed => feed.enabled).length)
 const readingTotalFeeds = computed(() => readingFeeds.value.length)
+const tutorStatus = computed(() => tutorData.value?.status ?? { speech_available: false, ai_available: false, ai_model: '' })
+const tutorReady = computed(() => Boolean(tutorStatus.value.speech_available && tutorStatus.value.ai_available))
+const tutorRolesCount = computed(() => (tutorLoadFailed.value ? '—' : Number(tutorData.value?.roles?.length || 0)))
+const tutorTopicsCount = computed(() => (tutorLoadFailed.value ? '—' : Number(tutorData.value?.topics?.length || 0)))
+const tutorSessionsCount = computed(() => (tutorLoadFailed.value ? '—' : Number(tutorData.value?.sessions?.length || 0)))
+const tutorLatestSession = computed(() => tutorData.value?.sessions?.[0] || null)
+const tutorStatusText = computed(() => {
+  if (tutorLoadFailed.value) return t('AI Tutor status could not load — open it to check.', '暂时无法读取 AI 口语状态，进入页面查看。')
+  if (tutorReady.value) return t('Voice and chat model ready', '语音与对话模型已就绪')
+  return t('Setup needed — open AI Tutor to configure voice or chat model', '需要配置语音或对话模型，进入后按提示完成')
+})
+const tutorLatestTitle = computed(() => {
+  const latest = tutorLatestSession.value
+  if (!latest) return ''
+  return `${latest.role_name} × ${latest.topic_title || (latest.mode === 'free' ? t('Free talk', '自由闲聊') : t('Untitled topic', '未命名主题'))}`
+})
 const tickerPaused = ref(false)
 const vocabularyPage = ref(0)
 const wordsPerPage = 4
@@ -261,11 +279,12 @@ async function refreshHome() {
       get('/vocabulary/status'),
       get('/reading/articles?state=unread&sort=latest&limit=3'),
       get('/reading/feeds'),
+      get('/tutor/bootstrap'),
     ])
     if (results[0]?.status === 'fulfilled') break
     if (attempt === 0) await wait(500)
   }
-  const [dashboardResult, wordsResult, vocabStatusResult, readingArticlesResult, readingFeedsResult] = results
+  const [dashboardResult, wordsResult, vocabStatusResult, readingArticlesResult, readingFeedsResult, tutorResult] = results
   if (dashboardResult?.status === 'fulfilled') data.value = dashboardResult.value
   else error.value = t('Home data could not be loaded. Refresh the page to try again.', '首页数据暂时没有加载成功，请刷新页面重试。')
   vocabularyWordsFailed.value = wordsResult?.status !== 'fulfilled'
@@ -287,6 +306,8 @@ async function refreshHome() {
     saved: Number(readingResult?.counts?.saved || 0),
   }
   readingFeeds.value = readingFeedsResult?.status === 'fulfilled' ? readingFeedsResult.value.feeds || [] : []
+  tutorLoadFailed.value = tutorResult?.status !== 'fulfilled'
+  tutorData.value = tutorResult?.status === 'fulfilled' ? tutorResult.value : null
   homeModulesReady.value = true
   vocabularyPage.value = 0
 }
@@ -474,6 +495,58 @@ async function randomPractice(type: string) {
     </div>
 
     <div v-if="homeModulesReady" class="home-modules">
+      <section class="home-module tutor-module" aria-labelledby="home-tutor-title">
+        <div class="board-heading module-heading">
+          <h2 id="home-tutor-title">{{ t('AI Tutor', 'AI 口语对话') }}</h2>
+          <p>{{ t('Talk out loud with a character — every session ends with a review.', '和角色开口聊，每次对话结束都会生成一份复盘。') }}</p>
+        </div>
+        <div class="module-card tutor-home-card">
+          <dl class="module-stats">
+            <div><dt>{{ t('Characters', '角色') }}</dt><dd>{{ tutorRolesCount }}</dd></div>
+            <div><dt>{{ t('Topics', '主题') }}</dt><dd>{{ tutorTopicsCount }}</dd></div>
+            <div><dt>{{ t('Sessions', '练习记录') }}</dt><dd>{{ tutorSessionsCount }}</dd></div>
+          </dl>
+          <div class="tutor-home-body">
+            <div class="tutor-home-intro">
+              <p class="eyebrow">SPEAK · LISTEN · REVIEW</p>
+              <h3>{{ t('Pick a character and start talking — a focused scene, or anything at all.', '选个角色直接开口，想练主题场景或者随便聊都可以。') }}</h3>
+              <p>{{ t('Replies come back as voice with natural tone, and you get a practical review when the conversation ends.', '角色会带语气地语音回应，聊完还会得到一份可操作的复盘。') }}</p>
+              <span class="tutor-home-status" :class="{ 'is-ready': tutorReady }">
+                <span class="tutor-home-status-dot" aria-hidden="true"></span>
+                {{ tutorStatusText }}
+              </span>
+            </div>
+            <div class="tutor-home-modes">
+              <RouterLink class="tutor-home-mode" to="/assistant">
+                <span class="tutor-home-mode-tag">SCENE</span>
+                <strong>{{ t('Scene practice', '主题练习') }}</strong>
+                <small>{{ t('A role × a topic with a clear goal', '角色 × 主题，带着目标练') }}</small>
+                <ArrowRight :size="15" aria-hidden="true" />
+              </RouterLink>
+              <RouterLink class="tutor-home-mode" to="/assistant?tab=free">
+                <span class="tutor-home-mode-tag">FREE</span>
+                <strong>{{ t('Free talk', '自由闲聊') }}</strong>
+                <small>{{ t('No topic; 36 voice tags for richer tone', '不设主题，36 个语气标签') }}</small>
+                <ArrowRight :size="15" aria-hidden="true" />
+              </RouterLink>
+              <RouterLink class="tutor-home-mode" to="/assistant">
+                <span class="tutor-home-mode-tag">AUDIO</span>
+                <strong>{{ t('Audio-only mode', '盲听模式') }}</strong>
+                <small>{{ t('Hide the script and train your ears', '隐藏文字，只靠耳朵听') }}</small>
+                <ArrowRight :size="15" aria-hidden="true" />
+              </RouterLink>
+            </div>
+          </div>
+          <div class="module-foot tutor-home-foot">
+            <RouterLink class="module-foot-link" to="/assistant">{{ t('Open AI Tutor', '打开 AI 口语对话') }}<ArrowRight :size="14" aria-hidden="true" /></RouterLink>
+            <RouterLink v-if="tutorLatestSession" class="module-foot-action" to="/assistant?tab=history">
+              {{ t('Last session', '上次练习') }} · {{ tutorLatestTitle }}<ArrowRight :size="14" aria-hidden="true" />
+            </RouterLink>
+            <RouterLink v-else class="module-foot-action" to="/assistant?tab=free">{{ t('Start a free talk', '开始自由闲聊') }}<ArrowRight :size="14" aria-hidden="true" /></RouterLink>
+          </div>
+        </div>
+      </section>
+
       <section class="home-module vocabulary-module" aria-labelledby="home-vocabulary-title">
         <div class="board-heading module-heading">
           <h2 id="home-vocabulary-title">{{ t('Vocabulary', '单词本') }}</h2>
