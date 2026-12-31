@@ -118,6 +118,25 @@ html:root body #app .vocabulary-settings .button:hover:not(:disabled) {
   transform: none;
   box-shadow: none;
 }
+/* Keep the Models & API header action in line with the other settings subpages. */
+html:root body #app .ai-settings-page .settings-subpage-actions .button {
+  min-height: 38px;
+  padding: 8px 13px;
+  gap: 6px;
+  border-radius: 9px;
+  font-family: var(--font-ui);
+  font-size: .82rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+html:root body #app .ai-settings-page .settings-subpage-actions .button > svg {
+  width: 15px;
+  height: 15px;
+}
+html:root body #app .ai-settings-page .settings-subpage-actions .button:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
 html:root body #app :is(.sync-settings-page, .updates-page, .trash-page, .help-page) .icon-button {
   width: 36px;
   height: 36px;
