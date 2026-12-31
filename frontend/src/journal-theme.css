@@ -1097,8 +1097,10 @@ html:root body #app .page.glass-dashboard .tutor-home-mode small {
 }
 html:root body #app .page.glass-dashboard .tutor-home-mode > svg {
   position: absolute;
-  right: 12px;
-  bottom: 10px;
+  right: 11px;
+  bottom: 9px;
+  width: 18px;
+  height: 18px;
   color: var(--muted);
   transition: color .16s ease, transform .16s ease;
 }
