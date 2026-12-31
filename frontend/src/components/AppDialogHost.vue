@@ -37,6 +37,13 @@ watch(
 function paragraphs(message: string | string[]) {
   return Array.isArray(message) ? message : [message]
 }
+
+function messageText(message: string | string[]) {
+  return paragraphs(message)
+    .map(line => String(line || '').trim())
+    .filter(Boolean)
+    .join(t(' ', ''))
+}
 </script>
 
 <template>
@@ -63,7 +70,7 @@ function paragraphs(message: string | string[]) {
         </header>
         <div class="app-dialog-body">
           <div v-if="paragraphs(dialogState.current.message).length" class="app-dialog-message">
-            <p v-for="(line, index) in paragraphs(dialogState.current.message)" :key="index">{{ line }}</p>
+            <p>{{ messageText(dialogState.current.message) }}</p>
           </div>
           <div v-if="dialogState.current.input" class="field">
             <label v-if="dialogState.current.input.label" for="app-dialog-input">{{ dialogState.current.input.label }}</label>
