@@ -1324,10 +1324,10 @@ onMounted(() => { void loadBootstrap(true) })
 .tutor-monogram {
   display: inline-grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 50%;
   background: var(--tutor-avatar-bg); color: var(--tutor-avatar-ink); font-family: var(--font-display); font-size: .86rem; font-weight: 700;
-  border: 1.5px solid var(--tutor-avatar-border);
-  box-shadow: 2px 2px 0 var(--tutor-avatar-shadow); letter-spacing: .02em;
+  letter-spacing: .02em;
+  box-shadow: 3px 3px 0 0 var(--tutor-avatar-shadow), 4.5px 4.5px 0 0 var(--tutor-avatar-border);
 }
-.tutor-monogram.is-small { width: 36px; height: 36px; font-size: .74rem; box-shadow: 2px 2px 0 var(--tutor-avatar-shadow); }
+.tutor-monogram.is-small { width: 36px; height: 36px; font-size: .74rem; box-shadow: 2.5px 2.5px 0 0 var(--tutor-avatar-shadow), 4px 4px 0 0 var(--tutor-avatar-border); }
 
 .tutor-settings { display: flex; flex-wrap: wrap; gap: 14px 22px; padding-top: 14px; border-top: 1px dashed var(--line); }
 .tutor-setting-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
