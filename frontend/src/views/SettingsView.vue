@@ -106,6 +106,14 @@ function modelSheetRows(profile: AiProfile) {
 function modelSheetVisibleCount(profile: AiProfile) {
   return profile.models.filter(model => model.is_visible).length
 }
+function modelSheetMeta(profile: AiProfile) {
+  const total = profile.models.length
+  const shown = modelSheetVisibleCount(profile)
+  return t(
+    `${total} total · ${shown} shown · Toggle models to show or hide them in pickers`,
+    `共 ${total} 个模型 · 已显示 ${shown} 个 · 开关决定是否出现在选择列表`,
+  )
+}
 // 自动保存的「已保存」确认在横屏收起，失败和重试仍然留在页面上可点。
 function isSavedState(text?: string) {
   return !landscape.value || !(String(text || '').endsWith('已保存') || String(text || '') === t('Saved', '已保存') || String(text || '') === 'Saved')
@@ -140,12 +148,12 @@ function blankProfile(): AiProfile {
     id: 0,
     name: t('New API profile', '新 API 配置'),
     adapter: 'openai-chat',
-    base_url: 'http://127.0.0.1:11434/v1',
+    base_url: 'https://api.deepseek.com',
     api_key: '',
     has_api_key: false,
     enabled: true,
     is_default: false,
-    default_model: '',
+    default_model: 'deepseek-flash',
     temperature: 0.2,
     max_tokens: 0,
     reasoning_effort: '',
@@ -178,6 +186,12 @@ function payload(profile: AiProfile) {
 
 function adapterDefinition(profile: AiProfile) {
   return adapterFor(profile.adapter)
+}
+
+function newProfileUrlPlaceholder() {
+  return newProfile.adapter === 'openai-chat'
+    ? 'https://api.deepseek.com'
+    : adapterDefinition(newProfile).baseUrlPlaceholder
 }
 
 function endpointPreview(profile: AiProfile) {
@@ -408,18 +422,18 @@ onMounted(() => {
       </div>
       <div class="api-profile-body">
         <div class="grid grid-2">
-          <div class="field"><label for="new-profile-name">{{ t('Profile name', '配置名称') }}</label><input id="new-profile-name" v-model.trim="newProfile.name" :placeholder="t('e.g. Local Ollama', '例如：本地 Ollama')"></div>
+          <div class="field"><label for="new-profile-name">{{ t('Profile name', '配置名称') }}</label><input id="new-profile-name" v-model.trim="newProfile.name" :placeholder="t('e.g. DeepSeek Official · V4.1 Flash', '例如：DeepSeek 官方 · V4.1 Flash')"></div>
           <div class="field">
             <label id="new-profile-adapter-label">{{ t('API protocol', '接口协议') }}</label>
             <OptionSheet v-model="newProfile.adapter" :items="adapterItems()" :title="t('Choose API protocol', '选择接口协议')" searchable :placeholder="t('Choose API protocol', '选择接口协议')" aria-labelledby="new-profile-adapter-label" />
           </div>
         </div>
         <div class="grid grid-2">
-          <div class="field"><label for="new-profile-model">{{ t('Default model (you can sync later)', '默认模型（可稍后同步选择）') }}</label><input id="new-profile-model" v-model.trim="newProfile.default_model" placeholder="e.g. qwen3:8b"></div>
-          <div class="field"><label for="new-profile-url">{{ landscape ? 'base url' : 'API Base URL' }}</label><input id="new-profile-url" v-model.trim="newProfile.base_url" :placeholder="adapterDefinition(newProfile).baseUrlPlaceholder"><small>{{ t('Request endpoint', '请求端点') }}: {{ endpointPreview(newProfile) }}</small></div>
+          <div class="field"><label for="new-profile-model">{{ t('Default model (you can sync later)', '默认模型（可稍后同步选择）') }}</label><input id="new-profile-model" v-model.trim="newProfile.default_model" placeholder="deepseek-flash"></div>
+          <div class="field"><label for="new-profile-url">API Base URL</label><input id="new-profile-url" v-model.trim="newProfile.base_url" :placeholder="newProfileUrlPlaceholder()"><small>{{ t('Request endpoint', '请求端点') }}: {{ endpointPreview(newProfile) }}</small></div>
         </div>
         <div class="grid grid-2">
-          <div class="field"><label for="new-profile-key">API Key</label><input id="new-profile-key" v-model="newProfile.api_key" type="password" :placeholder="t('Optional for local endpoints', '本地接口通常可留空')"></div>
+          <div class="field"><label for="new-profile-key">API Key</label><input id="new-profile-key" v-model="newProfile.api_key" type="password" :placeholder="t('Paste your DeepSeek API key (sk-…)', '粘贴 DeepSeek API Key（sk- 开头）')"></div>
           <div class="field">
             <label>{{ t('Default reasoning effort', '默认推理强度') }}</label>
             <OptionSheet v-model="newProfile.reasoning_effort" :disabled="!adapterDefinition(newProfile).supportsReasoningEffort" :items="reasoningItems(newProfile)" :title="t('Choose reasoning effort', '选择推理强度')" />
@@ -483,22 +497,27 @@ onMounted(() => {
           <button v-if="visibilitySaveStates[profile.id] && isSavedState(visibilitySaveStates[profile.id]?.message)" class="api-save-status visibility-save-status" role="status" type="button" :disabled="visibilitySaveStates[profile.id]?.busy" @click="retryModelVisibility(profile.id)">{{ visibilitySaveStates[profile.id]?.message }}</button>
           <p v-if="notices[profile.id]" class="api-profile-notice" role="status">{{ notices[profile.id] }}</p>
 
-          <section class="api-detail-section" aria-labelledby="api-conn-title">
-            <h3 v-if="!landscape" id="api-conn-title">{{ t('Connection & key', '连接与密钥') }}</h3><div class="api-connection-layout"><div class="api-connection-fields">
-            <div class="grid grid-2">
-              <div class="field"><label for="profile-name">{{ t('Profile name', '配置名称') }}</label><input id="profile-name" v-model="profile.name" @input="editProfile(profile)" @blur="editProfile(profile,true)"></div>
+          <section class="api-detail-section api-connection-section" aria-labelledby="api-conn-title">
+            <h3 v-if="!landscape" id="api-conn-title">{{ t('Connection & key', '连接与密钥') }}</h3>
+            <div class="api-connection-grid">
+              <div class="field">
+                <label for="profile-name">{{ t('Profile name', '配置名称') }}</label>
+                <input id="profile-name" v-model="profile.name" @input="editProfile(profile)" @blur="editProfile(profile,true)">
+              </div>
               <div class="field">
                 <label>{{ t('API protocol', '接口协议') }}</label>
                 <OptionSheet v-model="profile.adapter" @update:model-value="editProfile(profile,true)" :items="adapterItems()" :title="t('Choose API protocol', '选择接口协议')" searchable />
               </div>
+              <div class="field api-connection-url">
+                <label for="profile-url">API Base URL</label>
+                <input id="profile-url" v-model="profile.base_url" @input="editProfile(profile)" @blur="editProfile(profile,true)" :placeholder="adapterDefinition(profile).baseUrlPlaceholder">
+                <small v-if="!landscape">{{ t('Request endpoint', '请求端点') }}: {{ endpointPreview(profile) }}</small>
+              </div>
+              <NamedModelKeys class="api-connection-key" :profile="profile" @changed="signalChanged" />
             </div>
-            <div class="grid grid-2 api-connection-grid">
-              <div class="field"><label for="profile-url">{{ landscape ? 'base url' : 'API Base URL' }}</label><input id="profile-url" v-model="profile.base_url" @input="editProfile(profile)" @blur="editProfile(profile,true)" :placeholder="adapterDefinition(profile).baseUrlPlaceholder"><small v-if="!landscape">{{ t('Request endpoint', '请求端点') }}: {{ endpointPreview(profile) }}</small></div>
-              </div></div><NamedModelKeys :profile="profile" @changed="signalChanged" />
-              <button class="default-config-switch-row" type="button" role="switch" :aria-checked="profile.is_default" :class="{ active: profile.is_default }" @click="!profile.is_default && chooseDefault(profile)">
-                <span>{{ t('Set as default profile', '设置为默认配置') }}</span><i aria-hidden="true"><b /></i>
-              </button>
-            </div>
+            <button class="default-config-switch-row" type="button" role="switch" :aria-checked="profile.is_default" :class="{ active: profile.is_default }" @click="!profile.is_default && chooseDefault(profile)">
+              <span>{{ t('Set as default profile', '设置为默认配置') }}</span><i aria-hidden="true"><b /></i>
+            </button>
           </section>
 
           <div class="api-model-setup-grid">
@@ -587,7 +606,7 @@ onMounted(() => {
             <h3 id="model-sheet-title">{{ t('Visible models', '模型显示列表') }}</h3>
             <button class="app-sheet-close" type="button" :aria-label="t('Close', '关闭')" @click="closeModelSheet"><X :size="20" /></button>
           </header>
-          <p class="model-sheet-meta">{{ t(`${modelSheetProfile.models.length} models total · ${modelSheetVisibleCount(modelSheetProfile)} shown · toggle each model to decide whether it appears in pickers`, `共 ${modelSheetProfile.models.length} 个模型 · 已显示 ${modelSheetVisibleCount(modelSheetProfile)} 个 · 逐个开关控制是否出现在选择列表里`) }}</p>
+          <p class="model-sheet-meta">{{ modelSheetMeta(modelSheetProfile) }}</p>
           <label class="app-sheet-search"><input v-model="modelQuery" type="search" :placeholder="t('Search models', '搜索模型')" :aria-label="t('Search models', '搜索模型')"></label>
           <div class="app-sheet-list" role="listbox" :aria-label="t('Visible models', '模型显示列表')">
             <div v-for="model in modelSheetRows(modelSheetProfile)" :key="model.model_id" class="app-sheet-option api-model-row" :class="{ unavailable: !model.is_available }">
@@ -693,13 +712,25 @@ onMounted(() => {
 .api-delete-button:hover { border-color:color-mix(in srgb, var(--danger) 36%, var(--line)); background:var(--danger-soft); color:var(--danger); }
 
 /* 横屏模型显示列表弹层：复用全局 .app-sheet 结构，行内保留「显示 / 隐藏」开关。 */
-.model-sheet-meta { padding:12px 2px 0; color:var(--muted); font-size:0.8125rem; line-height:1.6; }
-.model-sheet .api-model-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; min-height:62px; }
-.model-sheet .api-model-row > div { min-width:0; }
-.model-sheet .api-model-row > button { min-width:96px; min-height:44px; font-size:0.875rem; font-weight:600; }
-.model-sheet-foot { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding-top:10px; border-top:1px solid var(--line); }
-.model-sheet-foot button { min-height:44px; padding:8px 14px; display:flex; align-items:center; gap:6px; border:0; border-radius:12px; background:transparent; color:var(--muted); font-size:0.9375rem; font-weight:600; }
-.model-sheet-foot button:hover { background:var(--primary-faint); color:var(--ink); }
-.model-sheet-foot .model-sheet-done { margin-left:auto; color:var(--ink); background:var(--primary-faint); }
+.model-sheet-meta { padding: 10px 2px 0; color: var(--muted); font-family: var(--font-ui); font-size: 0.76rem; line-height: 1.55; }
+.model-sheet.model-sheet { width: min(500px, 100%); padding: 16px 16px 12px; }
+.model-sheet .app-sheet-head { padding-bottom: 8px; }
+.model-sheet .app-sheet-head h3 { font-size: 1rem; font-weight: 650; letter-spacing: -0.01em; }
+.model-sheet .app-sheet-close { width: 32px; height: 32px; margin: 0 -4px 0 0; border-radius: 8px; }
+.model-sheet .app-sheet-close svg { width: 16px; height: 16px; }
+.model-sheet .app-sheet-search { padding: 8px 0; }
+.model-sheet .app-sheet-search input { min-height: 36px; padding: 6px 11px; border-radius: 8px; font-family: var(--font-ui); font-size: 0.82rem; }
+.model-sheet .app-sheet-list { padding-top: 4px; gap: 2px; }
+.model-sheet .api-model-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 50px; padding: 7px 6px 7px 10px; border: 0; border-bottom: 1px solid var(--line); border-radius: 8px; }
+.model-sheet .api-model-row:last-child { border-bottom: 0; }
+.model-sheet .api-model-row > div { min-width: 0; }
+.model-sheet .api-model-row strong { font-family: var(--font-ui); font-size: 0.84rem; font-weight: 600; line-height: 1.35; }
+.model-sheet .api-model-row small { margin-top: 2px; font-family: var(--font-ui); font-size: 0.72rem; line-height: 1.35; }
+.model-sheet .api-model-row > button { min-width: 80px; min-height: 32px; padding: 5px 9px; gap: 4px; border-radius: 8px; font-family: var(--font-ui); font-size: 0.74rem; font-weight: 600; }
+.model-sheet .api-model-row > button svg { width: 13px; height: 13px; }
+.model-sheet-foot { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--line); }
+.model-sheet-foot button { min-height: 34px; padding: 6px 10px; display: flex; align-items: center; gap: 5px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-family: var(--font-ui); font-size: 0.78rem; font-weight: 600; }
+.model-sheet-foot button:hover { background: var(--primary-faint); color: var(--ink); }
+.model-sheet-foot .model-sheet-done { margin-left: auto; padding: 6px 16px; color: var(--primary); background: var(--primary-soft); }
 @media(max-width:900px){.api-connection-layout{display:block}.api-connection-layout::after{display:none}.api-connection-layout .api-connection-fields .field{display:flex;flex-direction:column;align-items:stretch}.api-model-setup-grid{grid-template-columns:1fr}}
 </style>
