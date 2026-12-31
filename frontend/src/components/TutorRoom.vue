@@ -61,6 +61,8 @@ const elapsedSeconds = ref(0)
 
 const role = computed(() => props.session.role)
 const topic = computed(() => props.session.topic)
+const topicTitle = computed(() => topic.value.title || t('Free talk', '自由闲聊'))
+const topicMeta = computed(() => [topic.value.category, `CEFR ${props.session.difficulty}`].filter(Boolean).join(' · '))
 const roleName = computed(() => role.value.name || 'Tutor')
 const monogramText = computed(() => monogram(roleName.value))
 const liveAssistant = computed(() => stripTutorTagsLive(rawAssistant.value))
@@ -652,8 +654,8 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
         <span class="tutor-room-chip-dot" aria-hidden="true"></span>
         <strong>{{ roleName }}</strong>
         <span>×</span>
-        <span>{{ topic.title }}</span>
-        <small>{{ topic.category }} · {{ session.difficulty }}</small>
+        <span>{{ topicTitle }}</span>
+        <small>{{ topicMeta }}</small>
       </div>
       <div class="tutor-room-meta">
         <span class="tutor-time-chip">{{ elapsedLabel }} <small>/ {{ targetLabel }}</small></span>
@@ -776,13 +778,14 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
         <header class="tutor-brief-head">
           <div>
             <p class="eyebrow">{{ t('Scene brief', '场景简报') }}</p>
-            <h2>{{ topic.title }}</h2>
-            <p class="tutor-brief-meta">{{ topic.category }} · CEFR {{ session.difficulty }}</p>
+            <h2>{{ topicTitle }}</h2>
+            <p class="tutor-brief-meta">{{ topicMeta }}</p>
           </div>
           <button class="tutor-brief-close" type="button" :aria-label="t('Close brief', '收起简报')" @click="briefOpen = false"><X :size="17" /></button>
         </header>
 
         <p v-if="topic.description" class="tutor-brief-desc">{{ topic.description }}</p>
+        <p v-else-if="!topic.title" class="tutor-brief-desc">{{ t('No fixed topic — talk about anything you like. The tutor will follow your lead.', '没有固定主题，想聊什么就聊什么；角色会跟着你的话题自然回应。') }}</p>
 
         <div v-if="topic.learner_goal" class="tutor-brief-block is-goal">
           <span>{{ t('Your goal', '你的目标') }}</span>

@@ -33,6 +33,8 @@ const { t } = useUiLanguage()
 
 const role = computed(() => props.session.role || ({} as TutorSession['role']))
 const topic = computed(() => props.session.topic || ({} as TutorSession['topic']))
+const topicTitle = computed(() => topic.value.title || t('Free talk', '自由闲聊'))
+const topicMeta = computed(() => [topic.value.category, `CEFR ${props.session.difficulty}`].filter(Boolean).join(' · '))
 const report = computed(() => props.session.report || {
   summary: '',
   highlights: [],
@@ -94,8 +96,8 @@ const phrases = computed(() => (Array.isArray(report.value.phrases) ? report.val
       <div class="tutor-report-who">
         <span class="tutor-report-monogram" aria-hidden="true">{{ monogram(roleName) }}</span>
         <div>
-          <p class="eyebrow">{{ t('Session review', '对话复盘') }} · {{ topic.category }} · CEFR {{ session.difficulty }}</p>
-          <h1>{{ roleName }} <span>×</span> {{ topic.title }}</h1>
+          <p class="eyebrow">{{ t('Session review', '对话复盘') }} · {{ topicMeta }}</p>
+          <h1>{{ roleName }} <span>×</span> {{ topicTitle }}</h1>
           <p class="tutor-report-meta">
             <span>{{ role.identity || t('Conversation partner', '对话伙伴') }}</span>
             <span v-if="dateLabel">· {{ dateLabel }}</span>

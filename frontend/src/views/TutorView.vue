@@ -65,6 +65,7 @@ const tab = ref<'practice' | 'roles' | 'topics' | 'history'>('practice')
 
 const selectedRoleId = ref<number | null>(null)
 const selectedTopicId = ref<number | null>(null)
+const practiceMode = ref<'scene' | 'free'>('scene')
 const difficulty = ref('B1')
 const correctionMode = ref('immersion')
 const targetMinutes = ref(10)
@@ -118,13 +119,28 @@ const speechSource = computed<'app' | 'env' | 'none'>(() => {
 
 const selectedRole = computed(() => roles.value.find(role => role.id === selectedRoleId.value) || null)
 const selectedTopic = computed(() => topics.value.find(topic => topic.id === selectedTopicId.value) || null)
-const canStart = computed(() => Boolean(selectedRole.value && selectedTopic.value && speechReady.value && aiReady.value && !starting.value))
+const isFreeTalk = computed(() => practiceMode.value === 'free')
+const canStart = computed(() => Boolean(selectedRole.value && (isFreeTalk.value || selectedTopic.value) && speechReady.value && aiReady.value && !starting.value))
 const startBlocker = computed(() => {
   if (!speechReady.value) return t('Configure the speech key to start a voice conversation.', '尚未配置火山语音 Key，配置后即可开始语音对话。')
   if (!aiReady.value) return t('Configure a chat model in Models & API first.', '还没有可用的对话模型，请先在“模型与 API”中完成配置。')
-  if (!selectedRole.value || !selectedTopic.value) return t('Choose a role and a topic first.', '先选好一个角色和一个主题。')
+  if (!selectedRole.value) return t('Choose a role first.', '先选好一个角色。')
+  if (!isFreeTalk.value && !selectedTopic.value) return t('Choose a role and a topic first.', '先选好一个角色和一个主题。')
   return ''
 })
+
+function summaryTopicTitle(item: TutorSessionSummary) {
+  return item.topic_title || (item.mode === 'free' ? t('Free talk', '自由闲聊') : t('Untitled topic', '未命名主题'))
+}
+
+function summaryMeta(item: TutorSessionSummary) {
+  return [
+    item.mode === 'free' ? t('Free talk', '自由闲聊') : item.category,
+    `CEFR ${item.difficulty}`,
+    `${item.turn_count} ${t('turns', '句')}`,
+    formatSessionDate(item.updated_at),
+  ].filter(Boolean).join(' · ')
+}
 
 const categories = computed(() => data.value?.categories ?? [])
 const correctionModes = computed(() => data.value?.correction_modes ?? [])
@@ -202,7 +218,19 @@ function selectTopic(topicId: number) {
   pickerMode.value = null
 }
 
+function setPracticeMode(mode: 'scene' | 'free') {
+  if (practiceMode.value === mode) return
+  practiceMode.value = mode
+  // When switching from the default first role into Free talk, start with the
+  // friendly speaking partner instead of an examiner.
+  if (mode === 'free' && selectedRoleId.value === roles.value[0]?.id) {
+    const companion = roles.value.find(role => role.slug === 'sarah-friend') || roles.value.find(role => role.name === 'Sarah')
+    if (companion?.id) selectedRoleId.value = companion.id
+  }
+}
+
 function selectScene(scene: TutorScene) {
+  practiceMode.value = 'scene'
   selectedRoleId.value = scene.role_id
   selectedTopicId.value = scene.topic_id
   difficulty.value = scene.difficulty || 'B1'
@@ -220,14 +248,15 @@ async function openPicker(mode: 'role' | 'topic') {
 }
 
 async function startSession() {
-  if (!canStart.value || !selectedRole.value?.id || !selectedTopic.value?.id) return
+  if (!canStart.value || !selectedRole.value?.id) return
+  if (!isFreeTalk.value && !selectedTopic.value?.id) return
   primeTutorAudio()
   starting.value = true
   actionError.value = ''
   try {
     const session = await tutorApi.createSession({
       role_id: selectedRole.value.id,
-      topic_id: selectedTopic.value.id,
+      ...(isFreeTalk.value ? { mode: 'free' as const } : { topic_id: selectedTopic.value!.id }),
       difficulty: difficulty.value,
       correction_mode: correctionMode.value,
       target_minutes: targetMinutes.value,
@@ -318,6 +347,7 @@ function onReportBack() {
 }
 
 function changeTopicFromReport() {
+  if (reportSession.value?.mode === 'free') practiceMode.value = 'scene'
   reportSession.value = null
   tab.value = 'practice'
   void nextTick(() => composerEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
@@ -561,7 +591,7 @@ onMounted(() => { void loadBootstrap(true) })
         <div class="tutor-head-copy">
           <p class="eyebrow">AI TUTOR · SPOKEN PRACTICE</p>
           <h1>{{ t('Speaking practice', '口语对话练习') }}</h1>
-          <p class="lead">{{ t('Choose a role, pick a topic, and start talking. Every conversation ends with a practical review.', '选一个角色，定一个主题，开口聊起来。每次对话结束后都会得到一份可操作的复盘。') }}</p>
+          <p class="lead">{{ t('Choose a role, pick a topic — or skip the topic and just have a free talk. Every conversation ends with a practical review.', '选一个角色，定一个主题，或者不设主题自由闲聊；每次对话结束后都会得到一份可操作的复盘。') }}</p>
         </div>
         <div class="tutor-head-side">
           <button
@@ -641,7 +671,24 @@ onMounted(() => { void loadBootstrap(true) })
             <div class="tutor-composer-head">
               <p class="eyebrow">SET THE SCENE</p>
               <h2>{{ t('Who do you want to talk to today?', '今天想和谁聊什么？') }}</h2>
-              <p>{{ t('Pick a role and a topic. You can fine-tune the difficulty, length and feedback style below.', '挑一个角色，再挑一个主题；下面的难度、时长和纠错方式都可以按需调整。') }}</p>
+              <p>{{ t('Pick a role, then choose a topic for focused practice or switch to Free talk. Difficulty, length and feedback style can be adjusted below.', '先挑一个角色：想练具体场景就选一个主题，想随便聊就切到自由闲聊；下面的难度、时长和纠错方式都可以按需调整。') }}</p>
+            </div>
+
+            <div class="tutor-mode-switch" role="tablist" :aria-label="t('Conversation mode', '对话模式')">
+              <button type="button" role="tab" :aria-selected="practiceMode === 'scene'" :class="{ active: practiceMode === 'scene' }" @click="setPracticeMode('scene')">
+                <LibraryBig :size="17" aria-hidden="true" />
+                <span>
+                  <strong>{{ t('Scene practice', '主题练习') }}</strong>
+                  <small>{{ t('Pick a role and a topic to practise a specific scene', '选角色和主题，练习具体场景') }}</small>
+                </span>
+              </button>
+              <button type="button" role="tab" :aria-selected="practiceMode === 'free'" :class="{ active: practiceMode === 'free' }" @click="setPracticeMode('free')">
+                <Sparkles :size="17" aria-hidden="true" />
+                <span>
+                  <strong>{{ t('Free talk', '自由闲聊') }}</strong>
+                  <small>{{ t('No topic — chat about anything with richer tone', '不设主题，想聊什么就聊什么，语气更丰富') }}</small>
+                </span>
+              </button>
             </div>
 
             <div class="tutor-picks">
@@ -668,7 +715,21 @@ onMounted(() => { void loadBootstrap(true) })
 
               <span class="tutor-picks-x" aria-hidden="true">×</span>
 
-              <button class="tutor-pick-card" :class="{ filled: selectedTopic }" type="button" @click="openPicker('topic')">
+              <div v-if="isFreeTalk" class="tutor-pick-card filled is-free">
+                <span class="tutor-pick-label">02 · {{ t('Topic', '主题') }}</span>
+                <div class="tutor-pick-main is-topic">
+                  <div>
+                    <small>{{ t('No fixed topic', '不设主题') }}</small>
+                    <strong>{{ t('Free talk', '自由闲聊') }}</strong>
+                  </div>
+                </div>
+                <p class="tutor-pick-desc">{{ t('Talk about anything you like. The tutor follows your lead and can use a wider range of tones, from calm to excited.', '想聊什么就聊什么；角色会跟随你的话题，语气从平静到兴奋都能自然切换。') }}</p>
+                <span class="tutor-pick-foot">
+                  <span><Sparkles :size="14" />{{ t('36 voice tags available', '支持 36 个语气标签') }}</span>
+                  <em>{{ t('Free mode', '自由模式') }}</em>
+                </span>
+              </div>
+              <button v-else class="tutor-pick-card" :class="{ filled: selectedTopic }" type="button" @click="openPicker('topic')">
                 <span class="tutor-pick-label">02 · {{ t('Topic', '主题') }}</span>
                 <template v-if="selectedTopic">
                   <div class="tutor-pick-main is-topic">
@@ -769,7 +830,7 @@ onMounted(() => { void loadBootstrap(true) })
               <button v-for="item in recentSessions" :key="item.id" class="tutor-recent-row" type="button" @click="enterSession(item)">
                 <span class="tutor-monogram is-small" aria-hidden="true">{{ monogram(item.role_name) }}</span>
                 <span class="tutor-recent-main">
-                  <strong>{{ item.role_name }} × {{ item.topic_title }}</strong>
+                  <strong>{{ item.role_name }} × {{ summaryTopicTitle(item) }}</strong>
                   <small>{{ formatSessionDate(item.updated_at) }} · {{ item.turn_count }} {{ t('turns', '句') }}<template v-if="item.summary"> · {{ item.summary }}</template></small>
                 </span>
                 <span class="tutor-badge" :class="item.status">{{ item.status === 'completed' ? t('Review', '已完成') : t('In progress', '进行中') }}</span>
@@ -922,11 +983,11 @@ onMounted(() => { void loadBootstrap(true) })
               <span class="tutor-monogram" aria-hidden="true">{{ monogram(item.role_name) }}</span>
               <div class="tutor-history-main">
                 <div class="tutor-history-title">
-                  <h3>{{ item.role_name }} <small>×</small> {{ item.topic_title }}</h3>
+                  <h3>{{ item.role_name }} <small>×</small> {{ summaryTopicTitle(item) }}</h3>
                   <span class="tutor-badge" :class="item.status">{{ item.status === 'completed' ? t('Completed', '已完成') : t('In progress', '进行中') }}</span>
                 </div>
                 <p class="tutor-history-meta">
-                  {{ item.category }} · CEFR {{ item.difficulty }} · {{ item.turn_count }} {{ t('turns', '句') }} · {{ formatSessionDate(item.updated_at) }}
+                  {{ summaryMeta(item) }}
                 </p>
                 <p v-if="item.summary" class="tutor-history-summary">{{ item.summary }}</p>
               </div>
@@ -1299,6 +1360,24 @@ onMounted(() => { void loadBootstrap(true) })
 .tutor-composer-head h2 { margin: 0 0 5px; font-size: clamp(1.35rem, 2vw, 1.68rem); line-height: 1.2; }
 .tutor-composer-head p:last-child { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.6; }
 
+.tutor-mode-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tutor-mode-switch button {
+  display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 13px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+  color: var(--ink-soft); text-align: left; transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.tutor-mode-switch button > svg { flex: none; color: var(--muted); }
+.tutor-mode-switch button > span { min-width: 0; }
+.tutor-mode-switch button strong { display: block; font-family: var(--font-ui); font-size: .84rem; font-weight: 650; color: var(--ink); line-height: 1.35; }
+.tutor-mode-switch button small { display: block; margin-top: 2px; color: var(--muted); font-size: .72rem; line-height: 1.4; }
+.tutor-mode-switch button:hover { border-color: var(--line-strong); background: var(--surface-raised); }
+.tutor-mode-switch button.active {
+  border-color: transparent; background: var(--tutor-avatar-bg); color: var(--tutor-avatar-ink);
+  box-shadow: 2.5px 2.5px 0 0 var(--tutor-avatar-shadow), 4px 4px 0 0 var(--tutor-avatar-border);
+}
+.tutor-mode-switch button.active > svg,
+.tutor-mode-switch button.active strong,
+.tutor-mode-switch button.active small { color: var(--tutor-avatar-ink); }
 .tutor-picks { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 10px; }
 .tutor-picks-x { align-self: center; color: var(--muted); font-family: var(--font-display); font-size: 1.2rem; opacity: .55; }
 .tutor-pick-card {
@@ -1308,6 +1387,8 @@ onMounted(() => { void loadBootstrap(true) })
 }
 .tutor-pick-card:hover { border-color: var(--line-strong); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
 .tutor-pick-card.filled { border-color: color-mix(in srgb, var(--ink) 26%, var(--line)); }
+.tutor-pick-card.is-free { border-style: dashed; cursor: default; }
+.tutor-pick-card.is-free:hover { transform: none; box-shadow: none; border-color: color-mix(in srgb, var(--ink) 26%, var(--line)); }
 .tutor-pick-label { color: var(--muted); font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .tutor-pick-main { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .tutor-pick-main.is-topic { align-items: flex-start; }
@@ -1528,6 +1609,9 @@ onMounted(() => { void loadBootstrap(true) })
 @media (max-width: 980px) {
   .tutor-picks { grid-template-columns: 1fr; }
   .tutor-picks-x { display: none; }
+}
+@media (max-width: 640px) {
+  .tutor-mode-switch { grid-template-columns: 1fr; }
   .tutor-pick-card { min-height: 0; }
   .tutor-section-head > .tutor-section-sub { text-align: left; max-width: none; }
   .tutor-history-row { flex-wrap: wrap; }

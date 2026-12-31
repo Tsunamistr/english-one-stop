@@ -103,6 +103,7 @@ export type TutorSession = {
 
 export type TutorSessionSummary = {
   id: number
+  mode?: 'scene' | 'free'
   role_name: string
   role_identity: string
   topic_title: string
