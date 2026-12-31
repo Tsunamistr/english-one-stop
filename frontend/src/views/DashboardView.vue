@@ -641,16 +641,18 @@ async function randomPractice(type: string) {
               </span>
             </div>
             <div class="tutor-home-modes">
-              <div class="tutor-home-mode">
+              <RouterLink class="tutor-home-mode" to="/assistant">
                 <span class="tutor-home-mode-tag">SCENE</span>
                 <strong>{{ t('Scene practice', '主题练习') }}</strong>
                 <small>{{ t('A role × a topic with a clear goal', '角色 × 主题，带着目标练') }}</small>
-              </div>
-              <div class="tutor-home-mode">
+                <ArrowRight :size="15" aria-hidden="true" />
+              </RouterLink>
+              <RouterLink class="tutor-home-mode" to="/assistant?tab=free">
                 <span class="tutor-home-mode-tag">FREE</span>
                 <strong>{{ t('Free talk', '自由闲聊') }}</strong>
                 <small>{{ t('No topic; 36 voice tags for richer tone', '不设主题，36 个语气标签') }}</small>
-              </div>
+                <ArrowRight :size="15" aria-hidden="true" />
+              </RouterLink>
             </div>
           </div>
           <div class="module-foot tutor-home-foot">
