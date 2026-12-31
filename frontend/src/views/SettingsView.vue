@@ -683,7 +683,7 @@ onMounted(() => {
 .api-profile-copy > span > small { font-size:0.78125rem; font-weight:700; }
 .api-model-toolbar-actions button { min-height:44px; padding:8px 12px; font-size:0.9375rem; font-weight:600; }
 .api-model-list-toggle { min-height:48px; }
-.api-model-list-toggle > span { font-size:0.9375rem; font-weight:600; }
+.api-model-list-toggle > span { font-size:0.78rem; font-weight:600; }
 .api-profile-summary { grid-template-columns:minmax(0,1fr) 48px 48px; }
 .api-profile-stats { flex-wrap:wrap; row-gap:5px; }
 .api-profile-stats > small { white-space:normal; line-height:1.5; }
