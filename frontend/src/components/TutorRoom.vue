@@ -899,9 +899,10 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
   display: inline-grid; place-items: center; width: 42px; height: 42px; flex: none;
   border-radius: 50%; background: var(--tutor-avatar-bg); color: var(--tutor-avatar-ink);
   font-family: var(--font-display); font-size: .88rem; font-weight: 700; letter-spacing: .02em;
-  box-shadow: 2px 2px 0 var(--marker);
+  border: 1.5px solid var(--tutor-avatar-border);
+  box-shadow: 2px 2px 0 var(--tutor-avatar-shadow);
 }
-.tutor-monogram.is-large { width: 58px; height: 58px; font-size: 1.08rem; box-shadow: 3px 3px 0 var(--marker); }
+.tutor-monogram.is-large { width: 58px; height: 58px; font-size: 1.08rem; border-width: 2px; box-shadow: 3px 3px 0 var(--tutor-avatar-shadow); }
 .tutor-stage-title { min-width: 0; flex: 1; }
 .tutor-stage-title .eyebrow { margin: 0 0 2px; color: var(--muted); font-size: .64rem; letter-spacing: .1em; }
 .tutor-stage-title h1 { margin: 0; font-size: clamp(1.45rem, 2.1vw, 1.9rem); line-height: 1.12; letter-spacing: -.02em; }
@@ -984,19 +985,19 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
 .tutor-talk-btn {
   position: relative; display: grid; place-items: center;
   width: 86px; height: 86px; border-radius: 50%;
-  border: 2px solid var(--tutor-avatar-bg); background: var(--tutor-avatar-bg); color: var(--tutor-avatar-ink);
-  box-shadow: 4px 4px 0 var(--marker);
+  border: 2px solid var(--tutor-avatar-border); background: var(--tutor-avatar-bg); color: var(--tutor-avatar-ink);
+  box-shadow: 4px 4px 0 var(--tutor-avatar-shadow);
   touch-action: none; user-select: none; -webkit-user-select: none;
   transition: transform .12s ease, background-color .15s ease, color .15s ease, box-shadow .15s ease;
 }
 .tutor-talk-btn:hover:not(:disabled) { transform: translateY(-2px); }
-.tutor-talk-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: 2px 2px 0 var(--marker); }
+.tutor-talk-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: 2px 2px 0 var(--tutor-avatar-shadow); }
 .tutor-talk-btn:disabled { opacity: .55; cursor: not-allowed; }
 .tutor-talk-btn.phase-listening {
-  background: var(--marker); color: #172033; box-shadow: 0 0 0 6px var(--marker-soft), 4px 4px 0 var(--tutor-avatar-bg);
+  background: var(--marker); color: #172033; box-shadow: 0 0 0 6px var(--marker-soft), 4px 4px 0 var(--tutor-avatar-shadow);
   animation: tutor-ring 1.3s ease-in-out infinite;
 }
-.tutor-talk-btn.phase-speaking { background: var(--tutor-avatar-bg); color: var(--marker); }
+.tutor-talk-btn.phase-speaking { background: var(--tutor-avatar-bg); color: var(--tutor-avatar-ink); }
 .tutor-talk-btn.phase-thinking { background: var(--surface); color: var(--muted); border-color: var(--line-strong); box-shadow: none; }
 .tutor-talk-label { color: var(--muted); font-size: .72rem; line-height: 1.3; text-align: center; }
 
@@ -1042,7 +1043,7 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
 @keyframes tutor-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.82); } }
 @keyframes tutor-blink { 50% { opacity: 0; } }
 @keyframes tutor-wave { 0%, 100% { height: 5px; } 50% { height: 15px; } }
-@keyframes tutor-ring { 0%, 100% { box-shadow: 0 0 0 4px var(--marker-soft), 4px 4px 0 var(--tutor-avatar-bg); } 50% { box-shadow: 0 0 0 10px var(--marker-faint), 4px 4px 0 var(--tutor-avatar-bg); } }
+@keyframes tutor-ring { 0%, 100% { box-shadow: 0 0 0 4px var(--marker-soft), 4px 4px 0 var(--tutor-avatar-shadow); } 50% { box-shadow: 0 0 0 10px var(--marker-faint), 4px 4px 0 var(--tutor-avatar-shadow); } }
 
 @media (max-width: 1180px) {
   .tutor-room-body { grid-template-columns: minmax(0, 1fr) 280px; }

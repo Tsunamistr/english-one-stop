@@ -1324,9 +1324,10 @@ onMounted(() => { void loadBootstrap(true) })
 .tutor-monogram {
   display: inline-grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 50%;
   background: var(--tutor-avatar-bg); color: var(--tutor-avatar-ink); font-family: var(--font-display); font-size: .86rem; font-weight: 700;
-  box-shadow: 2px 2px 0 var(--marker); letter-spacing: .02em;
+  border: 1.5px solid var(--tutor-avatar-border);
+  box-shadow: 2px 2px 0 var(--tutor-avatar-shadow); letter-spacing: .02em;
 }
-.tutor-monogram.is-small { width: 36px; height: 36px; font-size: .74rem; box-shadow: 2px 2px 0 var(--marker); }
+.tutor-monogram.is-small { width: 36px; height: 36px; font-size: .74rem; box-shadow: 2px 2px 0 var(--tutor-avatar-shadow); }
 
 .tutor-settings { display: flex; flex-wrap: wrap; gap: 14px 22px; padding-top: 14px; border-top: 1px dashed var(--line); }
 .tutor-setting-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -1546,9 +1547,9 @@ onMounted(() => { void loadBootstrap(true) })
 </style>
 
 <style>
-/* Deep-blue circle with a yellow offset shadow: avatars and the hold-to-talk button. */
-html:root { --tutor-avatar-bg: #1f3f96; --tutor-avatar-ink: #fbf5e6; }
-html:root.dark { --tutor-avatar-bg: #1e3f86; --tutor-avatar-ink: #f7f1e3; }
+/* Cream disc, ink hairline border and a deeper ochre shadow so the disc and shadow read separately. */
+html:root { --tutor-avatar-bg: #fbf5e8; --tutor-avatar-ink: #172033; --tutor-avatar-border: #172033; --tutor-avatar-shadow: #c9942e; }
+html:root.dark { --tutor-avatar-bg: #f4efe2; --tutor-avatar-ink: #172033; --tutor-avatar-border: #172033; --tutor-avatar-shadow: #c9942e; }
 /* Focus mode while a voice conversation is open: the global sidebar folds into an icon rail. */
 @media (min-width: 981px) {
   html:root body.tutor-room-open #app .app-shell { grid-template-columns: 74px minmax(0, 1fr); }
