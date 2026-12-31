@@ -451,12 +451,21 @@ html:root body #app .ai-settings-page .api-model-list-toggle {
   height: 34px;
   padding: 0 10px;
   gap: 8px;
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--primary) 46%, var(--line));
   border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink-soft);
+  background: color-mix(in srgb, var(--primary) 15%, var(--surface));
+  color: var(--primary);
   font-size: .76rem;
   font-weight: 600;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+html:root body #app .ai-settings-page .api-model-list-toggle:hover {
+  border-color: color-mix(in srgb, var(--primary) 68%, var(--line));
+  background: color-mix(in srgb, var(--primary) 24%, var(--surface));
+}
+html:root body #app .ai-settings-page .api-model-list-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 html:root body #app .ai-settings-page .api-model-list-toggle > span {
   font-size: .76rem;
@@ -467,7 +476,7 @@ html:root body #app .ai-settings-page .api-model-list-toggle > svg {
   flex: none;
   width: 14px;
   height: 14px;
-  color: var(--muted);
+  color: currentColor;
 }
 html:root body #app .ai-settings-page .api-model-toolbar-actions {
   display: flex;
