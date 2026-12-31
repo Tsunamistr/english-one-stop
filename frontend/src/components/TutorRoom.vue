@@ -899,9 +899,9 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
   display: inline-grid; place-items: center; width: 42px; height: 42px; flex: none;
   border-radius: 50%; background: var(--ink); color: var(--surface);
   font-family: var(--font-display); font-size: .88rem; font-weight: 700; letter-spacing: .02em;
-  box-shadow: 2px 2px 0 var(--marker);
+  box-shadow: 0 0 0 2px var(--tutor-ring), 2px 2px 0 var(--marker);
 }
-.tutor-monogram.is-large { width: 58px; height: 58px; font-size: 1.08rem; box-shadow: 3px 3px 0 var(--marker); }
+.tutor-monogram.is-large { width: 58px; height: 58px; font-size: 1.08rem; box-shadow: 0 0 0 2px var(--tutor-ring), 3px 3px 0 var(--marker); }
 .tutor-stage-title { min-width: 0; flex: 1; }
 .tutor-stage-title .eyebrow { margin: 0 0 2px; color: var(--muted); font-size: .64rem; letter-spacing: .1em; }
 .tutor-stage-title h1 { margin: 0; font-size: clamp(1.45rem, 2.1vw, 1.9rem); line-height: 1.12; letter-spacing: -.02em; }
@@ -984,8 +984,8 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
 .tutor-talk-btn {
   position: relative; display: grid; place-items: center;
   width: 86px; height: 86px; border-radius: 50%;
-  border: 2px solid var(--ink); background: var(--surface); color: var(--ink);
-  box-shadow: 4px 4px 0 var(--marker);
+  border: 2px solid var(--tutor-ring); background: var(--surface); color: var(--ink);
+  box-shadow: 0 0 0 1px var(--tutor-ring), 4px 4px 0 var(--marker);
   touch-action: none; user-select: none; -webkit-user-select: none;
   transition: transform .12s ease, background-color .15s ease, color .15s ease, box-shadow .15s ease;
 }

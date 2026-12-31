@@ -1324,9 +1324,9 @@ onMounted(() => { void loadBootstrap(true) })
 .tutor-monogram {
   display: inline-grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 50%;
   background: var(--ink); color: var(--surface); font-family: var(--font-display); font-size: .86rem; font-weight: 700;
-  box-shadow: 2px 2px 0 var(--marker); letter-spacing: .02em;
+  box-shadow: 0 0 0 2px var(--tutor-ring), 2px 2px 0 var(--marker); letter-spacing: .02em;
 }
-.tutor-monogram.is-small { width: 36px; height: 36px; font-size: .74rem; box-shadow: 2px 2px 0 var(--marker); }
+.tutor-monogram.is-small { width: 36px; height: 36px; font-size: .74rem; box-shadow: 0 0 0 2px var(--tutor-ring), 2px 2px 0 var(--marker); }
 
 .tutor-settings { display: flex; flex-wrap: wrap; gap: 14px 22px; padding-top: 14px; border-top: 1px dashed var(--line); }
 .tutor-setting-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -1546,6 +1546,9 @@ onMounted(() => { void loadBootstrap(true) })
 </style>
 
 <style>
+/* Cyan ring used on white/yellow-shadow circles in the AI Tutor module. */
+html:root { --tutor-ring: #0aa7c2; }
+html:root.dark { --tutor-ring: #0bb8d6; }
 /* Focus mode while a voice conversation is open: the global sidebar folds into an icon rail. */
 @media (min-width: 981px) {
   html:root body.tutor-room-open #app .app-shell { grid-template-columns: 74px minmax(0, 1fr); }
