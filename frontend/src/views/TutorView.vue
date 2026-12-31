@@ -575,12 +575,16 @@ onMounted(() => { void loadBootstrap(true) })
             {{ speechReady ? t('Voice ready', '语音服务已就绪') : t('Voice not configured', '语音服务未配置') }}
             <KeyRound :size="13" />
           </button>
-          <span class="tutor-status-pill" :class="{ 'is-ok': aiReady }">
+          <button
+            class="tutor-status-pill is-button"
+            :class="{ 'is-ok': aiReady }"
+            type="button"
+            :title="t('Configure the chat model in Models & API', '点击配置对话模型（模型与 API）')"
+            @click="router.push('/settings/model')"
+          >
             <span class="tutor-status-dot" aria-hidden="true"></span>
             {{ aiReady ? (status.ai_model || t('Chat model ready', '对话模型已就绪')) : t('No chat model', '对话模型未配置') }}
-          </span>
-          <button class="button secondary compact" type="button" @click="router.push('/settings/model')">
-            <Settings2 :size="15" />{{ t('Models & API', '模型与 API') }}
+            <Settings2 :size="13" />
           </button>
         </div>
       </header>
