@@ -592,7 +592,7 @@ def bootstrap(connection: sqlite3.Connection) -> dict[str, Any]:
         "categories": list(TUTOR_CATEGORIES),
         "correction_modes": [
             {"value": "immersion", "label": "沉浸式", "description": "AI 自然复述，不打断；结束后集中复盘"},
-            {"value": "instant", "label": "即时轻提示", "description": "每轮结束后在侧栏给出表达提示"},
+            {"value": "instant", "label": "即时轻提示", "description": "AI 会在回复里用一句简短的话纠正关键错误，再继续对话"},
             {"value": "off", "label": "关闭", "description": "只陪练，不纠错"},
         ],
         "target_minutes": list(TUTOR_TARGET_MINUTES),

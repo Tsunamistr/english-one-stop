@@ -192,7 +192,7 @@ def build_system_prompt(session: dict[str, Any]) -> str:
             "- If the learner makes a grammar or vocabulary mistake, keep the conversation flowing. " + (
                 "Naturally recast the correct form in your reply when it fits, without giving a lesson or pausing the role-play."
                 if correction_mode == "immersion"
-                else "You may add one brief, friendly correction only if it is essential for understanding; a separate feedback note will be shown to the learner outside the role-play."
+                else "When it matters for understanding, add one brief, friendly correction inside your reply (for example: \"A small tip: we say 'I went', not 'I go'\"), then continue the role-play naturally."
                 if correction_mode == "instant"
                 else "Do not correct the learner's language; just respond to the meaning."
             ),
