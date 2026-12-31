@@ -285,9 +285,9 @@ async function startFreeSession() {
     const session = await tutorApi.createSession({
       role_id: freeRole.value.id,
       mode: 'free',
-      difficulty: difficulty.value,
-      correction_mode: correctionMode.value,
-      target_minutes: targetMinutes.value,
+      difficulty: 'B1',
+      correction_mode: 'immersion',
+      target_minutes: 10,
     })
     reportSession.value = null
     roomSession.value = session
@@ -901,7 +901,7 @@ onMounted(() => { void loadBootstrap(true) })
             <header class="tutor-free-settings-head">
               <div>
                 <p class="eyebrow">SESSION SETTINGS</p>
-                <h3>{{ t('Set up this free talk', '本场设定') }}</h3>
+                <h3>{{ t('How do you want to chat?', '想怎么看这场对话？') }}</h3>
               </div>
               <span class="tutor-free-settings-picked">
                 <Sparkles :size="14" aria-hidden="true" />
@@ -909,25 +909,6 @@ onMounted(() => { void loadBootstrap(true) })
               </span>
             </header>
             <div class="tutor-settings">
-              <div class="tutor-setting-group">
-                <span class="tutor-setting-label">{{ t('Level', '难度') }}</span>
-                <div class="tutor-pills">
-                  <button v-for="level in difficultyOptions" :key="level" type="button" :class="{ active: difficulty === level }" @click="difficulty = level">{{ level }}</button>
-                </div>
-              </div>
-              <div class="tutor-setting-group">
-                <span class="tutor-setting-label">{{ t('Length', '时长') }}</span>
-                <div class="tutor-pills">
-                  <button v-for="minutes in targetOptions" :key="minutes" type="button" :class="{ active: Number(targetMinutes) === Number(minutes) }" @click="targetMinutes = Number(minutes)">{{ minutes }} {{ t('min', '分钟') }}</button>
-                </div>
-              </div>
-              <div class="tutor-setting-group is-wide">
-                <span class="tutor-setting-label">{{ t('Feedback style', '纠错方式') }}</span>
-                <div class="tutor-pills">
-                  <button v-for="mode in correctionModes" :key="mode.value" type="button" :title="mode.description" :class="{ active: correctionMode === mode.value }" @click="correctionMode = mode.value">{{ mode.label }}</button>
-                </div>
-                <small v-if="correctionDescription" class="tutor-setting-note">{{ correctionDescription }}</small>
-              </div>
               <div class="tutor-setting-group">
                 <span class="tutor-setting-label">{{ t('Room display', '房间显示') }}</span>
                 <div class="tutor-pills">
@@ -941,7 +922,7 @@ onMounted(() => { void loadBootstrap(true) })
               <p class="tutor-composer-note">
                 <Mic :size="15" />
                 <span v-if="freeStartBlocker">{{ freeStartBlocker }}</span>
-                <span v-else>{{ t('No fixed topic. Start talking and the character follows your lead; choose Audio only under Room display to practise with listening alone.', '没有固定主题。开始后角色会跟着你的话题聊；在「房间显示」里选盲听模式即可只靠耳朵练。') }}</span>
+                <span v-else>{{ t('No fixed topic. Start talking and the character follows your lead; choose Audio only to practise with listening alone.', '没有固定主题。开始后角色会跟着你的话题聊；选「盲听模式」即可只靠耳朵练。') }}</span>
               </p>
               <button class="button tutor-start-btn" type="button" :disabled="!canStartFree" @click="startFreeSession">
                 <LoaderCircle v-if="starting" :size="18" class="tutor-spin" />

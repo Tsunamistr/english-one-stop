@@ -660,13 +660,6 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
         <ArrowLeft :size="17" />
         {{ t('Leave', '退出对话') }}
       </button>
-      <div class="tutor-room-chip">
-        <span class="tutor-room-chip-dot" aria-hidden="true"></span>
-        <strong>{{ roleName }}</strong>
-        <span>×</span>
-        <span>{{ topicTitle }}</span>
-        <small>{{ topicMeta }}</small>
-      </div>
       <div class="tutor-room-meta">
         <span class="tutor-time-chip">{{ elapsedLabel }} <small>/ {{ targetLabel }}</small></span>
         <span class="tutor-turn-chip">{{ t('Turn', '轮次') }} {{ userTurnsCount }}</span>
@@ -707,6 +700,8 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
               <span>{{ role.identity || t('Conversation partner', '对话伙伴') }}</span>
               <span class="tutor-dot" aria-hidden="true">·</span>
               <span>{{ voiceLabel(voices, role.voice_id) }}</span>
+              <span class="tutor-dot" aria-hidden="true">·</span>
+              <span>{{ topicTitle }} · CEFR {{ session.difficulty }}</span>
             </p>
           </div>
           <span class="tutor-phase-badge" :class="`phase-${phase}`">
@@ -875,17 +870,7 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
   white-space: nowrap;
 }
 .tutor-ghost-btn:hover { border-color: var(--line); background: var(--surface); color: var(--ink); }
-.tutor-room-chip {
-  display: flex; align-items: center; justify-content: center; gap: 7px;
-  min-width: 0; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--surface); color: var(--ink-soft); font-size: .8rem;
-  box-shadow: var(--shadow-sm);
-}
-.tutor-room-chip strong { color: var(--ink); font-weight: 700; white-space: nowrap; }
-.tutor-room-chip small { color: var(--muted); font-size: .72rem; padding-left: 7px; border-left: 1px solid var(--line); white-space: nowrap; }
-.tutor-room-chip-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--marker); box-shadow: 0 0 0 3px var(--marker-soft); flex: none; }
-.tutor-room-chip span:not(.tutor-room-chip-dot) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
-.tutor-room-meta { display: flex; align-items: center; gap: 8px; flex: none; }
+.tutor-room-meta { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
 .tutor-time-chip, .tutor-turn-chip {
   padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px;
   background: var(--surface); color: var(--ink); font-size: .78rem; font-variant-numeric: tabular-nums; white-space: nowrap;
@@ -1020,8 +1005,8 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
 .tutor-line.is-live p { color: var(--ink-soft); }
 
 .tutor-dock {
-  flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center; gap: 14px; padding-top: 12px; border-top: 1px dashed var(--line);
+  position: relative; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; gap: 14px; padding: 12px 0 30px; border-top: 1px dashed var(--line);
 }
 .tutor-dock-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .tutor-dock-side.is-end { justify-content: flex-end; }
@@ -1036,7 +1021,7 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
 .tutor-tool-btn.is-end { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 34%, var(--line)); }
 .tutor-tool-btn.is-end:hover:not(:disabled) { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
 
-.tutor-talk-wrap { display: flex; flex-direction: column; align-items: center; gap: 13px; }
+.tutor-talk-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
 .tutor-talk-btn {
   position: relative; display: grid; place-items: center;
   width: 72px; height: 72px; border-radius: 50%;
@@ -1059,7 +1044,10 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
 }
 .tutor-talk-btn.phase-speaking { background: var(--tutor-avatar-bg); color: var(--tutor-avatar-ink); }
 .tutor-talk-btn.phase-thinking { background: var(--surface); color: var(--muted); border-color: var(--line-strong); box-shadow: none; }
-.tutor-talk-label { color: var(--muted); font-size: .7rem; line-height: 1.4; text-align: center; max-width: 230px; }
+.tutor-talk-label {
+  position: absolute; top: calc(100% + 13px); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: 230px; color: var(--muted); font-size: .7rem; line-height: 1.4; text-align: center;
+}
 
 .tutor-brief {
   display: flex; flex-direction: column; gap: 13px; min-height: 0; overflow-y: auto;
@@ -1106,7 +1094,6 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
 
 @media (max-width: 1180px) {
   .tutor-room-body { grid-template-columns: minmax(0, 1fr) 280px; }
-  .tutor-room-chip small { display: none; }
 }
 @media (max-width: 1020px) {
   .tutor-room { height: auto; max-height: none; min-height: var(--app-vh); padding: 12px 12px 96px; overflow: visible; }
@@ -1119,8 +1106,6 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
   }
   .tutor-brief.open .tutor-brief-close { display: inline-flex; }
   .tutor-room-top { flex-wrap: wrap; }
-  .tutor-room-chip { order: 3; width: 100%; justify-content: flex-start; }
-  .brief-toggle span { display: none; }
 }
 @media (max-width: 700px) {
   .tutor-stage { padding: 16px 14px 12px; }
@@ -1129,12 +1114,12 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
   .tutor-phase-badge { display: none; }
   .tutor-line { grid-template-columns: 82px minmax(0, 1fr); gap: 8px; }
   .tutor-line-who { letter-spacing: .04em; }
-  .tutor-dock { grid-template-columns: 1fr; justify-items: center; gap: 10px; }
+  .tutor-dock { grid-template-columns: 1fr; justify-items: center; gap: 10px; padding-bottom: 0; }
   .tutor-dock-side { order: 2; justify-content: center; }
   .tutor-dock-side.is-end { order: 3; justify-content: center; }
-  .tutor-talk-wrap { order: 1; }
+  .tutor-talk-wrap { order: 1; flex-direction: column; gap: 13px; }
+  .tutor-talk-label { position: static; transform: none; width: auto; }
   .tutor-talk-btn { width: 66px; height: 66px; }
-  .tutor-room-chip span:not(.tutor-room-chip-dot) { max-width: 170px; }
 }
 @media (max-height: 720px) and (min-width: 1021px) {
   .tutor-room { height: auto; max-height: none; min-height: var(--app-vh); overflow: visible; }
