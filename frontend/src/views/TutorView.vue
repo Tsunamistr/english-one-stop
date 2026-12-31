@@ -1339,7 +1339,10 @@ onMounted(() => { void loadBootstrap(true) })
   color: var(--ink-soft); font-size: .78rem; font-weight: 600; line-height: 1.3; transition: all .15s ease;
 }
 .tutor-pills button:hover { border-color: var(--line-strong); color: var(--ink); }
-.tutor-pills button.active { border-color: var(--ink); background: var(--ink); color: var(--surface); box-shadow: 2px 2px 0 var(--marker); }
+.tutor-pills button.active {
+  border-color: transparent; background: var(--tutor-avatar-bg); color: var(--tutor-avatar-ink);
+  box-shadow: 2.5px 2.5px 0 0 var(--tutor-avatar-shadow), 4px 4px 0 0 var(--tutor-avatar-border);
+}
 .tutor-setting-note { color: var(--muted); font-size: .72rem; line-height: 1.45; }
 
 .tutor-composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 4px; }
