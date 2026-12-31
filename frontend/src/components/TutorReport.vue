@@ -202,7 +202,7 @@ const phrases = computed(() => (Array.isArray(report.value.phrases) ? report.val
 
 .tutor-report-hero { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding: 22px 24px; background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 95%, var(--marker) 5%), var(--surface) 60%); }
 .tutor-report-who { display: flex; align-items: center; gap: 16px; min-width: 0; }
-.tutor-report-monogram { display: inline-grid; place-items: center; width: 58px; height: 58px; flex: none; border-radius: 50%; background: var(--ink); color: var(--surface); font-family: var(--font-display); font-weight: 700; box-shadow: 0 0 0 2px var(--tutor-ring), 3px 3px 0 var(--marker); }
+.tutor-report-monogram { display: inline-grid; place-items: center; width: 58px; height: 58px; flex: none; border-radius: 50%; background: var(--ink); color: var(--surface); font-family: var(--font-display); font-weight: 700; box-shadow: 3px 3px 0 var(--tutor-ring); }
 .tutor-report-who .eyebrow { margin: 0 0 4px; color: var(--muted); font-size: .64rem; letter-spacing: .1em; }
 .tutor-report-who h1 { margin: 0; font-size: clamp(1.4rem, 2vw, 1.8rem); line-height: 1.18; }
 .tutor-report-who h1 span { color: var(--muted); font-weight: 400; padding: 0 3px; }
