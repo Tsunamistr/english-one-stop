@@ -684,6 +684,7 @@ def chat(
             profile_id=request.profile_id,
             model=request.model,
             reasoning_effort=request.reasoning_effort,
+            provider_session=f"ses_chat_{conversation_id}",
         )
     except (ValueError, LookupError, httpx.HTTPError) as error:
         raise HTTPException(400, f"对话失败：{error}") from error

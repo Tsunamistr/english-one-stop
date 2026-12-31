@@ -250,6 +250,7 @@ $env:VOLC_SPEECH_API_KEY = "<豆包语音 API Key，UUID 形式>"
 - ASR：`wss://openspeech.bytedance.com/api/v3/sauc/bigmodel`，资源 `volc.seedasr.sauc.duration`（流式输入、累积修正，最终结果为权威转写）。
 - TTS：`wss://voice.cn-beijing.volces.com/api/v3/text-to-speech/<voice_id>/streaming-input`，模型 `doubao-seed-tts-3.0`，返回 24 kHz 16-bit 单声道 PCM，由浏览器 WebAudio 排队无缝播放；默认音色 `multi_female_sarah_v3_uranus_bigtts`。
 - 对话模型仍使用「模型与 API」中已配置的默认 profile（需支持 OpenAI 兼容流式输出；非 OpenAI 协议自动回退为一次性回复）；本应用不把该 Key 写入数据库或发送给浏览器。
+- **OpenCode Go**：Base URL 填 `https://opencode.ai/inference/go/v1`（只列出 2 个 Go 订阅模型 `deepseek-v4.1-flash` / `deepseek-v4.1-flash-fast`）；不要填 `https://opencode.ai/inference/openai/v1`，那是 Console 按量余额通道，用 Go Key 调 `deepseek-v4.1-flash` 会返回 402（该模型 billed from your balance, not your Go subscription）。后端对 `opencode.ai` 会自动带上 Go 必需的 `x-opencode-session` 请求头（每个会话稳定）。
 - 未配置 `VOLC_SPEECH_API_KEY` 时，界面上方会提示「还差一把语音钥匙」，可浏览角色/主题和历史，但需要配置后才能开始语音对话。
 
 #### 模型与 API 设置

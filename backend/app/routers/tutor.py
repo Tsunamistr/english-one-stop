@@ -429,7 +429,9 @@ class _LiveVoice:
 
             chunker = SentenceChunker()
             try:
-                async for delta in stream_chat_completion(self.db, messages):
+                async for delta in stream_chat_completion(
+                    self.db, messages, provider_session=f"ses_tutor_{self.session_id}"
+                ):
                     if cancel_event.is_set():
                         break
                     if not delta:

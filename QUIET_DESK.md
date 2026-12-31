@@ -890,6 +890,16 @@
     - 移动 390px：主题页、房间、复盘无横向溢出（`scrollWidth == innerWidth`）。
   - `pnpm run build`（vue-tsc + Vite）通过，入口 `TutorView` chunk 约 78KB（gzip 24KB）。截图保存于 `../english-practice-machine-design/tutor-mvp/`。
 
+### 第八十八轮补充：OpenCode Go 接入与 402 排查（2026-12-31）
+
+- **反馈**：用户改用 OpenCode（Command Code 套餐过期）；手动在「模型与 API」添加 OpenCode 配置后 Test connection 报 `402 Payment Required: https://opencode.ai/inference/openai/v1/chat/completions`，询问原因。
+- **排查**：用户填的 `https://opencode.ai/inference/openai/v1` 是 Console 按量余额通道（`GET /models` 返回 83 个模型，含付费模型）；用 Go 订阅 Key 调 `deepseek-v4.1-flash` 返回 `This model is from OpenCode API, which is billed from your balance, not your Go subscription. Your balance is empty.`。OpenCode Go 专用 Base URL 为 `https://opencode.ai/inference/go/v1`（旧 `https://opencode.ai/zen/go/v1` 亦可），`GET /models` 只列出 `deepseek-v4.1-flash`、`deepseek-v4.1-flash-fast` 两个 Go 模型；同一把 `oc_` Key 调 Go 路径返回 200。另实测 Go 的 `/chat/completions` 不带 `x-opencode-session` 会返回 400 `MissingSessionID`，带上（`ses_<hex>`）即正常；流式 SSE 正常（`reasoning_content` 后输出 `content`，末条 `choices: []` 的 usage 块需忽略）。
+- **代码**：
+  - `backend/app/services/ai_client.py`：`chat_completion` 与 `stream_chat_completion` 新增 `provider_session` 参数；目标 host 为 `opencode.ai` 时自动设置 `x-opencode-session`（未传时每次生成 `ses_<uuid>`，Tutor 按会话传 `ses_tutor_<id>`，普通聊天传 `ses_chat_<conversation_id>`）。
+  - `services/tutor.py` / `routers/tutor.py` / `routers/ai.py`：复盘、提示、流式回复和 `/ai/chat` 传入稳定会话 ID。
+  - 真实库配置修正（先备份到 `../english-practice-machine-design/tutor-mvp/backup-before-opencode-profile-fix/`）：profile 3 改名 `OpenCode Go · DeepSeek V4.1 Flash`，`base_url` 改为 `https://opencode.ai/inference/go/v1`，设为默认并启用；Command Code（profile 2）停用；清理 profile 3 的 83 条旧模型缓存，只保留 `deepseek-v4.1-flash`（默认）与 `deepseek-v4.1-flash-fast`。
+- **验证**：用真实库默认 profile 调用 `chat_completion`（Test connection 路径）返回 `OK`；`stream_chat_completion` 首 content 约 2.2s（flash）/约 1.36s（fast 变体），完整回复正常。`tests.test_ai_client + test_tutor + test_assistant_agent` 24 项通过。用户需重启 `start-dev.ps1` 以加载新增的 `x-opencode-session` 头与 Tutor 路由；之后在「模型与 API」可见 2 个 Go 模型，AI Tutor 的提示/复盘/回复都走 OpenCode Go。
+
 ## 构建
 
 在 `frontend` 目录执行：

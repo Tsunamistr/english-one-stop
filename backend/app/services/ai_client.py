@@ -322,6 +322,7 @@ def chat_completion(
     max_tokens: int | None = None,
     reasoning_effort: str | None = None,
     vocabulary_execution: bool = False,
+    provider_session: str | None = None,
 ) -> str:
     settings = (
         _profile_with_key(connection, profile_id)
@@ -343,6 +344,9 @@ def chat_completion(
         # CommandCode's OpenAI-compatible provider endpoint requires one
         # stable session identifier per chat/conversation request.
         headers.setdefault("CommandCode-Session-Id", str(uuid4()))
+    if urlsplit(url).hostname == "opencode.ai":
+        # OpenCode Go requires a stable per-conversation session id header.
+        headers.setdefault("x-opencode-session", provider_session or f"ses_{uuid4().hex}")
     effort = normalize_reasoning_effort(
         settings.get("reasoning_effort") if reasoning_effort is None else reasoning_effort
     )
@@ -444,6 +448,7 @@ async def stream_chat_completion(
     model: str | None = None,
     max_tokens: int | None = None,
     reasoning_effort: str | None = None,
+    provider_session: str | None = None,
 ):
     """Yield an assistant reply as text deltas for the configured chat profile.
 
@@ -486,6 +491,8 @@ async def stream_chat_completion(
     }
     if urlsplit(url).hostname == "api.commandcode.ai":
         headers.setdefault("CommandCode-Session-Id", str(uuid4()))
+    if urlsplit(url).hostname == "opencode.ai":
+        headers.setdefault("x-opencode-session", provider_session or f"ses_{uuid4().hex}")
     effort = normalize_reasoning_effort(
         settings.get("reasoning_effort") if reasoning_effort is None else reasoning_effort
     )

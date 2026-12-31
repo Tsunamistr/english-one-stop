@@ -488,6 +488,7 @@ def finish_session(connection: sqlite3.Connection, session_id: int) -> dict[str,
             build_report_messages(session, turns, stats),
             response_format={"type": "json_object"},
             max_tokens=1600,
+            provider_session=f"ses_tutor_{session_id}",
         )
         parsed = parse_json_response(content)
         report = normalize_report(parsed, session["topic"], source="ai")
@@ -547,6 +548,7 @@ def hint_for_session(connection: sqlite3.Connection, session_id: int) -> dict[st
             [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
             response_format={"type": "json_object"},
             max_tokens=260,
+            provider_session=f"ses_tutor_{session_id}",
         )
         parsed = parse_json_response(content)
         hint = str(parsed.get("hint") or "").strip()[:240] if isinstance(parsed, dict) else ""
