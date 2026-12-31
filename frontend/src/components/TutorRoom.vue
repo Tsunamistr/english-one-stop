@@ -2,6 +2,8 @@
 import {
   ArrowLeft,
   CircleStop,
+  Eye,
+  EyeOff,
   Lightbulb,
   LoaderCircle,
   Mic,
@@ -56,8 +58,28 @@ const finishing = ref(false)
 const hint = ref<{ hint: string; translation: string } | null>(null)
 const hintLoading = ref(false)
 const briefOpen = ref(typeof window === 'undefined' ? true : window.innerWidth >= 1120)
+const AUDIO_ONLY_KEY = 'tutor-audio-only'
+const audioOnly = ref(typeof window !== 'undefined' && window.localStorage.getItem(AUDIO_ONLY_KEY) === '1')
 const transcriptEl = ref<HTMLElement | null>(null)
 const elapsedSeconds = ref(0)
+
+watch(audioOnly, (value) => {
+  try {
+    window.localStorage.setItem(AUDIO_ONLY_KEY, value ? '1' : '0')
+  } catch {
+    // ignore storage failures (private mode / disabled storage)
+  }
+  if (value) {
+    hint.value = null
+    briefOpen.value = false
+  }
+})
+
+const audioOnlyText = computed(() => {
+  if (phase.value === 'listening') return t('Listening — text is hidden', '正在听 · 文本已隐藏')
+  if (phase.value === 'speaking') return t('Listen closely — text is hidden', '专心听 · 文本已隐藏')
+  return t('Audio-only mode — text is hidden', '盲听模式 · 文本已隐藏')
+})
 
 const role = computed(() => props.session.role)
 const topic = computed(() => props.session.topic)
@@ -660,7 +682,19 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
       <div class="tutor-room-meta">
         <span class="tutor-time-chip">{{ elapsedLabel }} <small>/ {{ targetLabel }}</small></span>
         <span class="tutor-turn-chip">{{ t('Turn', '轮次') }} {{ userTurnsCount }}</span>
-        <button class="tutor-ghost-btn brief-toggle" type="button" :aria-expanded="briefOpen" @click="briefOpen = !briefOpen">
+        <button
+          class="tutor-ghost-btn audio-only-toggle"
+          :class="{ active: audioOnly }"
+          type="button"
+          :aria-pressed="audioOnly"
+          :title="t('Audio-only mode hides the script so you practise listening.', '盲听模式：隐藏对话文字，只靠听来练。')"
+          @click="audioOnly = !audioOnly"
+        >
+          <Eye v-if="audioOnly" :size="17" />
+          <EyeOff v-else :size="17" />
+          {{ audioOnly ? t('Show text', '显示文本') : t('Audio only', '盲听模式') }}
+        </button>
+        <button v-if="!audioOnly" class="tutor-ghost-btn brief-toggle" type="button" :aria-expanded="briefOpen" @click="briefOpen = !briefOpen">
           <PanelRightClose v-if="briefOpen" :size="17" />
           <PanelRightOpen v-else :size="17" />
           {{ t('Scene brief', '场景简报') }}
@@ -683,7 +717,7 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
       <div v-if="notice" class="tutor-banner is-note" role="status">{{ notice }}</div>
     </div>
 
-    <div class="tutor-room-body">
+    <div class="tutor-room-body" :class="{ 'is-audio-only': audioOnly }">
       <section class="tutor-stage card" :class="`phase-${phase}`" :aria-label="t('Conversation stage', '对话舞台')">
         <div class="tutor-stage-head">
           <span class="tutor-monogram is-large" aria-hidden="true">{{ monogramText }}</span>
@@ -713,25 +747,36 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
           <p v-if="phase === 'thinking'" class="tutor-now-line is-thinking">
             <LoaderCircle :size="18" class="tutor-spin" /> {{ t('Putting the reply together…', '正在组织回应…') }}
           </p>
+          <p v-else-if="audioOnly" class="tutor-now-line is-audio-only">
+            <span class="tutor-audio-pulse" :class="`phase-${phase}`" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <span>{{ audioOnlyText }}</span>
+          </p>
           <p v-else class="tutor-now-line">{{ stageLine }}<span v-if="phase === 'listening' || phase === 'speaking'" class="tutor-caret" aria-hidden="true"></span></p>
         </div>
 
         <div ref="transcriptEl" class="tutor-transcript" aria-live="polite">
-          <p v-if="!turns.length && !asrPartial && !liveAssistant" class="tutor-transcript-empty">
-            {{ t('The conversation will appear here like a script.', '对话会像剧本一样记录在这里。') }}
-          </p>
-          <article v-for="(turn, index) in turns" :key="turn.id || `turn-${index}`" class="tutor-line" :class="turn.role">
-            <span class="tutor-line-who">{{ turn.role === 'user' ? t('YOU', '你') : roleName.toUpperCase() }}</span>
-            <p>{{ turn.content }}</p>
-          </article>
-          <article v-if="asrPartial || phase === 'listening'" class="tutor-line user is-live">
-            <span class="tutor-line-who">{{ t('YOU', '你') }}</span>
-            <p>{{ asrPartial || t('Listening…', '正在听…') }}<span class="tutor-caret" aria-hidden="true"></span></p>
-          </article>
-          <article v-if="liveAssistant" class="tutor-line assistant is-live">
-            <span class="tutor-line-who">{{ roleName.toUpperCase() }}</span>
-            <p>{{ liveAssistant }}<span class="tutor-caret" aria-hidden="true"></span></p>
-          </article>
+          <div v-if="audioOnly" class="tutor-transcript-hidden">
+            <span class="tutor-transcript-hidden-icon" aria-hidden="true"><EyeOff :size="22" /></span>
+            <strong>{{ t('Audio-only mode', '盲听模式') }}</strong>
+            <p>{{ t('The script is hidden while you talk. Show it again at any time, or read the full transcript in the review after the session.', '对话文字在练习时保持隐藏；可以随时点右上角显示文本，结束后也会在复盘里保留完整记录。') }}</p>
+          </div>
+          <template v-else>
+            <p v-if="!turns.length && !asrPartial && !liveAssistant" class="tutor-transcript-empty">
+              {{ t('The conversation will appear here like a script.', '对话会像剧本一样记录在这里。') }}
+            </p>
+            <article v-for="(turn, index) in turns" :key="turn.id || `turn-${index}`" class="tutor-line" :class="turn.role">
+              <span class="tutor-line-who">{{ turn.role === 'user' ? t('YOU', '你') : roleName.toUpperCase() }}</span>
+              <p>{{ turn.content }}</p>
+            </article>
+            <article v-if="asrPartial || phase === 'listening'" class="tutor-line user is-live">
+              <span class="tutor-line-who">{{ t('YOU', '你') }}</span>
+              <p>{{ asrPartial || t('Listening…', '正在听…') }}<span class="tutor-caret" aria-hidden="true"></span></p>
+            </article>
+            <article v-if="liveAssistant" class="tutor-line assistant is-live">
+              <span class="tutor-line-who">{{ roleName.toUpperCase() }}</span>
+              <p>{{ liveAssistant }}<span class="tutor-caret" aria-hidden="true"></span></p>
+            </article>
+          </template>
         </div>
 
         <div class="tutor-dock">
@@ -739,7 +784,7 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
             <button class="tutor-tool-btn" type="button" :disabled="!canReplay" :title="t('Replay the tutor’s last line', '重播 AI 上一句')" @click="replayLast">
               <Volume2 :size="18" /><span>{{ t('Replay', '重播上句') }}</span>
             </button>
-            <button class="tutor-tool-btn" type="button" :disabled="!canHint" :title="t('Suggest what to say next', '给我一个下一句提示')" @click="requestHint">
+            <button v-if="!audioOnly" class="tutor-tool-btn" type="button" :disabled="!canHint" :title="t('Suggest what to say next', '给我一个下一句提示')" @click="requestHint">
               <LoaderCircle v-if="hintLoading" :size="18" class="tutor-spin" />
               <Lightbulb v-else :size="18" /><span>{{ t('Hint', '提示') }}</span>
             </button>
@@ -758,10 +803,10 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
               @pointercancel="onPrimaryUp"
               @click="onPrimaryClick"
             >
-              <CircleStop v-if="phase === 'speaking'" :size="34" :stroke-width="1.8" />
-              <Mic v-else-if="phase === 'listening'" :size="34" :stroke-width="1.8" />
-              <Square v-else-if="phase === 'thinking'" :size="26" :stroke-width="1.8" />
-              <Mic v-else :size="34" :stroke-width="1.8" />
+              <CircleStop v-if="phase === 'speaking'" :size="28" :stroke-width="1.8" />
+              <Mic v-else-if="phase === 'listening'" :size="28" :stroke-width="1.8" />
+              <Square v-else-if="phase === 'thinking'" :size="22" :stroke-width="1.8" />
+              <Mic v-else :size="28" :stroke-width="1.8" />
             </button>
             <span class="tutor-talk-label">{{ primaryHint }}</span>
           </div>
@@ -774,7 +819,7 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
         </div>
       </section>
 
-      <aside class="tutor-brief card" :class="{ open: briefOpen }" :aria-label="t('Scene brief', '场景简报')">
+      <aside v-if="!audioOnly" class="tutor-brief card" :class="{ open: briefOpen }" :aria-label="t('Scene brief', '场景简报')">
         <header class="tutor-brief-head">
           <div>
             <p class="eyebrow">{{ t('Scene brief', '场景简报') }}</p>
@@ -869,6 +914,12 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
 .tutor-time-chip small { color: var(--muted); font-size: .7rem; margin-left: 2px; }
 .tutor-turn-chip { color: var(--ink-soft); }
 .brief-toggle { border-color: var(--line); background: var(--surface); }
+.audio-only-toggle { border-color: var(--line); background: var(--surface); }
+.audio-only-toggle:hover { border-color: var(--line-strong); background: var(--surface-raised); }
+.audio-only-toggle.active {
+  border-color: color-mix(in srgb, var(--marker) 72%, var(--line));
+  background: var(--marker-faint); color: var(--ink);
+}
 
 .tutor-banner-stack { display: grid; gap: 6px; flex: none; }
 .tutor-banner {
@@ -889,6 +940,7 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
   display: grid; grid-template-columns: minmax(0, 1fr) 316px; gap: 16px;
   flex: 1; min-height: 0;
 }
+.tutor-room-body.is-audio-only { grid-template-columns: minmax(0, 1fr); }
 
 .tutor-stage {
   display: flex; flex-direction: column; min-height: 0; gap: 14px;
@@ -934,6 +986,18 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
   display: inline; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .tutor-now-line.is-thinking { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-family: inherit; font-size: .9rem; }
+.tutor-now-line.is-audio-only {
+  display: flex; align-items: center; gap: 12px; margin: 0;
+  font-family: var(--font-ui); font-size: .86rem; font-weight: 600; color: var(--ink-soft);
+}
+.tutor-audio-pulse { display: inline-flex; align-items: center; gap: 3px; height: 18px; flex: none; }
+.tutor-audio-pulse i { display: block; width: 3px; height: 5px; border-radius: 2px; background: var(--muted); opacity: .5; }
+.tutor-audio-pulse.phase-listening i,
+.tutor-audio-pulse.phase-speaking i { background: var(--ink); opacity: .9; animation: tutor-wave 1s ease-in-out infinite; }
+.tutor-audio-pulse.phase-listening i:nth-child(2), .tutor-audio-pulse.phase-speaking i:nth-child(2) { animation-delay: .12s; }
+.tutor-audio-pulse.phase-listening i:nth-child(3), .tutor-audio-pulse.phase-speaking i:nth-child(3) { animation-delay: .24s; }
+.tutor-audio-pulse.phase-listening i:nth-child(4), .tutor-audio-pulse.phase-speaking i:nth-child(4) { animation-delay: .36s; }
+.tutor-audio-pulse.phase-listening i:nth-child(5), .tutor-audio-pulse.phase-speaking i:nth-child(5) { animation-delay: .48s; }
 .tutor-now-wave { display: inline-flex; align-items: center; gap: 3px; height: 16px; }
 .tutor-now-wave i { display: block; width: 3px; height: 5px; border-radius: 2px; background: var(--muted); opacity: .45; }
 .tutor-now-wave.phase-listening i, .tutor-now-wave.phase-speaking i { background: var(--ink); opacity: .85; animation: tutor-wave 1s ease-in-out infinite; }
@@ -948,6 +1012,16 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
   display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin;
 }
 .tutor-transcript-empty { margin: auto 0; color: var(--muted); font-size: .82rem; text-align: center; }
+.tutor-transcript-hidden {
+  margin: auto; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  max-width: 420px; padding: 24px 18px; text-align: center;
+}
+.tutor-transcript-hidden-icon {
+  display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 2px;
+  border: 1px dashed var(--line-strong); border-radius: 50%; background: var(--surface-raised); color: var(--muted);
+}
+.tutor-transcript-hidden strong { color: var(--ink); font-family: var(--font-ui); font-size: .9rem; font-weight: 650; }
+.tutor-transcript-hidden p { margin: 0; color: var(--muted); font-size: .78rem; line-height: 1.65; }
 .tutor-line { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: baseline; }
 .tutor-line-who {
   color: var(--muted); font-size: .64rem; font-weight: 700; letter-spacing: .1em;
@@ -983,25 +1057,30 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
 .tutor-tool-btn.is-end { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 34%, var(--line)); }
 .tutor-tool-btn.is-end:hover:not(:disabled) { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
 
-.tutor-talk-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.tutor-talk-wrap { display: flex; flex-direction: column; align-items: center; gap: 13px; }
 .tutor-talk-btn {
   position: relative; display: grid; place-items: center;
-  width: 86px; height: 86px; border-radius: 50%;
+  width: 72px; height: 72px; border-radius: 50%;
   border: 0; background: var(--tutor-avatar-bg); color: var(--tutor-avatar-ink);
-  box-shadow: 6px 6px 0 0 var(--tutor-avatar-shadow), 7.5px 7.5px 0 0 var(--tutor-avatar-border);
+  box-shadow: 4px 4px 0 0 var(--tutor-avatar-shadow), 5.25px 5.25px 0 0 var(--tutor-avatar-border);
   touch-action: none; user-select: none; -webkit-user-select: none;
-  transition: transform .12s ease, background-color .15s ease, color .15s ease, box-shadow .15s ease;
+  transition: transform .1s ease, background-color .15s ease, color .15s ease, box-shadow .1s ease;
 }
-.tutor-talk-btn:hover:not(:disabled) { transform: translateY(-2px); }
-.tutor-talk-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: 2px 2px 0 0 var(--tutor-avatar-shadow), 3.5px 3.5px 0 0 var(--tutor-avatar-border); }
+.tutor-talk-btn:hover:not(:disabled):not(.phase-listening) { transform: translateY(-1px); }
+.tutor-talk-btn:active:not(:disabled) {
+  transform: translate(3.5px, 3.5px);
+  box-shadow: 0.5px 0.5px 0 0 var(--tutor-avatar-shadow), 1.75px 1.75px 0 0 var(--tutor-avatar-border);
+}
+.tutor-talk-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
 .tutor-talk-btn:disabled { opacity: .55; cursor: not-allowed; }
 .tutor-talk-btn.phase-listening {
-  background: var(--marker); color: #172033; box-shadow: 0 0 0 6px var(--marker-soft), 4px 4px 0 0 var(--tutor-avatar-shadow), 5.5px 5.5px 0 0 var(--tutor-avatar-border);
-  animation: tutor-ring 1.3s ease-in-out infinite;
+  background: var(--marker); color: #172033;
+  transform: translate(3.5px, 3.5px);
+  box-shadow: 0.5px 0.5px 0 0 var(--tutor-avatar-shadow), 1.75px 1.75px 0 0 var(--tutor-avatar-border);
 }
 .tutor-talk-btn.phase-speaking { background: var(--tutor-avatar-bg); color: var(--tutor-avatar-ink); }
 .tutor-talk-btn.phase-thinking { background: var(--surface); color: var(--muted); border-color: var(--line-strong); box-shadow: none; }
-.tutor-talk-label { color: var(--muted); font-size: .72rem; line-height: 1.3; text-align: center; }
+.tutor-talk-label { color: var(--muted); font-size: .7rem; line-height: 1.4; text-align: center; max-width: 230px; }
 
 .tutor-brief {
   display: flex; flex-direction: column; gap: 13px; min-height: 0; overflow-y: auto;
@@ -1045,7 +1124,6 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
 @keyframes tutor-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.82); } }
 @keyframes tutor-blink { 50% { opacity: 0; } }
 @keyframes tutor-wave { 0%, 100% { height: 5px; } 50% { height: 15px; } }
-@keyframes tutor-ring { 0%, 100% { box-shadow: 0 0 0 4px var(--marker-soft), 4px 4px 0 0 var(--tutor-avatar-shadow), 5.5px 5.5px 0 0 var(--tutor-avatar-border); } 50% { box-shadow: 0 0 0 10px var(--marker-faint), 4px 4px 0 0 var(--tutor-avatar-shadow), 5.5px 5.5px 0 0 var(--tutor-avatar-border); } }
 
 @media (max-width: 1180px) {
   .tutor-room-body { grid-template-columns: minmax(0, 1fr) 280px; }
@@ -1076,7 +1154,7 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
   .tutor-dock-side { order: 2; justify-content: center; }
   .tutor-dock-side.is-end { order: 3; justify-content: center; }
   .tutor-talk-wrap { order: 1; }
-  .tutor-talk-btn { width: 80px; height: 80px; }
+  .tutor-talk-btn { width: 66px; height: 66px; }
   .tutor-room-chip span:not(.tutor-room-chip-dot) { max-width: 170px; }
 }
 @media (max-height: 720px) and (min-width: 1021px) {
@@ -1084,6 +1162,6 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
   .tutor-stage { min-height: 640px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tutor-now-wave i, .tutor-phase-dot, .tutor-talk-btn.phase-listening, .tutor-caret { animation: none !important; }
+  .tutor-now-wave i, .tutor-phase-dot, .tutor-audio-pulse i, .tutor-caret { animation: none !important; }
 }
 </style>
