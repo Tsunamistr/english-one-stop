@@ -507,6 +507,78 @@ html:root body #app .review-card {
 html:root body #app .app-dialog-head h2 { font-family: var(--font-display); font-weight: 560; letter-spacing: -.01em; }
 html:root body #app .app-dialog-icon,
 html:root body #app .review-icon { border-radius: 6px; background: var(--primary-soft); color: var(--primary); }
+
+/* Themed confirm/prompt dialog actually lives directly under <body> (Teleport). */
+html:root body .app-overlay.app-dialog-layer { background: color-mix(in srgb, var(--ink) 34%, transparent); backdrop-filter: blur(6px); }
+html:root body .app-overlay.app-dialog-layer .app-dialog {
+  width: min(440px, 100%);
+  max-height: min(86vh, 680px);
+  padding: 22px 22px 18px;
+  gap: 16px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+html:root body .app-overlay.app-dialog-layer .app-dialog-head { display: flex; align-items: flex-start; gap: 11px; }
+html:root body .app-overlay.app-dialog-layer .app-dialog-icon {
+  flex: none; width: 36px; height: 36px; margin-top: 1px; display: grid; place-items: center;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--primary-soft); color: var(--primary);
+}
+html:root body .app-overlay.app-dialog-layer .app-dialog-icon.danger {
+  border-color: color-mix(in srgb, var(--danger) 32%, var(--line));
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+html:root body .app-overlay.app-dialog-layer .app-dialog-heading { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+html:root body .app-overlay.app-dialog-layer .app-dialog-eyebrow {
+  color: var(--muted); font-size: .62rem; font-weight: 700; letter-spacing: .12em; line-height: 1.2; text-transform: uppercase;
+}
+html:root body .app-overlay.app-dialog-layer .app-dialog.is-danger .app-dialog-eyebrow { color: var(--danger); }
+html:root body .app-overlay.app-dialog-layer .app-dialog-head h2 {
+  margin: 0; color: var(--ink); font-family: var(--font-display); font-size: 1.3rem; font-weight: 600;
+  line-height: 1.26; letter-spacing: -.01em; overflow-wrap: anywhere;
+}
+html:root body .app-overlay.app-dialog-layer .app-dialog-body { display: flex; flex-direction: column; gap: 12px; }
+html:root body .app-overlay.app-dialog-layer .app-dialog-message {
+  border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+}
+html:root body .app-overlay.app-dialog-layer .app-dialog-message p {
+  margin: 0; padding: 10px 13px; color: var(--ink-soft); font-size: .82rem; line-height: 1.62; overflow-wrap: anywhere;
+}
+html:root body .app-overlay.app-dialog-layer .app-dialog-message p:first-child { color: var(--ink); }
+html:root body .app-overlay.app-dialog-layer .app-dialog-message p + p { border-top: 1px dashed var(--line); }
+html:root body .app-overlay.app-dialog-layer .app-dialog-body .field { gap: 6px; }
+html:root body .app-overlay.app-dialog-layer .app-dialog-actions {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
+  padding-top: 13px; border-top: 1px dashed var(--line);
+}
+html:root body .app-overlay.app-dialog-layer .app-dialog-actions .button {
+  min-height: 38px; padding: 7px 16px; border-radius: 7px; font-size: .82rem; font-weight: 600; box-shadow: none;
+}
+html:root body .app-overlay.app-dialog-layer .app-dialog-actions .button.secondary {
+  background: transparent; border: 1px solid var(--line-strong); color: var(--ink-soft);
+}
+html:root body .app-overlay.app-dialog-layer .app-dialog-actions .button.secondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 6%, transparent); border-color: var(--ink); color: var(--ink);
+}
+html:root body .app-overlay.app-dialog-layer .app-dialog-actions .button.danger {
+  min-width: 118px; background: var(--danger-solid); border-color: transparent; color: var(--danger-ink);
+}
+html:root body .app-overlay.app-dialog-layer .app-dialog-actions .button.danger:hover:not(:disabled) {
+  background: var(--danger-solid-hover); color: var(--danger-ink);
+}
+html:root body .app-overlay.app-dialog-layer .app-dialog-actions .button:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 600px) {
+  html:root body .app-overlay.app-dialog-layer { padding: 14px; align-items: end; }
+  html:root body .app-overlay.app-dialog-layer .app-dialog { width: 100%; padding: 20px 16px 16px; gap: 14px; border-radius: 14px; }
+  html:root body .app-overlay.app-dialog-layer .app-dialog-actions { flex-direction: row-reverse; }
+  html:root body .app-overlay.app-dialog-layer .app-dialog-actions .button { flex: 1 1 46%; min-width: 0; }
+}
 html:root body #app .empty .empty-icon { border-radius: 6px; background: var(--primary-soft); color: var(--primary); }
 html:root body #app .warning { border-left: 3px solid var(--danger); border-radius: 4px; background: var(--danger-soft); color: var(--danger); }
 html:root body #app .vocab-panel-icon,

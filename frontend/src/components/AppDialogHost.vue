@@ -43,22 +43,28 @@ function paragraphs(message: string | string[]) {
   <Teleport to="body">
     <section
       v-if="dialogState.current"
-      class="app-overlay"
+      class="app-overlay app-dialog-layer"
       role="presentation"
       @click.self="dialogActions.cancel()"
     >
       <section
         class="app-dialog"
+        :class="{ 'is-danger': dialogState.current.danger }"
         role="dialog"
         aria-modal="true"
         aria-labelledby="app-dialog-title"
       >
         <header class="app-dialog-head">
-          <span v-if="dialogState.current.danger" class="app-dialog-icon danger"><TriangleAlert :size="22" /></span>
-          <h2 id="app-dialog-title">{{ dialogState.current.title }}</h2>
+          <span v-if="dialogState.current.danger" class="app-dialog-icon danger"><TriangleAlert :size="19" /></span>
+          <div class="app-dialog-heading">
+            <span class="app-dialog-eyebrow">{{ dialogState.current.danger ? t('Please confirm', '请确认') : t('Confirm', '确认') }}</span>
+            <h2 id="app-dialog-title">{{ dialogState.current.title }}</h2>
+          </div>
         </header>
         <div class="app-dialog-body">
-          <p v-for="(line, index) in paragraphs(dialogState.current.message)" :key="index">{{ line }}</p>
+          <div v-if="paragraphs(dialogState.current.message).length" class="app-dialog-message">
+            <p v-for="(line, index) in paragraphs(dialogState.current.message)" :key="index">{{ line }}</p>
+          </div>
           <div v-if="dialogState.current.input" class="field">
             <label v-if="dialogState.current.input.label" for="app-dialog-input">{{ dialogState.current.input.label }}</label>
             <input
