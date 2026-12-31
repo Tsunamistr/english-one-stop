@@ -1323,10 +1323,10 @@ onMounted(() => { void loadBootstrap(true) })
 .tutor-pick-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: .8rem; border: 1px dashed var(--line); border-radius: 10px; }
 .tutor-monogram {
   display: inline-grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 50%;
-  background: var(--ink); color: var(--surface); font-family: var(--font-display); font-size: .86rem; font-weight: 700;
-  box-shadow: 2px 2px 0 var(--tutor-ring); letter-spacing: .02em;
+  background: var(--tutor-avatar-bg); color: var(--tutor-avatar-ink); font-family: var(--font-display); font-size: .86rem; font-weight: 700;
+  box-shadow: 2px 2px 0 var(--marker); letter-spacing: .02em;
 }
-.tutor-monogram.is-small { width: 36px; height: 36px; font-size: .74rem; box-shadow: 2px 2px 0 var(--tutor-ring); }
+.tutor-monogram.is-small { width: 36px; height: 36px; font-size: .74rem; box-shadow: 2px 2px 0 var(--marker); }
 
 .tutor-settings { display: flex; flex-wrap: wrap; gap: 14px 22px; padding-top: 14px; border-top: 1px dashed var(--line); }
 .tutor-setting-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -1546,9 +1546,9 @@ onMounted(() => { void loadBootstrap(true) })
 </style>
 
 <style>
-/* Cyan offset shadow used on monogram circles and the talk button in the AI Tutor module. */
-html:root { --tutor-ring: #0aa7c2; }
-html:root.dark { --tutor-ring: #0bb8d6; }
+/* Deep-blue circle with a yellow offset shadow: avatars and the hold-to-talk button. */
+html:root { --tutor-avatar-bg: #1f3f96; --tutor-avatar-ink: #fbf5e6; }
+html:root.dark { --tutor-avatar-bg: #1e3f86; --tutor-avatar-ink: #f7f1e3; }
 /* Focus mode while a voice conversation is open: the global sidebar folds into an icon rail. */
 @media (min-width: 981px) {
   html:root body.tutor-room-open #app .app-shell { grid-template-columns: 74px minmax(0, 1fr); }
