@@ -2,7 +2,6 @@
 import {
   ArrowLeft,
   CircleStop,
-  Eye,
   EyeOff,
   Lightbulb,
   LoaderCircle,
@@ -34,6 +33,7 @@ import {
 const props = defineProps<{
   session: TutorSession
   voices: TutorVoice[]
+  audioOnly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -57,23 +57,11 @@ const disconnected = ref(false)
 const finishing = ref(false)
 const hint = ref<{ hint: string; translation: string } | null>(null)
 const hintLoading = ref(false)
-const briefOpen = ref(typeof window === 'undefined' ? true : window.innerWidth >= 1120)
-const AUDIO_ONLY_KEY = 'tutor-audio-only'
-const audioOnly = ref(typeof window !== 'undefined' && window.localStorage.getItem(AUDIO_ONLY_KEY) === '1')
+const briefOpen = ref(!props.audioOnly && (typeof window === 'undefined' ? true : window.innerWidth >= 1120))
+// Audio-only mode is chosen outside the room and stays fixed for the whole session.
+const audioOnly = computed(() => Boolean(props.audioOnly))
 const transcriptEl = ref<HTMLElement | null>(null)
 const elapsedSeconds = ref(0)
-
-watch(audioOnly, (value) => {
-  try {
-    window.localStorage.setItem(AUDIO_ONLY_KEY, value ? '1' : '0')
-  } catch {
-    // ignore storage failures (private mode / disabled storage)
-  }
-  if (value) {
-    hint.value = null
-    briefOpen.value = false
-  }
-})
 
 const audioOnlyText = computed(() => {
   if (phase.value === 'listening') return t('Listening — text is hidden', '正在听 · 文本已隐藏')
@@ -682,18 +670,9 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
       <div class="tutor-room-meta">
         <span class="tutor-time-chip">{{ elapsedLabel }} <small>/ {{ targetLabel }}</small></span>
         <span class="tutor-turn-chip">{{ t('Turn', '轮次') }} {{ userTurnsCount }}</span>
-        <button
-          class="tutor-ghost-btn audio-only-toggle"
-          :class="{ active: audioOnly }"
-          type="button"
-          :aria-pressed="audioOnly"
-          :title="t('Audio-only mode hides the script so you practise listening.', '盲听模式：隐藏对话文字，只靠听来练。')"
-          @click="audioOnly = !audioOnly"
-        >
-          <Eye v-if="audioOnly" :size="17" />
-          <EyeOff v-else :size="17" />
-          {{ audioOnly ? t('Show text', '显示文本') : t('Audio only', '盲听模式') }}
-        </button>
+        <span v-if="audioOnly" class="tutor-mode-chip" :title="t('Audio-only mode was chosen before entering; it cannot be changed in the room.', '盲听模式是在进入房间前选定的，房间内不可修改。')">
+          <EyeOff :size="14" aria-hidden="true" />{{ t('Audio only', '盲听模式') }}
+        </span>
         <button v-if="!audioOnly" class="tutor-ghost-btn brief-toggle" type="button" :aria-expanded="briefOpen" @click="briefOpen = !briefOpen">
           <PanelRightClose v-if="briefOpen" :size="17" />
           <PanelRightOpen v-else :size="17" />
@@ -758,7 +737,7 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
           <div v-if="audioOnly" class="tutor-transcript-hidden">
             <span class="tutor-transcript-hidden-icon" aria-hidden="true"><EyeOff :size="22" /></span>
             <strong>{{ t('Audio-only mode', '盲听模式') }}</strong>
-            <p>{{ t('The script is hidden while you talk. Show it again at any time, or read the full transcript in the review after the session.', '对话文字在练习时保持隐藏；可以随时点右上角显示文本，结束后也会在复盘里保留完整记录。') }}</p>
+            <p>{{ t('The script stays hidden for this session. The full transcript is still saved and will be available in the review afterwards.', '本场对话文字保持隐藏；结束后可在复盘里查看完整记录。') }}</p>
           </div>
           <template v-else>
             <p v-if="!turns.length && !asrPartial && !liveAssistant" class="tutor-transcript-empty">
@@ -914,11 +893,11 @@ watch([turns, asrPartial, rawAssistant, phase], () => { void scrollTranscript() 
 .tutor-time-chip small { color: var(--muted); font-size: .7rem; margin-left: 2px; }
 .tutor-turn-chip { color: var(--ink-soft); }
 .brief-toggle { border-color: var(--line); background: var(--surface); }
-.audio-only-toggle { border-color: var(--line); background: var(--surface); }
-.audio-only-toggle:hover { border-color: var(--line-strong); background: var(--surface-raised); }
-.audio-only-toggle.active {
-  border-color: color-mix(in srgb, var(--marker) 72%, var(--line));
-  background: var(--marker-faint); color: var(--ink);
+.tutor-mode-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px;
+  border: 1px solid color-mix(in srgb, var(--marker) 72%, var(--line));
+  border-radius: 999px; background: var(--marker-faint); color: var(--ink-soft);
+  font-size: .76rem; font-weight: 600; white-space: nowrap; cursor: default;
 }
 
 .tutor-banner-stack { display: grid; gap: 6px; flex: none; }

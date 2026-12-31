@@ -27,7 +27,7 @@ import {
   Volume2,
   X,
 } from 'lucide-vue-next'
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { apiErrorText } from '../services/apiErrorText'
 import { primeTutorAudio } from '../services/tutorAudio'
@@ -69,6 +69,15 @@ const freeRoleId = ref<number | null>(null)
 const difficulty = ref('B1')
 const correctionMode = ref('immersion')
 const targetMinutes = ref(10)
+const AUDIO_ONLY_KEY = 'tutor-audio-only'
+const audioOnly = ref(typeof window !== 'undefined' && window.localStorage.getItem(AUDIO_ONLY_KEY) === '1')
+watch(audioOnly, (value) => {
+  try {
+    window.localStorage.setItem(AUDIO_ONLY_KEY, value ? '1' : '0')
+  } catch {
+    // ignore storage failures
+  }
+})
 const starting = ref(false)
 const actionError = ref('')
 const composerEl = ref<HTMLElement | null>(null)
@@ -590,6 +599,7 @@ onMounted(() => { void loadBootstrap(true) })
     :key="`room-${roomSession.id}`"
     :session="roomSession"
     :voices="voices"
+    :audio-only="audioOnly"
     @exit="onRoomExit"
     @finished="onRoomFinished"
   />
@@ -760,6 +770,14 @@ onMounted(() => { void loadBootstrap(true) })
                 </div>
                 <small v-if="correctionDescription" class="tutor-setting-note">{{ correctionDescription }}</small>
               </div>
+              <div class="tutor-setting-group">
+                <span class="tutor-setting-label">{{ t('Room display', '房间显示') }}</span>
+                <div class="tutor-pills">
+                  <button type="button" :class="{ active: !audioOnly }" @click="audioOnly = false">{{ t('Show text', '显示文本') }}</button>
+                  <button type="button" :class="{ active: audioOnly }" @click="audioOnly = true">{{ t('Audio only', '盲听模式') }}</button>
+                </div>
+                <small class="tutor-setting-note">{{ audioOnly ? t('Text is hidden in the room; you can watch the review afterwards.', '进入后只播放和收听音频，不显示文字；复盘仍保留全文。') : t('The script is shown while you talk.', '对话时会同步显示文字。') }}</small>
+              </div>
             </div>
 
             <div class="tutor-composer-foot">
@@ -842,7 +860,7 @@ onMounted(() => { void loadBootstrap(true) })
             <div class="tutor-free-perks">
               <span><MessageSquareText :size="14" />{{ t('No fixed topic', '不设主题') }}</span>
               <span><Sparkles :size="14" />{{ t('36 voice tags', '36 个语气标签') }}</span>
-              <span><Mic :size="14" />{{ t('Audio-only mode in room', '房间内可开盲听模式') }}</span>
+              <span><Mic :size="14" />{{ t('Audio-only before entering', '进入前可选盲听') }}</span>
             </div>
           </div>
 
@@ -879,7 +897,17 @@ onMounted(() => { void loadBootstrap(true) })
             </div>
           </div>
 
-          <div class="tutor-free-composer card">
+          <section class="tutor-free-composer card" :aria-label="t('Session settings', '本场设定')">
+            <header class="tutor-free-settings-head">
+              <div>
+                <p class="eyebrow">SESSION SETTINGS</p>
+                <h3>{{ t('Set up this free talk', '本场设定') }}</h3>
+              </div>
+              <span class="tutor-free-settings-picked">
+                <Sparkles :size="14" aria-hidden="true" />
+                {{ freeRole ? freeRole.name : t('No character selected', '未选择角色') }} · {{ audioOnly ? t('Audio only', '盲听模式') : t('Show text', '显示文本') }}
+              </span>
+            </header>
             <div class="tutor-settings">
               <div class="tutor-setting-group">
                 <span class="tutor-setting-label">{{ t('Level', '难度') }}</span>
@@ -900,12 +928,20 @@ onMounted(() => { void loadBootstrap(true) })
                 </div>
                 <small v-if="correctionDescription" class="tutor-setting-note">{{ correctionDescription }}</small>
               </div>
+              <div class="tutor-setting-group">
+                <span class="tutor-setting-label">{{ t('Room display', '房间显示') }}</span>
+                <div class="tutor-pills">
+                  <button type="button" :class="{ active: !audioOnly }" @click="audioOnly = false">{{ t('Show text', '显示文本') }}</button>
+                  <button type="button" :class="{ active: audioOnly }" @click="audioOnly = true">{{ t('Audio only', '盲听模式') }}</button>
+                </div>
+                <small class="tutor-setting-note">{{ audioOnly ? t('Text is hidden in the room; you can watch the review afterwards.', '进入后只播放和收听音频，不显示文字；复盘仍保留全文。') : t('The script is shown while you talk.', '对话时会同步显示文字。') }}</small>
+              </div>
             </div>
             <div class="tutor-composer-foot">
               <p class="tutor-composer-note">
                 <Mic :size="15" />
                 <span v-if="freeStartBlocker">{{ freeStartBlocker }}</span>
-                <span v-else>{{ t('No fixed topic. Start talking and the character follows your lead; inside the room you can hide the script and practise with audio only.', '没有固定主题。开始后角色会跟着你的话题聊；进入房间后还可以打开盲听模式，只靠耳朵练。') }}</span>
+                <span v-else>{{ t('No fixed topic. Start talking and the character follows your lead; choose Audio only under Room display to practise with listening alone.', '没有固定主题。开始后角色会跟着你的话题聊；在「房间显示」里选盲听模式即可只靠耳朵练。') }}</span>
               </p>
               <button class="button tutor-start-btn" type="button" :disabled="!canStartFree" @click="startFreeSession">
                 <LoaderCircle v-if="starting" :size="18" class="tutor-spin" />
@@ -914,7 +950,7 @@ onMounted(() => { void loadBootstrap(true) })
                 <ArrowRight v-if="!starting" :size="17" />
               </button>
             </div>
-          </div>
+          </section>
         </section>
 
         <!-- ============ ROLES ============ -->
@@ -1481,6 +1517,15 @@ onMounted(() => { void loadBootstrap(true) })
 }
 .tutor-free-role-check { flex: none; align-self: center; color: var(--primary); }
 .tutor-free-composer { padding: 18px 22px 18px; display: flex; flex-direction: column; gap: 16px; }
+.tutor-free-settings-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; }
+.tutor-free-settings-head .eyebrow { margin: 0 0 4px; color: var(--muted); font-size: .64rem; }
+.tutor-free-settings-head h3 { margin: 0; font-size: 1.22rem; line-height: 1.25; letter-spacing: -.01em; }
+.tutor-free-settings-picked {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--ink-soft); font-size: .72rem; font-weight: 600; white-space: nowrap;
+}
+.tutor-free-settings-picked svg { color: var(--primary); }
 .tutor-free-composer .tutor-settings { padding-top: 0; border-top: 0; }
 @media (max-width: 640px) {
   .tutor-free-hero { padding: 18px 16px 16px; }
