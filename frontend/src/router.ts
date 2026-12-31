@@ -14,7 +14,7 @@ const DailyStudyView = () => import('./views/DailyStudyView.vue')
 const VocabularyStudyView = () => import('./views/VocabularyStudyView.vue')
 const ImportView = () => import('./views/ImportView.vue')
 const ReadingView = () => import('./views/ReadingView.vue')
-const AiAssistant = () => import('./components/AiAssistant.vue')
+const TutorView = () => import('./views/TutorView.vue')
 const SettingsHubView = () => import('./views/SettingsHubView.vue')
 const SettingsView = () => import('./views/SettingsView.vue')
 const BackupView = () => import('./views/BackupView.vue')
@@ -44,7 +44,7 @@ export default createRouter({
     { path: '/vocabulary/daily-study', component: DailyStudyView },
     { path: '/imports', component: ImportView },
     { path: '/reading', component: ReadingView },
-    { path: '/assistant', component: AiAssistant },
+    { path: '/assistant', component: TutorView },
     { path: '/settings', component: SettingsHubView },
     { path: '/settings/backup', component: BackupView },
     { path: '/settings/model', component: SettingsView },

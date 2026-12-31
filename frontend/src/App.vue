@@ -67,7 +67,7 @@ onBeforeUnmount(() => {
         <RouterLink to="/wrong"><NotebookPen :size="21" :stroke-width="1.7" /><span>{{ t('Mistakes', '错题本') }}</span></RouterLink>
         <RouterLink to="/vocabulary"><BookMarked :size="21" :stroke-width="1.7" /><span>{{ t('Vocabulary', '单词本') }}</span></RouterLink>
         <RouterLink to="/reading" class="nav-more-item"><Newspaper :size="21" :stroke-width="1.7" /><span>{{ t('Reading', '外刊阅读') }}</span></RouterLink>
-        <RouterLink to="/assistant" class="nav-more-item"><Sparkles :size="21" :stroke-width="1.7" /><span>{{ t('AI Tutor', 'AI 学习助手') }}</span></RouterLink>
+        <RouterLink to="/assistant" class="nav-more-item"><Sparkles :size="21" :stroke-width="1.7" /><span>{{ t('AI Tutor', 'AI Tutor') }}</span></RouterLink>
         <!-- Import lives under Settings → Library & data; keep Settings lit when on /imports. -->
         <RouterLink to="/settings" class="nav-more-item" :class="{ 'router-link-active': route.path.startsWith('/imports') }"><Settings2 :size="20" /><span>{{ t('Settings', '设置') }}</span></RouterLink>
         <button
@@ -101,7 +101,7 @@ onBeforeUnmount(() => {
       >
         <span class="mobile-more-title">{{ t('More', '更多') }}</span>
         <RouterLink to="/reading" class="mobile-more-link" @click="moreOpen = false"><Newspaper :size="19" /><span>{{ t('Reading', '外刊阅读') }}</span></RouterLink>
-        <RouterLink to="/assistant" class="mobile-more-link" @click="moreOpen = false"><Sparkles :size="19" /><span>{{ t('AI Tutor', 'AI 学习助手') }}</span></RouterLink>
+        <RouterLink to="/assistant" class="mobile-more-link" @click="moreOpen = false"><Sparkles :size="19" /><span>{{ t('AI Tutor', 'AI Tutor') }}</span></RouterLink>
         <RouterLink to="/settings" class="mobile-more-link" @click="moreOpen = false"><Settings2 :size="19" /><span>{{ t('Settings', '设置') }}</span></RouterLink>
         <button type="button" class="mobile-more-link mobile-more-theme" @click="toggleTheme(); moreOpen = false">
           <Sun v-if="dark" :size="19" /><Moon v-else :size="19" /><span>{{ dark ? t('Light mode', '浅色模式') : t('Dark mode', '深色模式') }}</span>

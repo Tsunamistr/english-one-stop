@@ -429,6 +429,72 @@ CREATE TABLE IF NOT EXISTS ai_messages (
     FOREIGN KEY (profile_id) REFERENCES ai_profiles(id) ON DELETE SET NULL
 );
 
+CREATE TABLE IF NOT EXISTS tutor_roles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug TEXT UNIQUE,
+    name TEXT NOT NULL,
+    identity TEXT NOT NULL DEFAULT '',
+    persona TEXT NOT NULL DEFAULT '',
+    voice_id TEXT NOT NULL DEFAULT 'multi_female_sarah_v3_uranus_bigtts',
+    speed REAL NOT NULL DEFAULT 1.0,
+    tone_instruction TEXT NOT NULL DEFAULT '',
+    opening_line TEXT NOT NULL DEFAULT '',
+    boundaries TEXT NOT NULL DEFAULT '',
+    extra_prompt TEXT NOT NULL DEFAULT '',
+    is_preset INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS tutor_topics (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug TEXT UNIQUE,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    learner_goal TEXT NOT NULL DEFAULT '',
+    ai_stance TEXT NOT NULL DEFAULT '',
+    difficulty TEXT NOT NULL DEFAULT 'B1',
+    key_phrases TEXT NOT NULL DEFAULT '[]',
+    opening_question TEXT NOT NULL DEFAULT '',
+    is_preset INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 100,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS tutor_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    role_snapshot TEXT NOT NULL,
+    topic_snapshot TEXT NOT NULL,
+    difficulty TEXT NOT NULL DEFAULT 'B1',
+    correction_mode TEXT NOT NULL DEFAULT 'immersion',
+    target_minutes INTEGER NOT NULL DEFAULT 10,
+    status TEXT NOT NULL DEFAULT 'active',
+    report TEXT,
+    stats TEXT NOT NULL DEFAULT '{}',
+    started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ended_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS tutor_turns (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL,
+    seq INTEGER NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+    content TEXT NOT NULL,
+    raw_content TEXT NOT NULL DEFAULT '',
+    duration_ms INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (session_id) REFERENCES tutor_sessions(id) ON DELETE CASCADE,
+    UNIQUE (session_id, seq)
+);
+
+CREATE INDEX IF NOT EXISTS idx_tutor_turns_session ON tutor_turns(session_id, seq);
+CREATE INDEX IF NOT EXISTS idx_tutor_sessions_status ON tutor_sessions(status, updated_at DESC);
+
 CREATE TABLE IF NOT EXISTS question_ai_labels (
     question_id INTEGER PRIMARY KEY,
     primary_skill TEXT NOT NULL DEFAULT '',

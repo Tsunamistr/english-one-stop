@@ -863,6 +863,33 @@
 - **前端（`services/pronunciation.ts`）**：`speak()` 在进入离线合成前先对单个英文词 `GET /api/speech/word`；返回 2xx 且 `content-type` 为 `audio/*`、体积 >512B 时直接播放 MP3；任何非 2xx/网络错误静默回退 `POST /api/speech/synthesize`（AbortError 照常吞掉）；多词短语/句子不请求词典接口；`quietPlaybackBlock` 逻辑保持不变。
 - **验证**：真实后端 `/api/speech/word?text=community&accent=us` 首次 200 `audio/mpeg` 12333B、`source=online`，第二次 `source=cache`，缓存文件 `eb65eecd…audio` 12333B。Playwright（mock 学习接口、真实后端发音，自动播放策略允许）：背单词首词自动播放只发 `GET /api/speech/word?text=community&accent=us`（命中 cache，MP3）→ `play()` ok，点击 US 重播同样走词典接口；拦截 `/api/speech/word` 返回 503 时自动回退到 `POST /api/speech/synthesize` 返回 audio/wav（`community`、`approach` 各一次）并 `play()` 均 ok、页面无错误提示；0 console/page error。`pnpm run build` 通过。截图未变（样式未改）；前端本次无视觉变化。
 
+### 第八十八轮：AI Tutor 重做为口语对话练习工作台（角色 + 主题 + 火山引擎流式语音 + 复盘）（2026-12-31）
+
+- **需求**：将 AI Tutor 模块完全重做为对话练习：可添加不同角色，围绕自定义或预设主题对话；先定方案再开发。最终确认「全部按推荐」：模块名 AI Tutor、四个页签（练习 / 角色 / 主题 / 记录）、角色与主题自由搭配 + 推荐场景卡、默认沉浸式纠错 + 结束复盘、默认 10 分钟可提前结束、不保存录音、6 角色 + 5 类 20 主题 + 10 推荐场景、基础表单 + 折叠高级设定、进入房间收起全局侧栏为图标栏。
+- **语音选型**：DeepSeek TTS 支持 WebSocket 流式但 ASR 非流式；最终选用同一厂商均可流式的**火山引擎豆包语音**：豆包流式语音识别 2.0（`wss://openspeech.bytedance.com/api/v3/sauc/bigmodel`，`volc.seedasr.sauc.duration`）+ 豆包语音合成 3.0 Seed TTS（`wss://voice.cn-beijing.volces.com/api/v3/text-to-speech/<voice_id>/streaming-input`，`doubao-seed-tts-3.0`，PCM 24 kHz）。实测 7 个英文 3.0 音色均可用，首包约 0.5–0.6 秒；Sarah 测试首包约 0.84 秒。接入关键点：ASR 二进制协议完整请求序号=1、音频帧从 2 递增、最后一包序号取负并带结束标志；Service 层 `volc_speech.py` 已封装并实时测试通过（5.85 秒英语中间结果递增、最终转写准确）。
+- **后端**：
+  - `database.py` 新增 `tutor_roles / tutor_topics / tutor_sessions / tutor_turns` 表与索引。
+  - `services/tutor_presets.py`：7 个 Seed TTS 3.0 音色、6 个预设角色、20 个预设主题（备考面试 / 日常口语 / 旅行英语 / 职场沟通 / 观点讨论 各 4 个）、10 张推荐场景；`ensure_tutor_presets` 仅在首次插入，不覆盖用户副本。
+  - `services/tutor_dialog.py`：系统提示词与开场/回复/复盘提示词构造、6 个白名单情感标签（`happy/excited/surprised/whispering/sighs/laughs`）剥离、流式分句器（首段可在逗号后提前切出，后续整句；不切小数、缩写和标签）、统计（开口时长/轮次/平均句长/填充词/语速/语音总时长）、报告校验与本地 fallback 复盘。
+  - `services/tutor.py`：角色/主题 CRUD（预设不可改删，可复制）、会话创建快照与 `repeat`、`hint`（AI 优先、失败回退主题关键句型）、`finish`（AI JSON 复盘 + 本地 fallback，结果缓存）。
+  - `services/volc_speech.py`：ASR 二进制帧编码/解析与流式读取、TTS 双向 JSON 事件（`init / text / close` → `ready / audio / final`）、友好的 401/403/未开通错误提示。
+  - `services/ai_client.py`：新增 `stream_chat_completion`（OpenAI 兼容 profile 用 SSE 流式；其他协议回退一次性回复；沿用 CommandCode Session 头和临时错误重试）。
+  - `routers/tutor.py`：`/api/tutor/bootstrap`、角色/主题/会话/提示/复盘/重复 REST，以及 `/api/tutor/sessions/{id}/live` WebSocket：浏览器 16 kHz PCM 每 200ms 上行 → 豆包流式 ASR → 流式 LLM → 分句送入 Seed TTS → 24 kHz PCM 二进制帧下行；支持 `opening / audio_start / audio_end / interrupt / replay_last`，处理并发取消与保存轮次。`main.py` 注册路由与启动 seed；`vite.config.ts` 代理补 `ws: true`。
+  - 新增 `tests/test_tutor.py`（15 项）：预设与状态、预设保护与自定义 CRUD、主题校验、删除后会话快照保留与 repeat、AI 提示/复盘 JSON 与缓存、模型失败回退本地复盘/模板提示、分句器/标签/统计、ASR 协议帧。`tests.test_tutor + test_speech + test_word_audio + test_reading + test_ai_client + test_ai_adapters` 共 57 项通过（1 项 GB 模型跳过）。
+- **前端**：
+  - 新 `views/TutorView.vue`（替换 `/assistant` 路由，旧 AiAssistant.vue 保留未路由）：四个页签；练习页角色/主题选择卡、难度/时长/纠错、开始对话、推荐场景、最近练习；角色/主题库卡片与复制/编辑/删除；记录列表（查看复盘 / 继续对话 / 再练一次 / 删除）；角色与主题编辑弹窗（含折叠高级设定）；选择器弹窗（搜索 + 主题分类筛选）；确认删除弹窗；进入房间时 `body.tutor-room-open` 将全局侧栏收为 74px 图标栏。
+  - 新 `components/TutorRoom.vue`：剧本式对话舞台（大字当前台词 + 角色印章 + 状态波形 + 剧本式转写 + 右侧场景简报 + 底部按住说话坞）；按住按钮/空格说话，松手结束；AI 说话时按钮变为实心停止方块点击打断；重播上句、提示、结束对话；本地麦克风 48k→16k PCM 流式采集（每 200ms 3200 采样）、WebAudio 按 24k PCM 无缝排队播放（prebuffer 35ms，真实播放结束才回 idle）、支持断线重连与麦克风报错提示；不保存录音。
+  - 新 `components/TutorReport.vue`：复盘首屏（角色 × 主题、日期、语音总时长、再练一次/换主题/返回记录）、四项统计、整体评价、做得好的地方 / 可以改进的地方、表达升级表、值得记住的表达、下一步练习、可折叠完整对话；本地复盘显示提示条。
+  - 新 `services/tutor.ts` / `tutorAudio.ts`：类型、API 封装、标签剥离、时间/首字母工具；共享 AudioContext 在点击「开始对话」时预热以便开场白自动播放。
+  - 修复实测发现的两个问题：① 麦采集缓冲压缩时把源采样率与 16k 索引混算，导致第一包后全是 0（改为 `floor((captureBase + len) / ratio)` 并正确计算 drop 数），修复后浏览器端真实语音识别正常；② 专注模式侧栏因既有主题 CSS 选择器优先级更高未收窄，改用 `html:root body.tutor-room-open #app ...` 后实测 74px / `74px 1350px`。
+- **验证**：
+  - 后端真实联调（临时数据目录副本 + `VOLC_SPEECH_API_KEY` + 官方 DeepSeek 测试 profile）：LLM 流首 delta 约 641ms；ASR 服务 5.85 秒音频中间结果与最终转写准确；TTS 服务首包约 604ms；WebSocket 全链路 opening→语音对话→replay→finish 正常；临时后端 8799 实测：开场首音频约 1.3s，重播首音频约 0.57s，AI 复盘 JSON 含 highlights/improvements/upgrades/phrases。
+  - 真实浏览器（Chrome headless + CDP，临时后端 8799 副本；暗色 + 浅色 + 390px 移动模拟）：
+    - 首页/角色/主题/选择器/角色编辑弹窗截图正常；角色与主题自定义创建 → 删除确认全流程通过；暗色与浅色主题均正常。
+    - 房间：进入后侧栏 74px；开场白与音频正常；场景简报与提示正常（提示返回英文 + 中文释义）；重播后点击打断回到 idle；用 48k WAV 假麦克风按住 6.8s 实测实时中间结果 `Hi, how are you today? I'm doing great.`，松手得到完整转写（含循环尾部）并触发 AI 流式回应；结束后复盘显示真实统计（开口 00:07、1 轮、19 词、0 填充词）、AI 总结与表达升级；历史记录出现 Completed 行。0 console error / 0 page error（仅 Chrome 对 ScriptProcessorNode 的弃用 warning）。
+    - 移动 390px：主题页、房间、复盘无横向溢出（`scrollWidth == innerWidth`）。
+  - `pnpm run build`（vue-tsc + Vite）通过，入口 `TutorView` chunk 约 78KB（gzip 24KB）。截图保存于 `../english-practice-machine-design/tutor-mvp/`。
+
 ## 构建
 
 在 `frontend` 目录执行：

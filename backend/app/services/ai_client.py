@@ -434,3 +434,97 @@ def strip_json_fence(value: str) -> str:
 
 def parse_json_response(value: str) -> Any:
     return json.loads(strip_json_fence(value))
+
+
+async def stream_chat_completion(
+    connection: sqlite3.Connection,
+    messages: list[dict[str, str]],
+    *,
+    profile_id: int | None = None,
+    model: str | None = None,
+    max_tokens: int | None = None,
+    reasoning_effort: str | None = None,
+):
+    """Yield an assistant reply as text deltas for the configured chat profile.
+
+    OpenAI-compatible profiles use real SSE streaming. Other adapters fall back to
+    the regular one-shot completion so a reply still arrives (as one delta).
+    """
+    import asyncio
+
+    settings = (
+        _profile_with_key(connection, profile_id)
+        if profile_id is not None
+        else _settings_with_key(connection)
+    )
+    selected_model = (model or settings.get("model") or settings.get("default_model") or "").strip()
+    if not settings["base_url"].strip() or not selected_model:
+        raise ValueError("请先填写 API 地址和模型名称")
+    if not settings.get("enabled", True):
+        raise ValueError("所选 API 配置当前未启用")
+    definition = adapter_for(settings.get("adapter"))
+    if definition.id != "openai-chat":
+        content = await asyncio.to_thread(
+            chat_completion,
+            connection,
+            messages,
+            profile_id=profile_id,
+            model=model,
+            max_tokens=max_tokens,
+            reasoning_effort=reasoning_effort,
+        )
+        if content:
+            yield content
+        return
+
+    key = settings.get("api_key") or ""
+    url = definition.chat_url(settings["base_url"], selected_model)
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "text/event-stream",
+        **definition.headers(key),
+    }
+    if urlsplit(url).hostname == "api.commandcode.ai":
+        headers.setdefault("CommandCode-Session-Id", str(uuid4()))
+    effort = normalize_reasoning_effort(
+        settings.get("reasoning_effort") if reasoning_effort is None else reasoning_effort
+    )
+    payload = definition.serialize(
+        selected_model,
+        messages,
+        temperature=settings["temperature"],
+        max_tokens=max_tokens,
+        response_format=None,
+        reasoning_effort=effort if definition.supports_reasoning else "",
+    )
+    payload["stream"] = True
+    timeout = httpx.Timeout(120, connect=15)
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        for attempt in range(3):
+            async with client.stream("POST", url, headers=headers, json=payload) as response:
+                if response.status_code in _TRANSIENT_STATUS_CODES and attempt < 2:
+                    await response.aread()
+                    await asyncio.sleep(1.5 * (attempt + 1))
+                    continue
+                if response.status_code >= 400:
+                    detail = (await response.aread()).decode("utf-8", "replace")[:260]
+                    raise ValueError(f"模型服务返回 HTTP {response.status_code}：{detail}")
+                async for line in response.aiter_lines():
+                    line = line.strip()
+                    if not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        break
+                    try:
+                        event = json.loads(data)
+                    except (TypeError, ValueError):
+                        continue
+                    choices = event.get("choices") if isinstance(event, dict) else None
+                    if not choices:
+                        continue
+                    delta = choices[0].get("delta") if isinstance(choices[0], dict) else None
+                    content = delta.get("content") if isinstance(delta, dict) else None
+                    if isinstance(content, str) and content:
+                        yield content
+                return

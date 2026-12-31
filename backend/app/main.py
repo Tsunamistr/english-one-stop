@@ -30,6 +30,7 @@ from .routers import (
     speech,
     subjective,
     sync,
+    tutor,
     updates,
     vocabulary,
     wrong,
@@ -64,6 +65,8 @@ async def lifespan(_: FastAPI):
         repair_published_listening_assets(connection)
         from .services.reading import ensure_builtin_feeds
         ensure_builtin_feeds(connection)
+        from .services.tutor_presets import ensure_tutor_presets
+        ensure_tutor_presets(connection)
     recover_extraction_jobs()
     threading.Thread(
         target=ensure_automatic_snapshot,
@@ -124,6 +127,7 @@ app.include_router(speech.router, prefix="/api")
 app.include_router(remote_question_banks.router, prefix="/api")
 app.include_router(updates.router, prefix="/api")
 app.include_router(ai.router, prefix="/api")
+app.include_router(tutor.router, prefix="/api")
 app.include_router(vocabulary.router, prefix="/api")
 app.include_router(sync.router, prefix="/api")
 
