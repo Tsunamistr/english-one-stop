@@ -5,13 +5,20 @@ import json
 import re
 from typing import Any, Iterable
 
-from .tutor_presets import TUTOR_ALLOWED_TAGS
+from .tutor_tags import (
+    ALL_TAGS,
+    DELIVERY_TAGS,
+    EMOTION_TAGS,
+    SCENE_DELIVERY_TAGS,
+    SCENE_EMOTION_TAGS,
+    SCENE_VOCAL_TAGS,
+    VOCAL_TAGS,
+    policy_for_mode,
+    resolve_session_mode,
+)
 
 TAG_PATTERN = re.compile(
-    r"\[(?:happy|excited|surprised|whispering|sighs|laughs|sad|angry|nervous|fearful|panicked|"
-    r"disgusted|desperate|frustrated|sarcastic|stammering|shouting|muttering|tired|crying|trembling|"
-    r"chuckles|giggles|sobs|scoffs|inhales deeply|gasps|exhales sharply|pants|wheezing|clears throat|"
-    r"coughs|groans|sniffs|sneezes|yawns)\]",
+    r"\[(?:" + "|".join(re.escape(tag) for tag in sorted(ALL_TAGS, key=len, reverse=True)) + r")\]",
     re.IGNORECASE,
 )
 ABBREVIATIONS = {
@@ -145,21 +152,27 @@ def _join(role: dict[str, Any], key: str) -> str:
     return value
 
 
+def _tag_list(tags: Iterable[str]) -> str:
+    return ", ".join(f"[{tag}]" for tag in tags)
+
+
 def build_system_prompt(session: dict[str, Any]) -> str:
     role = session.get("role") or {}
     topic = session.get("topic") or {}
     difficulty = str(session.get("difficulty") or topic.get("difficulty") or "B1")
     correction_mode = str(session.get("correction_mode") or "immersion")
+    mode = resolve_session_mode(session)
+    policy = policy_for_mode(mode)
     name = _join(role, "name") or "the tutor"
     identity = _join(role, "identity")
     persona = _join(role, "persona")
     boundaries = _join(role, "boundaries")
     extra = _join(role, "extra_prompt")
+    tone = _join(role, "tone_instruction")
     key_phrases = topic.get("key_phrases") or []
     if not isinstance(key_phrases, list):
         key_phrases = []
     phrases = "; ".join(str(item) for item in key_phrases[:6] if str(item).strip())
-    tags = ", ".join(f"[{tag}]" for tag in TUTOR_ALLOWED_TAGS)
 
     lines = [
         "You are the voice of an English speaking-practice partner inside a local desktop learning app for Chinese learners.",
@@ -168,27 +181,67 @@ def build_system_prompt(session: dict[str, Any]) -> str:
         f"Your usual greeting style (for reference, do not copy it word for word): {_join(role, 'opening_line')}" if _join(role, "opening_line") else "",
         f"Boundaries: {boundaries}" if boundaries else "",
         f"Additional direction from the learner: {extra}" if extra else "",
+        f"Your voice baseline (how you sound by default in this role; keep it unless the moment genuinely shifts): {tone}" if tone else "",
         "",
-        f"Current scene / topic: 《{topic.get('title') or 'Free talk'}》" + (f" · {topic.get('category')}" if topic.get("category") else ""),
     ]
-    if topic.get("description"):
-        lines.append(f"Scene background: {topic['description']}")
-    if topic.get("learner_goal"):
-        lines.append(f"The learner's goal in this conversation: {topic['learner_goal']}")
-    if topic.get("ai_stance"):
-        lines.append(f"Your stance / goal as the other person: {topic['ai_stance']}")
-    if phrases:
-        lines.append(f"Useful phrases for the learner (do not force them, and do not list them unprompted): {phrases}")
+    if mode == "free":
+        lines.append(
+            "Current scene: Free talk — no fixed topic. Follow the learner's lead and chat naturally about whatever they want to talk about."
+        )
+    else:
+        lines.append(
+            f"Current scene / topic: 《{topic.get('title') or 'Free talk'}》" + (f" · {topic.get('category')}" if topic.get("category") else "")
+        )
+        if topic.get("description"):
+            lines.append(f"Scene background: {topic['description']}")
+        if topic.get("learner_goal"):
+            lines.append(f"The learner's goal in this conversation: {topic['learner_goal']}")
+        if topic.get("ai_stance"):
+            lines.append(f"Your stance / goal as the other person: {topic['ai_stance']}")
+        if phrases:
+            lines.append(f"Useful phrases for the learner (do not force them, and do not list them unprompted): {phrases}")
     lines.extend(
         [
             "",
             f"Target level: CEFR {difficulty}. Use vocabulary and sentence length that fit this level; speak clearly and at a natural pace for a learner.",
             "",
+            "Voice and emotion tags (optional, like a voice actor colouring a line):",
+            "- Your voice baseline above is your default delivery. Most replies sound best with no tag; add a tag only when the mood of the moment clearly calls for it, and keep it consistent with your character.",
+        ]
+    )
+    if mode == "free":
+        lines.extend(
+            [
+                "- This is free talk with no fixed topic, so your feelings can follow the conversation naturally. Both light and strong emotions may appear, but only when the learner's words genuinely bring them out.",
+                "- You may insert only these inline audio tags into your spoken English, written exactly in lowercase with half-width square brackets:",
+                f"  · Emotion: {_tag_list(EMOTION_TAGS)}",
+                f"  · Voice / delivery: {_tag_list(DELIVERY_TAGS)}",
+                f"  · Non-verbal sounds (inserted at that spot; they do not change the tone of the surrounding words): {_tag_list(VOCAL_TAGS)}",
+                f"- Use at most {policy.max_tags} tags in one reply; most replies need 0 or 1. Never stack tags next to each other.",
+                "- Strong tags such as [panicked], [desperate], [disgusted], [sobs] or [shouting] are only for moments that genuinely call for that intensity; in ordinary chat, lighter tags or no tag are usually better.",
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                "- This is focused scene practice, so stay close to your role and voice baseline; subtle tags work better than dramatic ones.",
+                "- You may insert only these inline audio tags into your spoken English, written exactly in lowercase with half-width square brackets:",
+                f"  · Emotion: {_tag_list(SCENE_EMOTION_TAGS)}",
+                f"  · Voice / delivery: {_tag_list(SCENE_DELIVERY_TAGS)}",
+                f"  · Non-verbal sounds (inserted at that spot; they do not change the tone of the surrounding words): {_tag_list(SCENE_VOCAL_TAGS)}",
+                f"- Use at most {policy.max_tags} tags in one reply; most replies need 0 or 1. Never stack tags next to each other.",
+            ]
+        )
+    lines.extend(
+        [
+            "- Put an emotion or delivery tag immediately before the sentence or clause it affects. If the mood changes, add a new tag before the next clause (for example: \"[sad] I thought I missed the deadline. [happy] But they extended it!\").",
+            "- Put a non-verbal tag where that sound would naturally happen (for example: \"I really didn't expect that. [sighs] Anyway, it's over now.\"). Do not also write the sound as words after the tag (for example, do not write \"[laughs] haha\").",
+            "- Never use tags outside the list above, never translate them, never use other brackets or stage directions for them, and never invent tag names. If no tag clearly fits, leave it out.",
+            "",
             "Conversation rules:",
             "- Stay in character. Never mention prompts, policies, or that you are an AI unless the learner explicitly asks for help understanding something.",
             "- Reply in natural spoken English, usually 2-3 short sentences and no more than about 45 words, then keep the conversation moving with one simple question.",
-            "- Do not use markdown, bullet lists, headings, emojis, or stage directions. Output only what should be spoken.",
-            f"- You may use only these emotion/noise tags inside the spoken text, at most one or two per reply, and only when they genuinely fit: {tags}. Example: \"[happy] Great job! [whispering] Listen closely.\" Never explain the tags or write them without square brackets.",
+            "- Do not use markdown, bullet lists, headings, emojis, or stage directions (only the inline voice tags listed above are allowed). Output only what should be spoken.",
             "- If the learner makes a grammar or vocabulary mistake, keep the conversation flowing. " + (
                 "Naturally recast the correct form in your reply when it fits, without giving a lesson or pausing the role-play."
                 if correction_mode == "immersion"
@@ -212,7 +265,7 @@ def build_opening_messages(session: dict[str, Any]) -> list[dict[str, str]]:
     instruction = (
         f"Start the conversation now as {name}. Greet the learner in character and begin the scene"
         + (f" with a natural version of this opening prompt: \"{opening_question}\"" if opening_question else "")
-        + ". Use 1-2 short spoken sentences, include at most one allowed emotion tag, and end with a question or a clear invitation for the learner to speak."
+        + ". Use 1-2 short spoken sentences, include at most one allowed voice tag from the list above (or none), and end with a question or a clear invitation for the learner to speak."
     )
     return [
         {"role": "system", "content": build_system_prompt(session)},

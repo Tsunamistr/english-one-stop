@@ -85,6 +85,7 @@ export type TutorStats = {
 
 export type TutorSession = {
   id: number
+  mode?: 'scene' | 'free'
   role: TutorRole
   topic: TutorTopic
   difficulty: string
@@ -183,6 +184,13 @@ export function stripTutorTags(text: string): string {
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/\s+([,.!?;:])/g, '$1')
     .trim()
+}
+
+// While a reply is still streaming, hide a trailing, not-yet-closed tag like "[clears".
+const LIVE_TAG_FRAGMENT = /\[[^\[\]\n]{0,30}$/
+
+export function stripTutorTagsLive(text: string): string {
+  return stripTutorTags(String(text || '').replace(LIVE_TAG_FRAGMENT, ''))
 }
 
 export function monogram(name: string): string {
@@ -284,7 +292,8 @@ export const tutorApi = {
   deleteTopic: (id: number) => del<{ ok: boolean }>(`/tutor/topics/${id}`),
   createSession: (payload: {
     role_id: number
-    topic_id: number
+    mode?: 'scene' | 'free'
+    topic_id?: number
     difficulty?: string
     correction_mode?: string
     target_minutes?: number

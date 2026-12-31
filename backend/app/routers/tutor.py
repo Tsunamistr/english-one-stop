@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import sqlite3
 from typing import Any
 
@@ -18,6 +19,12 @@ from ..services.tutor_dialog import (
     build_opening_messages,
     build_reply_messages,
     strip_emotion_tags,
+)
+from ..services.tutor_tags import (
+    TagStreamSanitizer,
+    prefix_active_control,
+    resolve_session_mode,
+    sanitize_text,
 )
 from ..services.volc_speech import (
     AsrSession,
@@ -55,7 +62,8 @@ class TopicWrite(BaseModel):
 
 class SessionCreate(BaseModel):
     role_id: int
-    topic_id: int
+    mode: str = Field(default="scene", max_length=16)
+    topic_id: int | None = None
     difficulty: str | None = Field(default=None, max_length=8)
     correction_mode: str = Field(default="immersion", max_length=24)
     target_minutes: int = 10
@@ -150,6 +158,7 @@ def create_session(request: SessionCreate, connection: sqlite3.Connection = Depe
             connection,
             role_id=request.role_id,
             topic_id=request.topic_id,
+            mode=request.mode,
             difficulty=request.difficulty,
             correction_mode=request.correction_mode,
             target_minutes=request.target_minutes,
@@ -427,7 +436,22 @@ class _LiveVoice:
             else:
                 done.set()
 
+            sanitizer = TagStreamSanitizer(resolve_session_mode(session))
             chunker = SentenceChunker()
+            active_control: str | None = None
+
+            async def forward_piece(piece: str) -> bool:
+                nonlocal active_control
+                if tts is None or not piece:
+                    return True
+                payload, active_control = prefix_active_control(piece, active_control)
+                try:
+                    await tts.send_text(payload)
+                except Exception as error:  # noqa: BLE001
+                    state["error"] = f"语音合成发送失败：{type(error).__name__}"
+                    return False
+                return True
+
             try:
                 async for delta in stream_chat_completion(
                     self.db, messages, provider_session=f"ses_tutor_{self.session_id}"
@@ -436,18 +460,17 @@ class _LiveVoice:
                         break
                     if not delta:
                         continue
-                    full_raw += delta
-                    await self.send_json({"type": "assistant_delta", "text": delta})
+                    cleaned = sanitizer.feed(delta)
+                    if not cleaned:
+                        continue
+                    full_raw += cleaned
+                    await self.send_json({"type": "assistant_delta", "text": cleaned})
                     if tts is not None:
-                        for piece in chunker.feed(delta):
-                            if cancel_event.is_set():
+                        for piece in chunker.feed(cleaned):
+                            if cancel_event.is_set() or not await forward_piece(piece):
                                 break
-                            try:
-                                await tts.send_text(piece)
-                            except Exception as error:  # noqa: BLE001
-                                state["error"] = f"语音合成发送失败：{type(error).__name__}"
-                                tts = None
-                                break
+                        if state.get("error"):
+                            break
             except (ValueError, LookupError, httpx.HTTPError) as error:
                 if not cancel_event.is_set():
                     await self.send_json({"type": "assistant_failed", "message": f"模型回复失败：{error}"})
@@ -455,13 +478,18 @@ class _LiveVoice:
 
             if cancel_event.is_set():
                 return
-            remaining = chunker.flush()
-            if tts is not None:
-                for piece in remaining:
-                    try:
-                        await tts.send_text(piece)
-                    except Exception as error:  # noqa: BLE001
-                        state["error"] = f"语音合成发送失败：{type(error).__name__}"
+            if not state.get("error"):
+                tail = sanitizer.flush()
+                if tail:
+                    full_raw += tail
+                    await self.send_json({"type": "assistant_delta", "text": tail})
+                    if tts is not None:
+                        for piece in chunker.feed(tail):
+                            if cancel_event.is_set() or not await forward_piece(piece):
+                                break
+            if not state.get("error") and tts is not None:
+                for piece in chunker.flush():
+                    if cancel_event.is_set() or not await forward_piece(piece):
                         break
             await self._finish_tts(tts, reader, done, state)
             tts = None
@@ -469,6 +497,7 @@ class _LiveVoice:
             if cancel_event.is_set():
                 return
 
+            full_raw = re.sub(r"[ \t]{2,}", " ", full_raw).strip()
             display_text = strip_emotion_tags(full_raw)
             if not display_text:
                 await self.send_json({"type": "assistant_failed", "message": "模型没有返回内容，请再试一次。"})
@@ -519,6 +548,10 @@ class _LiveVoice:
             await self.send_json({"type": "replay_done", "cancelled": True})
             return
         raw = str(row["raw_content"] or "")
+        sanitized = sanitize_text(raw, resolve_session_mode(self.session or {}))
+        if not sanitized:
+            await self.send_json({"type": "replay_done", "cancelled": True})
+            return
         tts: TtsSession | None = None
         reader: asyncio.Task[None] | None = None
         done = asyncio.Event()
@@ -530,7 +563,7 @@ class _LiveVoice:
                 await self.send_json({"type": "replay_done", "cancelled": True})
                 return
             reader = asyncio.create_task(self._tts_pump(tts, done, state))
-            await tts.send_text(raw)
+            await tts.send_text(sanitized)
             await self._finish_tts(tts, reader, done, state)
             tts = None
             reader = None

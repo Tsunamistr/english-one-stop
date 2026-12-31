@@ -467,6 +467,7 @@ CREATE TABLE IF NOT EXISTS tutor_sessions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     role_snapshot TEXT NOT NULL,
     topic_snapshot TEXT NOT NULL,
+    mode TEXT NOT NULL DEFAULT 'scene',
     difficulty TEXT NOT NULL DEFAULT 'B1',
     correction_mode TEXT NOT NULL DEFAULT 'immersion',
     target_minutes INTEGER NOT NULL DEFAULT 10,
@@ -913,6 +914,7 @@ def _run_migrations(connection: sqlite3.Connection) -> None:
     default_profile_id = connection.execute(
         "SELECT id FROM question_bank_profiles WHERE name = '考研英语一' COLLATE NOCASE ORDER BY id LIMIT 1"
     ).fetchone()["id"]
+    _ensure_column(connection, "tutor_sessions", "mode", "TEXT NOT NULL DEFAULT 'scene'")
     _ensure_column(connection, "papers", "external_key", "TEXT")
     _ensure_column(connection, "papers", "package_id", "TEXT")
     _ensure_column(connection, "papers", "content_version", "TEXT")

@@ -918,6 +918,21 @@
   - 保存成功后弹窗显示「语音识别与语音合成连接成功」并更新顶部「语音服务已就绪」、隐藏提示条、启用「开始对话」；保存的 Key 输入后即清空不保留在页面。
 - **验证**：临时数据目录副本 + 临时后端 8799（不设 `VOLC_SPEECH_API_KEY`）用真实豆包语音 Key 走浏览器（Chrome headless CDP）实测：初始 `Voice not configured` 且开始按钮禁用；点击状态胶囊打开弹窗；粘贴 Key → 保存并测试 → 成功提示；`Voice ready`、提示条消失、开始按钮启用；重开弹窗点「清除已保存 Key」→ 回到未配置。截图 `../english-practice-machine-design/tutor-mvp/10-speech-config-note.png`、`11-speech-config-modal.png`、`12-speech-config-verified.png`；`pnpm run build` 通过。临时后端、Chrome 配置与临时数据已清理，真实库未被测试写入 Key。
 
+### 第八十八轮补充四：AI Tutor 语气标签分层 + 流式清洗器（2027-01-01）
+
+- **需求**：固定话题场景保留克制语气，闲聊模式（无主题）未来使用全部 36 个标签；用户最担心 LLM 写出不存在的标签或不符 TTS 规则的括号使标签被念出。方案：场景 12 个、自由闲聊 36 个（均为 Seed TTS 3.0 双向流式闭集合），提示词写清标签位置/预算/语气底色，后端流式清洗兜底。
+- **Spike（真实语音 Key，`../english-practice-machine-design/tutor-mvp/tts_tag_spike*.py`）**：
+  - 双向流式只认 36 个闭集合标签（19 控制 + 17 副语言）；`[serious]` / `[curious]` 等单向专属标签被服务端静默忽略；`(happy)` 这种无方括号写法**会被念出来**（2.19s → 3.01s）；跨 delta 拆开的标签不可靠。
+  - 控制标签只对当前 `text` 事件生效：间隔 1s 以上再发下一块时，前一块的 `[shouting]` / `[whispering]` 不再影响后一块（后块 RMS 与无标签对照组一致）。后端在每块前补发当前生效的控制标签后，后块 RMS 出现预期变化（whisper 2272 vs 对照 2707；shout 2954 vs 2789）。
+  - 带合法标签的首包音频延迟无明显增加（约 0.2–0.3s）；中文 `instructions` 被接受（无报错），听感未由自动化判断。
+- **后端**：
+  - 新 `backend/app/services/tutor_tags.py`：36 标签目录（情绪 13 / 发声方式 6 / 副语言 17）、场景 12 标签（`happy/excited/surprised/sad/nervous/tired/whispering/laughs/chuckles/sighs/gasps/clears throat`）、官方中文名/别名映射、82 标签中 46 个不支持项的识别表、模式策略（scene 预算 2、free 预算 3）；流式 `TagStreamSanitizer` 与整段 `sanitize_text`：大小写/空白/别名/中文标签归一化，全角/圆括号/尖括号/星号变体识别，非法/自造/越界标签与舞台说明剔除，未闭合与超长括号清理，连续控制标签只留首个，无正文跟随的控制标签丢弃，超预算丢弃，跨 delta 拆片安全；`prefix_active_control` 为后续 TTS 块补发当前控制标签。
+  - `services/tutor_dialog.py`：移除旧 6 标签规则；提示词按模式注入 Voice and emotion tags 区块，角色 `tone_instruction` 同步为 LLM 可见的声音底色；自由闲聊（无 topic）使用 "Free talk — no fixed topic" 场景说明；`TAG_PATTERN` 改为从 36 标签目录生成。
+  - `routers/tutor.py`：`_generate_and_speak` 接入清洗器（在 `SentenceChunker` 之前）与跨块控制标签补发；展示/历史仍剥离标签，`raw_content` 保存清洗后的带标签文本；重播先按模式清洗旧文本。
+  - 会话新增 `mode`（`scene` / `free`，默认 `scene`；`database.py` 建表 + `_ensure_column` 迁移）；`create_session` 支持 `mode=free` 且 `topic_id` 可选，`repeat_session` 继承模式，`list_sessions`/`get_session` 返回 `mode`；无主题会话的提示/复盘走自由闲聊文案；前端 `tutor.ts` 类型补 `mode` 与可选 `topic_id`，`TutorRoom.vue` 流式展示新增 `stripTutorTagsLive` 隐藏未闭合的半个标签。自由闲聊前端入口本轮未加。
+- **测试**：`tests/test_tutor.py` 增加自由闲聊会话模式与校验、场景/自由提示词策略、清洗器畸形输入/预算/变体/流式分片、控制标签跨块补发测试；`python -m unittest tests.test_tutor` 23 项通过。
+- **验证**：`pnpm run build` 通过；临时数据副本 + 临时后端 8791 经真实 DeepSeek + 真实语音 Key 跑 `/api/tutor/sessions/{id}/live` 开场（`../english-practice-machine-design/tutor-mvp/ws_verify.py`）：场景与自由闲聊会话均正常完成，LLM 输出 `[clears throat]`，前端展示文本已去除标签、`raw_text` 保留 `[clears throat]`，音频字节 37 万/41 万且无报错。真实库会话未被测试写入，临时目录已清理。
+
 ## 构建
 
 在 `frontend` 目录执行：

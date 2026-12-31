@@ -70,7 +70,9 @@ TUTOR_DIFFICULTIES = ("A2", "B1", "B2", "C1")
 TUTOR_CORRECTION_MODES = ("immersion", "instant", "off")
 TUTOR_TARGET_MINUTES = (5, 10, 15, 20)
 TUTOR_CATEGORIES = ("备考面试", "日常口语", "旅行英语", "职场沟通", "观点讨论")
-TUTOR_ALLOWED_TAGS = ("happy", "excited", "surprised", "whispering", "sighs", "laughs")
+from .tutor_tags import SCENE_TAGS
+
+TUTOR_ALLOWED_TAGS = SCENE_TAGS
 
 PRESET_ROLES: list[dict[str, object]] = [
     {

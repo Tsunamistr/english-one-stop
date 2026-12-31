@@ -312,6 +312,12 @@ def _load_json(value: Any, fallback: Any) -> Any:
         return fallback
 
 
+def _row_mode(row: sqlite3.Row | dict[str, Any]) -> str:
+    keys = row.keys() if hasattr(row, "keys") else row
+    value = str(row["mode"] or "scene") if "mode" in keys else "scene"
+    return "free" if value == "free" else "scene"
+
+
 def get_session(connection: sqlite3.Connection, session_id: int) -> dict[str, Any]:
     row = _session_row(connection, session_id)
     turns = connection.execute(
@@ -320,6 +326,7 @@ def get_session(connection: sqlite3.Connection, session_id: int) -> dict[str, An
     report = _load_json(row["report"], None)
     return {
         "id": int(row["id"]),
+        "mode": _row_mode(row),
         "role": _load_json(row["role_snapshot"], {}),
         "topic": _load_json(row["topic_snapshot"], {}),
         "difficulty": row["difficulty"],
@@ -356,6 +363,7 @@ def list_sessions(connection: sqlite3.Connection, limit: int = 50) -> list[dict[
         result.append(
             {
                 "id": int(row["id"]),
+                "mode": _row_mode(row),
                 "role_name": role.get("name") or "",
                 "role_identity": role.get("identity") or "",
                 "topic_title": topic.get("title") or "",
@@ -377,14 +385,23 @@ def create_session(
     connection: sqlite3.Connection,
     *,
     role_id: int,
-    topic_id: int,
+    topic_id: int | None = None,
+    mode: str = "scene",
     difficulty: str | None = None,
     correction_mode: str = "immersion",
     target_minutes: int = 10,
 ) -> dict[str, Any]:
     role_row = _role_row(connection, int(role_id))
-    topic_row = _topic_row(connection, int(topic_id))
-    topic_snap = _topic_snapshot(topic_row)
+    chosen_mode = "free" if str(mode or "scene").strip().lower() == "free" else "scene"
+    if str(mode or "scene").strip().lower() not in {"scene", "free"}:
+        raise ValueError("无效的对话模式")
+    if chosen_mode == "free":
+        topic_snap: dict[str, Any] = {}
+    else:
+        if topic_id is None:
+            raise ValueError("请选择主题")
+        topic_row = _topic_row(connection, int(topic_id))
+        topic_snap = _topic_snapshot(topic_row)
     role_snap = _role_snapshot(role_row)
     chosen_difficulty = str(difficulty or topic_snap.get("difficulty") or "B1")
     if chosen_difficulty not in TUTOR_DIFFICULTIES:
@@ -400,12 +417,13 @@ def create_session(
     cursor = connection.execute(
         """
         INSERT INTO tutor_sessions
-            (role_snapshot, topic_snapshot, difficulty, correction_mode, target_minutes, status)
-        VALUES (?, ?, ?, ?, ?, 'active')
+            (role_snapshot, topic_snapshot, mode, difficulty, correction_mode, target_minutes, status)
+        VALUES (?, ?, ?, ?, ?, ?, 'active')
         """,
         (
             json.dumps(role_snap, ensure_ascii=False),
             json.dumps(topic_snap, ensure_ascii=False),
+            chosen_mode,
             chosen_difficulty,
             correction_mode,
             minutes,
@@ -420,12 +438,13 @@ def repeat_session(connection: sqlite3.Connection, session_id: int) -> dict[str,
     cursor = connection.execute(
         """
         INSERT INTO tutor_sessions
-            (role_snapshot, topic_snapshot, difficulty, correction_mode, target_minutes, status)
-        VALUES (?, ?, ?, ?, ?, 'active')
+            (role_snapshot, topic_snapshot, mode, difficulty, correction_mode, target_minutes, status)
+        VALUES (?, ?, ?, ?, ?, ?, 'active')
         """,
         (
             row["role_snapshot"],
             row["topic_snapshot"],
+            _row_mode(row),
             row["difficulty"],
             row["correction_mode"] if row["correction_mode"] in TUTOR_CORRECTION_MODES else "immersion",
             int(row["target_minutes"] or 10),
@@ -523,10 +542,12 @@ def hint_for_session(connection: sqlite3.Connection, session_id: int) -> dict[st
         for turn in turns
         if str(turn.get("content") or "").strip()
     ) or "(No dialogue yet.)"
+    is_free_talk = str(session.get("mode") or "scene") == "free"
     system_prompt = (
         "You help a Chinese learner during an English speaking role-play. "
-        "Suggest ONE natural English sentence the learner could say next, fitting the role and topic. "
-        "Keep it simple and speakable (no more than 25 words), with no emotion tags or markdown. "
+        "Suggest ONE natural English sentence the learner could say next, fitting the role"
+        + (" and the conversation so far. " if is_free_talk else " and topic. ")
+        + "Keep it simple and speakable (no more than 25 words), with no emotion tags or markdown. "
         "Return ONLY JSON: {\"hint\": \"English sentence\", \"translation\": \"简短中文意思\"}."
     )
     user_prompt = json.dumps(

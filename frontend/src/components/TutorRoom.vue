@@ -21,7 +21,7 @@ import {
   formatClock,
   formatMinutes,
   monogram,
-  stripTutorTags,
+  stripTutorTagsLive,
   tutorApi,
   voiceLabel,
   type TutorSession,
@@ -63,7 +63,7 @@ const role = computed(() => props.session.role)
 const topic = computed(() => props.session.topic)
 const roleName = computed(() => role.value.name || 'Tutor')
 const monogramText = computed(() => monogram(roleName.value))
-const liveAssistant = computed(() => stripTutorTags(rawAssistant.value))
+const liveAssistant = computed(() => stripTutorTagsLive(rawAssistant.value))
 const userTurnsCount = computed(() => turns.value.filter(turn => turn.role === 'user').length)
 const lastAssistantTurn = computed(() => [...turns.value].reverse().find(turn => turn.role === 'assistant'))
 

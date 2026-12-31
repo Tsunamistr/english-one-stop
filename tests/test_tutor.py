@@ -12,9 +12,17 @@ from fastapi.testclient import TestClient
 
 from backend.app.services.tutor_dialog import (
     SentenceChunker,
+    build_system_prompt,
     compute_stats,
     normalize_report,
     strip_emotion_tags,
+)
+from backend.app.services.tutor_tags import (
+    ALL_TAGS,
+    SCENE_TAGS,
+    TagStreamSanitizer,
+    prefix_active_control,
+    sanitize_text,
 )
 from backend.app.services.volc_speech import (
     _asr_audio_frame,
@@ -198,6 +206,31 @@ class TutorApiTests(unittest.TestCase):
         self.assertEqual(self.client.get(f"/api/tutor/sessions/{sid}").status_code, 404)
         self.assertEqual(self.client.delete(f"/api/tutor/sessions/{repeated_session['id']}").status_code, 200)
 
+    def test_free_talk_session_mode_and_scene_default(self) -> None:
+        data = self._bootstrap()
+        role_id = data["roles"][0]["id"]
+        topic_id = data["topics"][0]["id"]
+
+        scene = self.client.post("/api/tutor/sessions", json={"role_id": role_id, "topic_id": topic_id})
+        self.assertEqual(scene.status_code, 200, scene.text)
+        self.assertEqual(scene.json()["mode"], "scene")
+        self.assertEqual(scene.json()["topic"]["id"], topic_id)
+
+        free = self.client.post("/api/tutor/sessions", json={"role_id": role_id, "mode": "free"})
+        self.assertEqual(free.status_code, 200, free.text)
+        free_session = free.json()
+        self.assertEqual(free_session["mode"], "free")
+        self.assertEqual(free_session["topic"], {})
+        self.assertEqual(free_session["difficulty"], "B1")
+
+        repeated = self.client.post(f"/api/tutor/sessions/{free_session['id']}/repeat")
+        self.assertEqual(repeated.status_code, 200, repeated.text)
+        self.assertEqual(repeated.json()["mode"], "free")
+        self.assertEqual(repeated.json()["topic"], {})
+
+        self.assertEqual(self.client.post("/api/tutor/sessions", json={"role_id": role_id, "mode": "scene"}).status_code, 400)
+        self.assertEqual(self.client.post("/api/tutor/sessions", json={"role_id": role_id, "topic_id": topic_id, "mode": "weird"}).status_code, 400)
+
     def test_hint_and_finish_report_use_model_output(self) -> None:
         from backend.app.services import tutor as tutor_service
 
@@ -304,6 +337,110 @@ class TutorDialogHelperTests(unittest.TestCase):
     def test_strip_emotion_tags_removes_only_known_tags(self) -> None:
         self.assertEqual(strip_emotion_tags("[happy] Great job! [whispering] Listen."), "Great job! Listen.")
         self.assertEqual(strip_emotion_tags("Array [1] is fine."), "Array [1] is fine.")
+
+    def test_prompt_tag_policy_scene_vs_free(self) -> None:
+        role = {
+            "name": "Prof. Evans",
+            "identity": "考研复试考官",
+            "persona": "A calm, experienced interviewer.",
+            "tone_instruction": "沉稳、专业、鼓励",
+            "opening_line": "Good morning.",
+            "boundaries": "",
+            "extra_prompt": "",
+        }
+        topic = {
+            "title": "自我介绍",
+            "category": "备考面试",
+            "description": "开场环节",
+            "learner_goal": "介绍背景",
+            "ai_stance": "认真倾听",
+            "key_phrases": ["I majored in ..."],
+            "difficulty": "B1",
+        }
+        scene_prompt = build_system_prompt({"mode": "scene", "role": role, "topic": topic, "difficulty": "B1", "correction_mode": "immersion"})
+        self.assertIn("沉稳、专业、鼓励", scene_prompt)
+        self.assertIn("Current scene / topic", scene_prompt)
+        self.assertIn("at most 2 tags", scene_prompt)
+        for tag in SCENE_TAGS:
+            self.assertIn(f"[{tag}]", scene_prompt)
+        for tag in ("angry", "shouting", "sobs"):
+            self.assertNotIn(f"[{tag}]", scene_prompt)
+        # The old standalone six-tag rule must be gone (single source of truth).
+        self.assertNotIn("only these emotion/noise tags", scene_prompt)
+
+        free_prompt = build_system_prompt({"mode": "free", "role": role, "topic": {}, "difficulty": "B1", "correction_mode": "immersion"})
+        self.assertIn("Free talk", free_prompt)
+        self.assertIn("no fixed topic", free_prompt)
+        self.assertIn("at most 3 tags", free_prompt)
+        self.assertIn("沉稳、专业、鼓励", free_prompt)
+        for tag in ALL_TAGS:
+            self.assertIn(f"[{tag}]", free_prompt)
+
+    def test_sanitizer_keeps_only_well_formed_whitelisted_tags(self) -> None:
+        # Scene mode: allowed 12 only; out-of-policy tags are dropped.
+        self.assertEqual(sanitize_text("[happy] Great job!", "scene"), "[happy] Great job!")
+        self.assertEqual(sanitize_text("[angry] Stop it! [happy] Fine.", "scene"), "Stop it! [happy] Fine.")
+        self.assertEqual(sanitize_text("[angry] Stop it! [happy] Fine.", "free"), "[angry] Stop it! [happy] Fine.")
+        self.assertEqual(sanitize_text("[nervous] Um, [tired] okay [sad] sorry.", "scene"), "[nervous] Um, [tired] okay sorry.")
+        # Unsupported, invented or Chinese-wrapper variants are dropped from both modes.
+        self.assertEqual(sanitize_text("[serious] Hello [curious] world", "free"), "Hello world")
+        self.assertEqual(sanitize_text("[开心] Hello [紧张] world", "scene"), "[happy] Hello [nervous] world")
+        self.assertEqual(sanitize_text("[开心] Hello [紧张] world", "free"), "[happy] Hello [nervous] world")
+        # Spelling variants, case, spacing and other bracket styles are canonicalised.
+        self.assertEqual(sanitize_text("[HAPPY] hi [clear throat] there", "scene"), "[happy] hi [clears throat] there")
+        self.assertEqual(sanitize_text("[Sigh] there [laughs]", "scene"), "[sighs] there [laughs]")
+        self.assertEqual(sanitize_text("(happy) Hello (serious) there", "scene"), "[happy] Hello there")
+        self.assertEqual(sanitize_text("Hello *smiling* there", "scene"), "Hello there")
+        self.assertEqual(sanitize_text("Hi (smi", "scene"), "Hi")
+        self.assertEqual(sanitize_text("Hello (smi", "scene"), "Hello")
+        # Malformed brackets never leak a bracket or an unclosed tag into the TTS text.
+        for raw in ("[happy Great job", "Great job [happy", "[happy", "Great [careful wording here"):
+            cleaned = sanitize_text(raw, "free")
+            self.assertNotIn("[", cleaned)
+            self.assertNotIn("]", cleaned)
+        self.assertEqual(sanitize_text("[happy Great job", "free"), "Great job")
+        self.assertEqual(sanitize_text("Great [careful wording here", "free"), "Great careful wording here")
+        self.assertEqual(sanitize_text("[happy][excited][laughs] Hello", "free"), "[happy] [laughs] Hello")
+        self.assertEqual(sanitize_text("Hello [happy]", "scene"), "Hello")
+        self.assertEqual(sanitize_text("[laughs]", "scene"), "")
+        self.assertEqual(sanitize_text("Hello [laughs]", "scene"), "Hello [laughs]")
+        # Budget: scene 2, free 3 tags per reply (stacked controls only count once).
+        self.assertEqual(sanitize_text("[happy] A [nervous] B [sad] C [tired] D", "scene"), "[happy] A [nervous] B C D")
+        self.assertEqual(sanitize_text("[happy] A [angry] B [sad] C [tired] D [excited] E", "free"), "[happy] A [angry] B [sad] C D E")
+        # Numbers in brackets are ordinary text and stay intact.
+        self.assertEqual(sanitize_text("Array [1] is fine [x].", "scene"), "Array [1] is fine.")
+
+    def test_sanitizer_streaming_handles_split_deltas(self) -> None:
+        cleaner = TagStreamSanitizer("scene")
+        parts = ["[hap", "py] Great", " job! [whis", "pering] Listen", " now [ser", "ious] please."]
+        output = "".join(cleaner.feed(part) for part in parts) + cleaner.flush()
+        self.assertEqual(output, "[happy] Great job! [whispering] Listen now please.")
+
+        # A dangling control tag without following text is dropped; trailing vocal sounds stay.
+        cleaner = TagStreamSanitizer("scene")
+        self.assertEqual(cleaner.feed("[happy] Great job! [sad]") + cleaner.flush(), "[happy] Great job!")
+        cleaner = TagStreamSanitizer("scene")
+        self.assertEqual(cleaner.feed("Great job! [laughs]") + cleaner.flush(), "Great job! [laughs]")
+        # Budget is enforced across delta boundaries.
+        cleaner = TagStreamSanitizer("scene")
+        text = "".join(cleaner.feed(piece) for piece in ("[happy] A ", "[sad] B ", "[tired] C.")) + cleaner.flush()
+        self.assertEqual(text, "[happy] A [sad] B C.")
+
+    def test_active_control_tag_carry_over_between_tts_chunks(self) -> None:
+        piece, active = prefix_active_control("[sad] I thought I missed it.", None)
+        self.assertEqual(piece, "[sad] I thought I missed it.")
+        self.assertEqual(active, "sad")
+        piece, active = prefix_active_control("But they extended it.", active)
+        self.assertEqual(piece, "[sad] But they extended it.")
+        self.assertEqual(active, "sad")
+        piece, active = prefix_active_control("[happy] Really? That's great!", active)
+        self.assertEqual(piece, "[happy] Really? That's great!")
+        self.assertEqual(active, "happy")
+        piece, active = prefix_active_control("[laughs]", active)
+        self.assertEqual(piece, "[laughs]")
+        self.assertEqual(active, "happy")
+        piece, active = prefix_active_control("Nice!", None)
+        self.assertEqual((piece, active), ("Nice!", None))
 
     def test_compute_stats_counts_words_fillers_and_speech_time(self) -> None:
         stats = compute_stats([
