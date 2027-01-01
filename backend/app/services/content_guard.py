@@ -7,9 +7,9 @@ historical remediation manifest.
 """
 from __future__ import annotations
 
-import hashlib
-import json
 from typing import Any
+
+from .pack_common import canonical_digest
 
 CONTENT_REVISION = "2026-10-r6"
 
@@ -74,17 +74,13 @@ PROTECTED_UNIT_DIGESTS: dict[str, str] = {
 }
 
 
-def _digest(value: Any) -> str:
-    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
-
-
 def _unit_digest(unit: dict[str, Any], question_hashes: dict[str, str]) -> str:
     candidates = unit.get("candidates") or []
     if isinstance(candidates, dict):
         candidate_map = dict(candidates)
     else:
         candidate_map = {str(item.get("key")): item.get("content") for item in candidates}
-    return _digest({
+    return canonical_digest({
         "blocks": (unit.get("passage") or {}).get("blocks", []),
         "directions": unit.get("instructions", ""),
         "candidates": candidate_map,
@@ -96,7 +92,7 @@ def _unit_digest(unit: dict[str, Any], question_hashes: dict[str, str]) -> str:
 
 def validate_protected_units(package: dict[str, Any]) -> None:
     """Reject packages that would reintroduce superseded corrected content."""
-    from .bank_pack import _question_hash
+    from .bank_pack_format import _question_hash
 
     for paper in package.get("papers", []):
         answers = paper.get("answers", {})

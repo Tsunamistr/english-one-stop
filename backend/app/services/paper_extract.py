@@ -991,7 +991,7 @@ def _plan_outline(
 
 
 def _validate_plan(raw: Any, pages: list[ExtractionPage], names: list[str]) -> dict[str, Any]:
-    from .paper_packages import OBJECTIVE_TYPES, SUBJECTIVE_KINDS, _kind_from_raw, _normalize_type
+    from .paper_package_format import OBJECTIVE_TYPES, SUBJECTIVE_KINDS, _kind_from_raw, _normalize_type
 
     if not isinstance(raw, dict):
         raise ValueError("版面分析结果不是 JSON 对象")
@@ -1312,7 +1312,7 @@ def _prepare_section(
     *,
     index: int,
 ) -> tuple[dict[str, Any], list[str], dict[str, Any]]:
-    from .paper_packages import DEFAULT_TITLES, _normalize_objective
+    from .paper_package_format import DEFAULT_TITLES, _normalize_objective
 
     if not isinstance(raw, dict):
         raise ValueError("返回内容不是 JSON 对象")

@@ -945,6 +945,21 @@
 - **改名但不合并**：题库分享入口/按钮/提示统一改为「题库包 / bank package」（`导入题库包 / Import bank package`、`Export question bank` 导出 `.zip`、校验提示与发布提示去除 ESQ）；整卷导入链路保持独立，标题/说明/控件统一改为「整卷包 / paper pack」（`导入整卷包 / Import paper pack`、`整卷包直接导入`、`Paper pack`），`docs/paper-package-format.md`、`SubjectiveView`、`apiErrorText` 等同步改名；未合并两条导入链路。
 - **验证**：`pnpm build` 通过；`python -m unittest tests.test_bank_pack tests.test_pack_stage tests.test_bundled_banks tests.test_lan_question_banks` 18 项通过（覆盖 zip 导入/发布/导出往返、旧 ESQ 与恶意 zip 拒绝、暂存恢复、内置题库安装与局域网共享）；全量 `python -m unittest discover -s tests` 除 `test_updates.UpdateSecurityTests.test_download_writes_receipt_without_source_url`（本机既有版本号/测试夹具不匹配，与本次改动无关）外通过。临时数据副本 + 临时后端 8792 + Chrome CDP 实测导入页只显示 `Import bank package / Paper pack`、无 ESQ 文案；`/settings/updates` 只剩 App updates、无远程题库目录；截图 `51-import-page-zip-pack.png`、`52-updates-settings-no-remote-catalog.png`。临时目录与浏览器已清理，真实库未写入。
 
+### 第八十八轮补充十一：拆分题库包与整卷包服务，共享规范化辅助（2027-01-01）
+
+- **共享辅助**：新增 `backend/app/services/pack_common.py`（规范化 JSON 数字、canonical JSON、SHA-256 digest、外部标识与版本号正则），供题库包校验、完整性防线与整卷包 diff 复用。
+- **拆分 `bank_pack.py`**（原 1512 行）：
+  - `bank_pack_format.py`（667 行）：常量、路径/资源校验、blocks 处理、题目哈希、manifest/package 校验与 `load_bank_pack`；
+  - `bank_pack_publish.py`（550 行）：`build_preview`、资源落盘、AI 标签导入与 `publish_package`；
+  - `bank_pack_export.py`（304 行）：`export_package`；
+  - `bank_pack.py`（38 行）保留为稳定公共入口，重导出 `BankPackError`、`load_bank_pack`、`build_preview`、`publish_package`、`export_package` 及常量；`content_guard.py` 改为直接引用 `bank_pack_format._question_hash`。
+- **拆分 `paper_packages.py`**（原 1135 行）：
+  - `paper_package_format.py`（189 行）：题型常量、section 规范化与客观题规范化；
+  - `paper_package_diff.py`（286 行）：试卷匹配、canonical 比较、更新 diff 构建；
+  - `paper_package_publish.py`（384 行）：`_publish_new_paper` 与 `_update_existing_paper` 写入器；
+  - `paper_packages.py`（336 行）：保留 `validate_whole_package` / `import_whole_package` 编排逻辑并重导出原有符号，`paper_extract.py` 直接引用格式模块。
+- **验证**：`python -m py_compile` 全部服务/路由通过；`tools/validate_question_bank.py examples/demo-bank.zip` 通过；`python -m unittest discover -s tests` 262 项全部通过（1 项环境跳过）。
+
 ### 第八十八轮补充十：用紧凑内容指纹替换 2.4 MB 内容修正清单（2027-01-01）
 
 - **移除旧修正引擎**：删除 `backend/app/services/content_remediation.py`、`tests/test_content_remediation.py` 与 `frontend/public/content-remediation.json`（2.38 MB，57 个单元的完整前后内容清单）；`main.py` 移除启动时的 `ensure_content_remediation` 调用与注释。
