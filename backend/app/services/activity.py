@@ -111,3 +111,28 @@ def summary(connection: sqlite3.Connection, day: str | None = None) -> dict[str,
         "days": [item.isoformat() for item in window_days],
         "month_days": [item.isoformat() for item in month_days],
     }
+
+
+def year_days(connection: sqlite3.Connection, year: int | None = None) -> dict[str, Any]:
+    target_year = date.today().year if year is None else int(year)
+    if not 1900 <= target_year <= 2999:
+        raise ApiError(
+            "activity_year_invalid",
+            "The check-in year is invalid.",
+            "登录年份格式无效。",
+            status_code=400,
+        )
+    rows = connection.execute(
+        "SELECT day FROM activity_days WHERE day >= ? AND day < ? ORDER BY day",
+        (f"{target_year:04d}-01-01", f"{target_year + 1:04d}-01-01"),
+    ).fetchall()
+    days: set[str] = set()
+    for row in rows:
+        raw = str(row["day"])
+        try:
+            parsed = date.fromisoformat(raw)
+        except ValueError:
+            continue
+        if parsed.year == target_year:
+            days.add(parsed.isoformat())
+    return {"year": target_year, "days": sorted(days)}

@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { post } from '../api'
+import { get, post } from '../api'
 
 export type ActivitySummary = {
   today: string
@@ -12,6 +12,15 @@ export type ActivitySummary = {
   window_end: string
   days: string[]
   month_days: string[]
+}
+
+export type ActivityYear = {
+  year: number
+  days: string[]
+}
+
+export async function loadActivityYear(year: number): Promise<ActivityYear> {
+  return get<ActivityYear>(`/activity/year?year=${year}`)
 }
 
 const state = reactive({

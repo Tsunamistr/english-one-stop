@@ -87,6 +87,14 @@ class ActivityServiceTest(unittest.TestCase):
         self.assertEqual(summary["current_streak"], 3)
         self.assertEqual(summary["longest_streak"], 3)
 
+    def test_year_days_returns_only_dates_in_requested_year(self):
+        for day in ("2025-12-31", "2026-01-01", "2026-12-31", "2027-01-01"):
+            activity.check_in(self.db, day)
+        result = activity.year_days(self.db, 2026)
+        self.assertEqual(result["year"], 2026)
+        self.assertEqual(result["days"], ["2026-01-01", "2026-12-31"])
+        self.assertEqual(activity.year_days(self.db, 2025)["days"], ["2025-12-31"])
+
     def test_invalid_day_is_rejected_with_error_code(self):
         for value in ("2026-02-30", "20261228", "2026-1-1", "not-a-date", "2026-W01-1"):
             with self.assertRaises(ApiError) as caught:

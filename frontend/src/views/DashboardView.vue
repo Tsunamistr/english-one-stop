@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { TextCursorInput, ListOrdered, Headphones, ArrowRight, BookMarked, BookOpen, Newspaper, Star, PenLine } from 'lucide-vue-next'
+import { TextCursorInput, ListOrdered, Headphones, ArrowRight, BookMarked, BookOpen, Newspaper, Star, PenLine, X } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { get, post } from '../api'
 import QuestionBankSwitcher from '../components/QuestionBankSwitcher.vue'
 import StudyTodos from '../components/StudyTodos.vue'
 import '../dashboard-glass.css'
-import { useActivity } from '../services/activity'
+import { loadActivityYear, useActivity } from '../services/activity'
 import { displayPaperTitle } from '../services/displayLabels'
 import { useUiLanguage } from '../services/uiLanguage'
 
@@ -44,6 +44,7 @@ function refreshToday() {
 
 type CheckinCell = { iso: string; active: boolean; today: boolean; future: boolean; title: string } | null
 type CheckinWeek = { key: string; days: CheckinCell[] }
+type YearMonthGrid = { key: string; label: string; lit: number; weeks: CheckinWeek[] }
 const checkinWeekdayInitials = computed(() => uiLanguage.value === 'zh'
   ? ['一', '二', '三', '四', '五', '六', '日']
   : ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
@@ -54,22 +55,13 @@ function parseIsoDay(value: string): Date {
 function isoDay(value: Date): string {
   return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
 }
-const checkinWeeks = computed<CheckinWeek[]>(() => {
-  const summary = activityState.summary
-  if (!summary) return []
-  const today = parseIsoDay(summary.today)
-  const year = today.getFullYear()
-  const month = today.getMonth()
+function buildMonthWeeks(year: number, month: number, active: Set<string>, todayIso: string, dateFormatter: Intl.DateTimeFormat): { weeks: CheckinWeek[]; lit: number } {
   const first = new Date(year, month, 1)
   const lastDay = new Date(year, month + 1, 0).getDate()
-  const active = new Set(summary.month_days || [])
   const leading = (first.getDay() + 6) % 7
-  const totalCells = leading + lastDay
-  const weekCount = Math.ceil(totalCells / 7)
-  const dateFormatter = new Intl.DateTimeFormat(uiLanguage.value === 'zh' ? 'zh-CN' : 'en-US', {
-    year: 'numeric', month: 'short', day: 'numeric',
-  })
+  const weekCount = Math.ceil((leading + lastDay) / 7)
   const weeks: CheckinWeek[] = []
+  let lit = 0
   for (let index = 0; index < weekCount; index++) {
     const days: CheckinCell[] = []
     for (let offset = 0; offset < 7; offset++) {
@@ -81,8 +73,9 @@ const checkinWeeks = computed<CheckinWeek[]>(() => {
       const day = new Date(year, month, dayNumber)
       const iso = isoDay(day)
       const isActive = active.has(iso)
-      const isToday = iso === summary.today
-      const future = iso > summary.today
+      if (isActive) lit += 1
+      const isToday = iso === todayIso
+      const future = iso > todayIso
       const status = future
         ? ''
         : isToday
@@ -100,8 +93,72 @@ const checkinWeeks = computed<CheckinWeek[]>(() => {
     }
     weeks.push({ key: isoDay(new Date(year, month, index * 7 - leading + 1)), days })
   }
-  return weeks
+  return { weeks, lit }
+}
+const checkinWeeks = computed<CheckinWeek[]>(() => {
+  const summary = activityState.summary
+  if (!summary) return []
+  const today = parseIsoDay(summary.today)
+  const dateFormatter = new Intl.DateTimeFormat(uiLanguage.value === 'zh' ? 'zh-CN' : 'en-US', {
+    year: 'numeric', month: 'short', day: 'numeric',
+  })
+  return buildMonthWeeks(today.getFullYear(), today.getMonth(), new Set(summary.month_days || []), summary.today, dateFormatter).weeks
 })
+const yearCalendarOpen = ref(false)
+const yearCalendarLoading = ref(false)
+const yearCalendarError = ref('')
+const yearCalendarDays = ref<string[]>([])
+const yearCalendarWrap = ref<HTMLElement | null>(null)
+const yearCalendarButton = ref<HTMLButtonElement | null>(null)
+const yearMonthGrids = computed<YearMonthGrid[]>(() => {
+  const year = now.value.getFullYear()
+  const todayIso = today.value.iso
+  const active = new Set(yearCalendarDays.value)
+  const locale = uiLanguage.value === 'zh' ? 'zh-CN' : 'en-US'
+  const dateFormatter = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric' })
+  const monthFormatter = new Intl.DateTimeFormat(locale, { month: 'short' })
+  return Array.from({ length: 12 }, (_, month) => {
+    const { weeks, lit } = buildMonthWeeks(year, month, active, todayIso, dateFormatter)
+    return {
+      key: `${year}-${String(month + 1).padStart(2, '0')}`,
+      label: uiLanguage.value === 'zh' ? `${month + 1}月` : monthFormatter.format(new Date(year, month, 1)),
+      lit,
+      weeks,
+    }
+  })
+})
+async function loadYearCalendar() {
+  yearCalendarLoading.value = true
+  yearCalendarError.value = ''
+  try {
+    const result = await loadActivityYear(now.value.getFullYear())
+    yearCalendarDays.value = Array.isArray(result.days) ? result.days : []
+  } catch (cause) {
+    yearCalendarError.value = String(cause)
+  } finally {
+    yearCalendarLoading.value = false
+  }
+}
+function toggleYearCalendar() {
+  if (yearCalendarOpen.value) {
+    yearCalendarOpen.value = false
+    return
+  }
+  yearCalendarOpen.value = true
+  void loadYearCalendar()
+}
+function closeYearCalendar(restoreFocus = false) {
+  yearCalendarOpen.value = false
+  if (restoreFocus) yearCalendarButton.value?.focus()
+}
+function onYearCalendarPointerDown(event: PointerEvent) {
+  if (!yearCalendarOpen.value) return
+  const target = event.target as Node | null
+  if (yearCalendarWrap.value && target && !yearCalendarWrap.value.contains(target)) yearCalendarOpen.value = false
+}
+function onYearCalendarKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && yearCalendarOpen.value) closeYearCalendar(true)
+}
 const checkinAriaLabel = computed(() => {
   const summary = activityState.summary
   if (!summary) return ''
@@ -325,9 +382,13 @@ onMounted(async () => {
   void checkInActivity()
   await loadHome()
   startVocabularyRotation()
+  document.addEventListener('pointerdown', onYearCalendarPointerDown)
+  document.addEventListener('keydown', onYearCalendarKeydown)
   clockTimer = window.setInterval(refreshToday, 60000)
 })
 onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onYearCalendarPointerDown)
+  document.removeEventListener('keydown', onYearCalendarKeydown)
   homeDisposed = true
   if (vocabularyTimer !== null) window.clearInterval(vocabularyTimer)
   if (clockTimer !== null) window.clearInterval(clockTimer)
@@ -371,18 +432,64 @@ async function randomPractice(type: string) {
         </div>
       </div>
       <aside class="masthead-aside">
-        <time
-          class="masthead-date"
-          :datetime="today.iso"
-          :aria-label="t(`Today is ${today.weekday}, ${today.month} ${today.day}, ${today.year}`, `今天 ${today.year} 年 ${today.month}${today.day}日 ${today.weekday}`)"
-        >
-          <span class="date-day">{{ today.day }}</span>
-          <span class="date-meta">
-            <span class="date-month">{{ today.month }}</span>
-            <span class="date-weekday">{{ today.weekday }}</span>
-            <span class="date-year">{{ today.year }}</span>
-          </span>
-        </time>
+        <div ref="yearCalendarWrap" class="masthead-date-wrap">
+          <button
+            ref="yearCalendarButton"
+            class="masthead-date"
+            type="button"
+            :aria-label="t(`Today is ${today.weekday}, ${today.month} ${today.day}, ${today.year}. Open the ${today.year} check-in calendar.`, `今天 ${today.year} 年 ${today.month}${today.day}日 ${today.weekday}。打开 ${today.year} 年打卡日历。`)"
+            aria-haspopup="dialog"
+            aria-controls="year-calendar-popover"
+            :aria-expanded="yearCalendarOpen"
+            @click="toggleYearCalendar"
+          >
+            <span class="date-day">{{ today.day }}</span>
+            <span class="date-meta">
+              <span class="date-month">{{ today.month }}</span>
+              <span class="date-weekday">{{ today.weekday }}</span>
+              <span class="date-year">{{ today.year }}</span>
+            </span>
+          </button>
+          <div
+            v-if="yearCalendarOpen"
+            id="year-calendar-popover"
+            class="year-calendar-popover card"
+            role="dialog"
+            :aria-label="t(`${today.year} check-in calendar`, `${today.year} 年打卡日历`)"
+          >
+            <header class="year-calendar-head">
+              <div>
+                <p class="eyebrow">CHECK-IN CALENDAR</p>
+                <h3>{{ today.year }} · {{ t(`${yearCalendarDays.length} days checked in`, `已打卡 ${yearCalendarDays.length} 天`) }}</h3>
+              </div>
+              <button class="year-calendar-close" type="button" :aria-label="t('Close calendar', '关闭日历')" @click="closeYearCalendar(true)"><X :size="16" /></button>
+            </header>
+            <p v-if="yearCalendarLoading" class="year-calendar-state">{{ t('Loading the year…', '正在读取全年记录…') }}</p>
+            <p v-else-if="yearCalendarError" class="year-calendar-state is-error" role="alert">{{ yearCalendarError }}</p>
+            <div v-else class="year-calendar-grid">
+              <section v-for="month in yearMonthGrids" :key="month.key" class="year-month">
+                <header>
+                  <strong>{{ month.label }}</strong>
+                  <small>{{ month.lit }} {{ t('days', '天') }}</small>
+                </header>
+                <div class="year-month-weekdays" aria-hidden="true">
+                  <span v-for="(initial, index) in checkinWeekdayInitials" :key="`ym-${month.key}-${index}`">{{ initial }}</span>
+                </div>
+                <div class="year-month-cells">
+                  <template v-for="week in month.weeks" :key="week.key">
+                    <span
+                      v-for="(day, weekday) in week.days"
+                      :key="`${week.key}-${weekday}`"
+                      class="checkin-cell"
+                      :class="{ lit: day?.active, today: day?.today, future: day?.future, 'is-empty': !day }"
+                      :title="day?.title || ''"
+                    ></span>
+                  </template>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
         <section
           v-if="activityState.summary && checkinWeeks.length"
           class="checkin-card"
@@ -768,6 +875,51 @@ async function randomPractice(type: string) {
 .checkin-cell.today:not(.lit) {
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--ink);
+}
+.masthead-date-wrap { position: relative; display: flex; width: 100%; justify-content: flex-end; }
+.masthead-date { font: inherit; text-align: left; cursor: pointer; }
+.masthead-date:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.year-calendar-popover {
+  --checkin-dot: 7px;
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 80;
+  width: min(680px, calc(100vw - 40px));
+  max-height: min(76vh, 660px);
+  overflow: auto;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+.year-calendar-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.year-calendar-head .eyebrow { margin: 0 0 4px; }
+.year-calendar-head h3 { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: 1rem; font-weight: 600; }
+.year-calendar-close { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.year-calendar-close:hover { color: var(--ink); background: var(--primary-faint); }
+.year-calendar-state { margin: 18px 0 8px; color: var(--muted); font-size: .82rem; }
+.year-calendar-state.is-error { color: var(--danger); }
+.year-calendar-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; }
+.year-month { min-width: 0; }
+.year-month > header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.year-month > header strong { color: var(--ink); font-family: var(--font-display); font-size: .86rem; font-weight: 600; }
+.year-month > header small { color: var(--muted); font-size: .66rem; }
+.year-month-weekdays { display: grid; grid-template-columns: repeat(7, var(--checkin-dot)); justify-content: space-between; margin-bottom: 4px; }
+.year-month-weekdays span { color: var(--muted); font-size: .52rem; font-weight: 600; text-align: center; line-height: 1; }
+.year-month-cells { display: grid; grid-template-columns: repeat(7, var(--checkin-dot)); justify-content: space-between; row-gap: 5px; }
+.year-month-cells .checkin-cell { width: var(--checkin-dot); height: var(--checkin-dot); box-shadow: none; }
+.year-month-cells .checkin-cell.lit { box-shadow: 1.5px 1.5px 0 color-mix(in srgb, var(--ink) 45%, transparent); }
+.year-month-cells .checkin-cell.is-empty { box-shadow: none; }
+.year-month-cells .checkin-cell.today:not(.lit) { box-shadow: inset 0 0 0 1.5px var(--ink); }
+@media (max-width: 760px) {
+  .year-calendar-popover { width: min(560px, calc(100vw - 32px)); }
+  .year-calendar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 460px) {
+  .year-calendar-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
   .masthead-aside { width: auto; }
