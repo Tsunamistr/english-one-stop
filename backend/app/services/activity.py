@@ -53,17 +53,19 @@ def _active_dates(connection: sqlite3.Connection, anchor: date) -> list[date]:
 
 
 def _streaks(active: list[date], anchor: date) -> tuple[int, int]:
+    """Return (current ending at anchor, longest consecutive run in history)."""
+    ordered = sorted(set(active))
     longest = 0
     run = 0
     previous: date | None = None
-    for item in active:
+    for item in ordered:
         if previous is not None and (item - previous).days == 1:
             run += 1
         else:
             run = 1
         longest = max(longest, run)
         previous = item
-    active_set = set(active)
+    active_set = set(ordered)
     current = 0
     cursor = anchor
     while cursor in active_set:

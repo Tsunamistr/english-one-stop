@@ -70,6 +70,14 @@ class ActivityServiceTest(unittest.TestCase):
         self.assertEqual(summary["current_streak"], 2)
         self.assertEqual(summary["longest_streak"], 2)
 
+    def test_gapped_week_reports_longest_run_not_total_days(self):
+        for day in ("2026-12-28", "2026-12-30", "2026-12-31", "2027-01-01"):
+            activity.check_in(self.db, day)
+        summary = activity.check_in(self.db, "2027-01-01")
+        self.assertEqual(summary["total_days"], 4)
+        self.assertEqual(summary["current_streak"], 3)
+        self.assertEqual(summary["longest_streak"], 3)
+
     def test_invalid_day_is_rejected_with_error_code(self):
         for value in ("2026-02-30", "20261228", "2026-1-1", "not-a-date", "2026-W01-1"):
             with self.assertRaises(ApiError) as caught:
