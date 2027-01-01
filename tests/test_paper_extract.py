@@ -137,6 +137,31 @@ class PaperExtractHelperTests(unittest.TestCase):
             archive.writestr("word/document.xml", document)
         self.assertEqual(_docx_text(buffer.getvalue()), "1. A\n2. B\n3. C")
 
+    def test_external_prompt_templates_render_every_section_type(self) -> None:
+        from backend.app.services import paper_extract_prompts as prompts
+        from backend.app.services.paper_extract_vision import _section_schema_instructions
+
+        paper = {"year": 2026, "subject": "英语一", "title": "2026年考研英语一真题"}
+        sections = [
+            {"kind": "objective", "type": "cloze", "subtype": "", "title": "完形填空", "pages": [1]},
+            {"kind": "objective", "type": "reading", "subtype": "reading_a", "title": "阅读 Text 1", "pages": [1]},
+            {"kind": "objective", "type": "part_b", "subtype": "paragraph_reordering", "title": "阅读 Part B", "pages": [1]},
+            {"kind": "objective", "type": "word_bank", "subtype": "", "title": "选词填空", "pages": [1]},
+            {"kind": "subjective", "type": "translation", "subtype": "", "title": "翻译", "pages": [1]},
+            {"kind": "subjective", "type": "writing", "subtype": "part_a", "title": "小作文", "pages": [1]},
+            {"kind": "subjective", "type": "writing", "subtype": "part_b", "title": "大作文", "pages": [1]},
+        ]
+        for section in sections:
+            with self.subTest(section=section["type"], subtype=section["subtype"]):
+                rendered = _section_schema_instructions(section, paper, has_answer=False)
+                self.assertIn("JSON", rendered)
+                self.assertNotIn("{{", rendered.replace("{{blank:", ""))
+        self.assertIn("请分析整套试卷的页面", prompts.render_prompt("outline_user.md", {
+            "names": "paper.pdf", "page_count": 1, "subject_rule": "rule", "page_text_block": "text",
+        }))
+        with self.assertRaises(KeyError):
+            prompts.render_prompt("outline_user.md", {})
+
 
 if __name__ == "__main__":
     unittest.main()

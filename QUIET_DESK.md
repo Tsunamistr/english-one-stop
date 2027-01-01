@@ -945,6 +945,19 @@
 - **改名但不合并**：题库分享入口/按钮/提示统一改为「题库包 / bank package」（`导入题库包 / Import bank package`、`Export question bank` 导出 `.zip`、校验提示与发布提示去除 ESQ）；整卷导入链路保持独立，标题/说明/控件统一改为「整卷包 / paper pack」（`导入整卷包 / Import paper pack`、`整卷包直接导入`、`Paper pack`），`docs/paper-package-format.md`、`SubjectiveView`、`apiErrorText` 等同步改名；未合并两条导入链路。
 - **验证**：`pnpm build` 通过；`python -m unittest tests.test_bank_pack tests.test_pack_stage tests.test_bundled_banks tests.test_lan_question_banks` 18 项通过（覆盖 zip 导入/发布/导出往返、旧 ESQ 与恶意 zip 拒绝、暂存恢复、内置题库安装与局域网共享）；全量 `python -m unittest discover -s tests` 除 `test_updates.UpdateSecurityTests.test_download_writes_receipt_without_source_url`（本机既有版本号/测试夹具不匹配，与本次改动无关）外通过。临时数据副本 + 临时后端 8792 + Chrome CDP 实测导入页只显示 `Import bank package / Paper pack`、无 ESQ 文案；`/settings/updates` 只剩 App updates、无远程题库目录；截图 `51-import-page-zip-pack.png`、`52-updates-settings-no-remote-catalog.png`。临时目录与浏览器已清理，真实库未写入。
 
+### 第八十八轮补充十二：拆分整卷识图服务并外置识图提示词模板（2027-01-01）
+
+- **模块拆分**：原 1504 行 `paper_extract.py` 拆为：
+  - `paper_extract_models.py`（39 行）：页数据模型、常量与类型标签；
+  - `paper_extract_pages.py`（208 行）：PDF/图片页渲染、`.docx`/`.doc` 答案文本提取、图片 data URL 助手；
+  - `paper_extract_prompts.py`（41 行）+ `backend/app/services/prompts/paper_extract/`（10 个模板文件）：提示词模板加载与 `{{placeholder}}` 渲染；
+  - `paper_extract_vision.py`（537 行）：版面分析、section 提示词构造、校验、配图裁切与整卷 manifest 组装；
+  - `paper_extract.py`（696 行）：任务持久化、上传存储、后台 job 生命周期与结果落库，保留原有公共/测试入口重导出。
+- **提示词外置**：整体版面分析（`outline_system.txt` / `outline_user.md`）、section 提取（`section_system.txt` / `section_user.md`）与 6 类题型 schema（cloze / reading / part_b 排序 / 客观题通用 / translation / writing）移出 Python 源码；渲染结果与旧内联提示词逐字一致（仅整体提示词末尾换行差异）。
+- **打包同步**：`packaging/windows/EnglishPracticeMachinePublic.spec` 增加 `prompts` 目录数据项，源码包发布随 `backend/` 一并复制。
+- **新增测试**：`tests/test_paper_extract.py` 增加模板渲染测试，覆盖全部 7 种 section 组合、无残留占位符与缺参报错。
+- **验证**：`python -m py_compile` 通过；`python -m unittest discover -s tests` 263 项全部通过（1 项环境跳过）。
+
 ### 第八十八轮补充十一：拆分题库包与整卷包服务，共享规范化辅助（2027-01-01）
 
 - **共享辅助**：新增 `backend/app/services/pack_common.py`（规范化 JSON 数字、canonical JSON、SHA-256 digest、外部标识与版本号正则），供题库包校验、完整性防线与整卷包 diff 复用。

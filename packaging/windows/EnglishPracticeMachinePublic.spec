@@ -21,6 +21,7 @@ a = Analysis(
         *collect_data_files('sherpa_onnx'),
         (str(project_root / 'frontend/dist'), 'frontend/dist'),
         (str(project_root / 'backend/app/services/convert_word.ps1'), 'backend/app/services'),
+        (str(project_root / 'backend/app/services/prompts'), 'backend/app/services/prompts'),
         (str(project_root / 'examples/bundled-banks'), 'examples/bundled-banks'),
     ],
     hiddenimports=['backend.app.main'] + collect_submodules('sherpa_onnx'),
