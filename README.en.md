@@ -6,7 +6,7 @@
 
 Question banks · Reading · Writing · Vocabulary · AI Tutor
 
-[简体中文](README.md) · [Documentation index](PROJECT_INDEX.md) · [Development log](QUIET_DESK.md) · [GPL-3.0-only](LICENSE)
+[简体中文](README.md) · [User guide](docs/user-guide.en.md) · [Documentation index](PROJECT_INDEX.md) · [Development log](QUIET_DESK.md) · [GPL-3.0-only](LICENSE)
 
 </div>
 
@@ -129,6 +129,7 @@ cd frontend; pnpm build
 
 ## Documentation
 
+- [Configuration & user guide](docs/user-guide.en.md) (models, speech, import, backups and troubleshooting)
 - [Project index](PROJECT_INDEX.md)
 - [Bank package format (.zip)](docs/question-bank-package.md)
 - [Paper pack format](docs/paper-package-format.md)
@@ -156,4 +157,5 @@ tools/              Bank package validation and related tools
 - Program code is released under **GPL-3.0-only**; see [LICENSE](LICENSE).
 - This project is a derivative of the open-source project by **往事随风k** at [wssfk12138/english-multiple-choice-practice-machine](https://github.com/wssfk12138/english-multiple-choice-practice-machine) (GPL-3.0-only). Copyright in the upstream project remains with its original author. This repository is independently maintained by [Tsunamistr](https://github.com/Tsunamistr) and is not an official release of the upstream author.
 - Third-party components and bundled question-bank content licensing boundaries are described in [NOTICE.md](NOTICE.md), [AUTHORS.md](AUTHORS.md), and each package's `manifest.json`.
-- Feedback and issues: <https://github.com/Tsunamistr/english-one-stop/issues>
+- Configuration guide: [docs/user-guide.en.md](docs/user-guide.en.md)
+- Feedback and issues: <https://github.com/Tsunamistr/english-one-stop/issues> (see Section 8 of the guide and attach redacted diagnostics)

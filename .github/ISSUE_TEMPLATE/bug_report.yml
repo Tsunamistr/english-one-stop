@@ -1,0 +1,49 @@
+name: 问题反馈 / Bug report
+description: 报告使用中遇到的问题，请勿粘贴 API Key 或私人内容
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: "感谢反馈！提交前请先阅读[配置与使用手册](https://github.com/Tsunamistr/english-one-stop/blob/main/docs/user-guide.md)。**不要粘贴 API Key、完整备份、题库/答案原文或私人聊天记录。**"
+  - type: textarea
+    id: problem
+    attributes:
+      label: 问题描述
+      description: 发生了什么？完整报错文字是什么？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: "1. 打开 ...\n2. 点击 ...\n3. 出现 ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果与实际结果
+    validations:
+      required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: 应用版本
+      description: 可在 设置 → 诊断日志 中查看（例如 1.0.2）
+  - type: input
+    id: windows
+    attributes:
+      label: Windows 版本
+      placeholder: "例如 Windows 11 23H2"
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: 脱敏诊断日志
+      description: 设置 → 诊断日志 →「复制诊断」或「导出 JSON」；设置 → 帮助与反馈 →「复制问题报告模板」。只包含脱敏事件，不要粘贴私人内容。
+  - type: textarea
+    id: context
+    attributes:
+      label: 补充信息（截图/模型/语音/导入）
+      description: 涉及 AI 模型时请注明服务商和模型名，不要填写 API Key；截图请打码。

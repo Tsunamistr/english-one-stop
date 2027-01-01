@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BookOpen, ClipboardCopy, Download, ExternalLink, FileWarning, ShieldCheck, Trash2 } from 'lucide-vue-next'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import SettingsSubpageHeader from '../components/SettingsSubpageHeader.vue'
 import { confirmDialog } from '../platform/dialogs'
 import {
@@ -17,6 +17,7 @@ import { COMMUNITY_LINKS } from '../services/communityLinks'
 
 const { t, uiLanguage } = useUiLanguage()
 const feedbackUrl = COMMUNITY_LINKS.issues
+const guideUrl = computed(() => `${COMMUNITY_LINKS.github}/blob/main/docs/user-guide${uiLanguage.value === 'zh' ? '' : '.en'}.md`)
 const entries = ref<DiagnosticEntry[]>(listDiagnosticEntries())
 const notice = ref('')
 const error = ref('')
@@ -85,6 +86,7 @@ async function clearDiagnostics() {
       :subtitle="t('Troubleshooting, reporting and local-only diagnostics.', '快速排查、问题反馈与本机诊断。')"
     >
       <template #actions>
+        <a class="button secondary" :href="guideUrl" target="_blank" rel="noopener noreferrer"><BookOpen :size="16" />{{ t('User guide', '配置手册') }}</a>
         <a class="button" :href="feedbackUrl" target="_blank" rel="noopener noreferrer"><ExternalLink :size="16" />{{ t('Open feedback', '打开问题反馈') }}</a>
       </template>
     </SettingsSubpageHeader>

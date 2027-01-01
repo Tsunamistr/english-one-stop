@@ -6,7 +6,7 @@
 
 题库 · 阅读 · 写作 · 词汇 · AI Tutor
 
-[English](README.en.md) · [文档索引](PROJECT_INDEX.md) · [开发记录](QUIET_DESK.md) · [GPL-3.0-only](LICENSE)
+[English](README.en.md) · [配置手册](docs/user-guide.md) · [文档索引](PROJECT_INDEX.md) · [开发记录](QUIET_DESK.md) · [GPL-3.0-only](LICENSE)
 
 </div>
 
@@ -133,6 +133,7 @@ cd frontend; pnpm build
 
 ## 文档
 
+- [配置与使用手册](docs/user-guide.md)（模型、语音、导入、备份与常见问题）
 - [项目索引](PROJECT_INDEX.md)
 - [题库包格式（.zip）](docs/question-bank-package.md)
 - [整卷包格式](docs/paper-package-format.md)
@@ -160,4 +161,5 @@ tools/              题库包校验等工具
 - 程序代码以 **GPL-3.0-only** 发布，详见 [LICENSE](LICENSE)。
 - 本项目衍生自 **往事随风k** 的开源项目 [wssfk12138/english-multiple-choice-practice-machine](https://github.com/wssfk12138/english-multiple-choice-practice-machine)（GPL-3.0-only），原项目版权归原作者所有；本仓库由 [Tsunamistr](https://github.com/Tsunamistr) 独立维护，不代表原作者的官方发布。
 - 第三方组件与内置题库内容许可边界见 [NOTICE.md](NOTICE.md)、[AUTHORS.md](AUTHORS.md) 与各题库包 `manifest.json`。
-- 反馈与问题：<https://github.com/Tsunamistr/english-one-stop/issues>
+- 配置手册：[docs/user-guide.md](docs/user-guide.md)
+- 反馈与问题：<https://github.com/Tsunamistr/english-one-stop/issues>（提交前请看手册第 8 节，附上脱敏诊断更便于排查）

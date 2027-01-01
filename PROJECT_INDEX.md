@@ -1,6 +1,7 @@
 # 项目索引
 
 - 功能说明与使用文档：[README.md](README.md)（英文：[README.en.md](README.en.md)）
+- 配置与使用手册：[docs/user-guide.md](docs/user-guide.md)（英文：[docs/user-guide.en.md](docs/user-guide.en.md)）
 - 开发记录与变更历史：[QUIET_DESK.md](QUIET_DESK.md)
 - 整卷包格式：[paper-package-format.md](docs/paper-package-format.md)
 - 整卷识图提示词：[paper-package-vision-prompt.md](docs/paper-package-vision-prompt.md)

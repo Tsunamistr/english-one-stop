@@ -25,6 +25,7 @@ import '../settings-hub.css'
 
 const dark = useThemeState()
 const { t } = useUiLanguage()
+const guideUrl = computed(() => `${COMMUNITY_LINKS.github}/blob/main/docs/user-guide${uiLanguage.value === 'zh' ? '' : '.en'}.md`)
 
 const vocabularySummary = computed(() => {
   const config = loadVocabDisplayConfig()
@@ -133,6 +134,11 @@ const groups = computed(() => [
               <span class="settings-hub-row-copy"><strong>{{ t('How to use English One-Stop', '使用帮助') }}</strong><small>{{ t('Troubleshooting, reporting and privacy notes', '快速排查、问题反馈与隐私说明') }}</small></span>
               <ChevronRight class="settings-hub-chevron" :size="18" aria-hidden="true" />
             </RouterLink>
+            <a class="settings-hub-row link" :href="guideUrl" target="_blank" rel="noopener noreferrer">
+              <span class="settings-hub-row-icon"><BookOpen :size="18" /></span>
+              <span class="settings-hub-row-copy"><strong>{{ t('Configuration guide', '配置手册') }}</strong><small>{{ t('Models, speech, importing, backups and troubleshooting', '模型、语音、导入、备份与常见问题') }}</small></span>
+              <ExternalLink class="settings-hub-chevron" :size="16" aria-hidden="true" />
+            </a>
             <a class="settings-hub-row link" :href="COMMUNITY_LINKS.issues" target="_blank" rel="noopener noreferrer">
               <span class="settings-hub-row-icon"><NotebookText :size="18" /></span>
               <span class="settings-hub-row-copy"><strong>{{ t('Send feedback', '问题反馈') }}</strong><small>{{ t('Report issues on GitHub', '在 GitHub 提交问题反馈') }}</small></span>
