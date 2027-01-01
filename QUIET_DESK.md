@@ -958,7 +958,7 @@
   - `paper_package_diff.py`（286 行）：试卷匹配、canonical 比较、更新 diff 构建；
   - `paper_package_publish.py`（384 行）：`_publish_new_paper` 与 `_update_existing_paper` 写入器；
   - `paper_packages.py`（336 行）：保留 `validate_whole_package` / `import_whole_package` 编排逻辑并重导出原有符号，`paper_extract.py` 直接引用格式模块。
-- **验证**：`python -m py_compile` 全部服务/路由通过；`tools/validate_question_bank.py examples/demo-bank.zip` 通过；`python -m unittest discover -s tests` 262 项全部通过（1 项环境跳过）。
+- **验证**：`python -m py_compile` 全部服务/路由通过；修复 `tools/validate_question_bank.py` 直接运行时缺少项目根 `sys.path` 的问题，`examples/demo-bank.zip` 与内置题库包校验通过；`python -m unittest discover -s tests` 262 项全部通过（1 项环境跳过）。
 
 ### 第八十八轮补充十：用紧凑内容指纹替换 2.4 MB 内容修正清单（2027-01-01）
 
