@@ -1,6 +1,5 @@
 <div align="center">
 
-  <img src="docs/images/cover.webp" alt="英语一站式 Windows封面" width="100%">
 
   # 英语一站式
 
@@ -9,7 +8,7 @@
   面向一站式英语学习者的本地学习工具
 
   <p>
-    <a href="README.en.md">English</a> · <a href="docs/question-bank-format.md">题库格式</a> · <a href="LICENSE">GPL-3.0-only</a>
+    <a href="README.en.md">English</a> · <a href="docs/question-bank-package.md">题库包格式</a> · <a href="LICENSE">GPL-3.0-only</a>
   </p>
 
   <p>
@@ -18,10 +17,6 @@
     <img src="https://img.shields.io/badge/version-1.0.2-F59E0B?style=flat-square" alt="1.0.2">
     <img src="https://img.shields.io/badge/privacy-local--first-16A34A?style=flat-square" alt="Local first">
     <img src="https://img.shields.io/badge/license-GPL--3.0--only-7C3AED?style=flat-square" alt="GPL-3.0-only">
-  </p>
-  <p>
-    <a href="#sponsor"><img src="docs/assets/fastai-sponsor.svg" alt="FastAI 模型赞助商"></a>
-    <a href="#support"><img src="https://img.shields.io/badge/%E8%B5%9E%E5%8A%A9%E6%9C%AC%E9%A1%B9%E7%9B%AE-%E5%BE%AE%E4%BF%A1-07C160.svg?logo=wechat&logoColor=white" alt="微信赞助本项目"></a>
   </p>
 </div>
 
@@ -51,17 +46,17 @@
 
 项目采用 local-first 设计：题库、做题记录、错题本、单词本和模型配置默认保存在本机 SQLite 数据库中；基础刷题和判分不依赖大模型。
 
-![英语一站式功能一图看懂](docs/images/feature-overview-public.webp)
-
-*信息图中的词汇卡片为展示用画面，不是随仓库分发的单词本数据。*
-
 ### 📦 自由题库
 
 支持通过 AI 识图识别或直接导入结构化整卷包，也支持通过轻量 `.zip` 题库包导入、导出和分享题库。不同使用者可以互相交换题库，而个人练习记录、错题、单词本、聊天记录和 API 配置不会写入分享包。
 
+![英语一站式导入题库](docs/images/import-public.png)
+
 ### 🤖 大模型辅助学习
 
 大模型不仅用于问答和 AI Tutor 语音陪练，还可以辅助分析高频错题、翻译和记忆单词，并从试卷 PDF / 页面图片识别整卷内容。模型不能直接改写正式题库，识别结果必须先经过校验与预览，由用户确认后才会写入。
+
+![AI Tutor 口语对话练习](docs/images/assistant-public.png)
 
 ### 🔌 完整的模型配置管理
 

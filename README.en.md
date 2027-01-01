@@ -1,6 +1,5 @@
 <div align="center">
 
-  <img src="docs/images/cover.webp" alt="English One-Stop Windows cover" width="100%">
 
   # English One-Stop
 
@@ -9,7 +8,7 @@
   A local all-in-one English learning workspace
 
   <p>
-    <a href="README.md">简体中文</a> · <a href="docs/question-bank-format.md">Question-bank format</a> · <a href="LICENSE">GPL-3.0-only</a>
+    <a href="README.md">简体中文</a> · <a href="docs/question-bank-package.md">Question-bank package format</a> · <a href="LICENSE">GPL-3.0-only</a>
   </p>
 
   <p>
@@ -18,10 +17,6 @@
     <img src="https://img.shields.io/badge/version-1.0.2-F59E0B?style=flat-square" alt="1.0.2">
     <img src="https://img.shields.io/badge/privacy-local--first-16A34A?style=flat-square" alt="Local first">
     <img src="https://img.shields.io/badge/license-GPL--3.0--only-7C3AED?style=flat-square" alt="GPL-3.0-only">
-  </p>
-  <p>
-    <a href="#sponsor"><img src="docs/assets/fastai-sponsor.svg" alt="FastAI model sponsor"></a>
-    <a href="#support"><img src="https://img.shields.io/badge/SUPPORT%20THIS%20PROJECT-WECHAT-07C160.svg?logo=wechat&logoColor=white" alt="Support this project via WeChat"></a>
   </p>
 </div>
 
@@ -37,13 +32,13 @@ This repository ([Tsunamistr/english-one-stop](https://github.com/Tsunamistr/eng
 
 Updating in place keeps local banks, practice history, and model profiles. The in-app updater verifies size and SHA-256 before starting the installer.
 
-![English Practice Machine home screen](docs/images/homepage-public.png)
+![English One-Stop home screen](docs/images/homepage-public.png)
 
 *The README screenshot uses the project's self-built demo bank and contains no personal API, practice-history, or vocabulary database.*
 
 ## Make a limited question set feel fresh again
 
-English Practice Machine is a Windows desktop app for learners who need sustained, high-volume practice with English objective questions (multiple-choice questions).
+English One-Stop is a Windows desktop app for learners who need sustained, high-volume practice with English objective questions (multiple-choice questions).
 
 It is not a closed application with one fixed set of questions. Users can continuously import, organize, export, and share question banks. The current build supports the main objective-question formats used by Chinese postgraduate English I/II and CET-4/CET-6, while the open bank format can be extended to other English exams.
 
@@ -55,9 +50,13 @@ The project follows a local-first approach: question banks, practice history, wr
 
 Import papers through AI recognition or structured paper packs, and import, export, and share question banks as lightweight zip bank packages. Personal practice history, wrong answers, vocabulary, chats, and API profiles are excluded from shared packages.
 
+![English One-Stop import page](docs/images/import-public.png)
+
 ### 🤖 AI-assisted learning
 
 AI is used for more than chat. It can help analyze frequent mistakes, translate and review vocabulary, recognise exam PDFs or page images into a whole-paper package, and run AI Tutor voice conversations. It cannot silently rewrite the published question bank; recognition results must be validated and confirmed by the user first.
+
+![AI Tutor speaking practice](docs/images/assistant-public.png)
 
 ### 🔌 Complete model management
 
