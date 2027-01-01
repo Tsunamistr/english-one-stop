@@ -1366,41 +1366,6 @@ html:root body #app .voice-button:disabled { opacity: .45; cursor: default; }
 
 html:root body #app .vocabulary-layout.is-new-empty .vocab-list.card { box-shadow: none; }
 
-/* ---- AI Tutor: keep the workspace quiet, highlighter only on navigation -- */
-html:root body #app .ai-workspace {
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-}
-html:root body #app .ai-conversation-sidebar {
-  background: var(--bg-soft);
-  border-right-color: var(--line);
-}
-html:root body #app .ai-chat-panel { background: var(--surface); }
-html:root body #app .ai-new-chat {
-  border-radius: 6px;
-  min-height: 42px;
-  font-family: var(--font-ui);
-  font-weight: 560;
-}
-html:root body #app .ai-composer {
-  width: calc(100% - 40px);
-  margin: 0 auto 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  background: var(--surface-raised);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent);
-}
-html:root body #app .ai-composer:focus-within {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--focus);
-}
-html:root body #app .ai-empty-state > span {
-  border-radius: 8px;
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-
 /* Review card & study actions */
 html:root body #app .vocabulary-review-card { border-color: var(--line-strong); border-radius: 10px; }
 html:root body #app .review-controls .review-rate { border-radius: 6px; }

@@ -945,6 +945,17 @@
 - **改名但不合并**：题库分享入口/按钮/提示统一改为「题库包 / bank package」（`导入题库包 / Import bank package`、`Export question bank` 导出 `.zip`、校验提示与发布提示去除 ESQ）；整卷导入链路保持独立，标题/说明/控件统一改为「整卷包 / paper pack」（`导入整卷包 / Import paper pack`、`整卷包直接导入`、`Paper pack`），`docs/paper-package-format.md`、`SubjectiveView`、`apiErrorText` 等同步改名；未合并两条导入链路。
 - **验证**：`pnpm build` 通过；`python -m unittest tests.test_bank_pack tests.test_pack_stage tests.test_bundled_banks tests.test_lan_question_banks` 18 项通过（覆盖 zip 导入/发布/导出往返、旧 ESQ 与恶意 zip 拒绝、暂存恢复、内置题库安装与局域网共享）；全量 `python -m unittest discover -s tests` 除 `test_updates.UpdateSecurityTests.test_download_writes_receipt_without_source_url`（本机既有版本号/测试夹具不匹配，与本次改动无关）外通过。临时数据副本 + 临时后端 8792 + Chrome CDP 实测导入页只显示 `Import bank package / Paper pack`、无 ESQ 文案；`/settings/updates` 只剩 App updates、无远程题库目录；截图 `51-import-page-zip-pack.png`、`52-updates-settings-no-remote-catalog.png`。临时目录与浏览器已清理，真实库未写入。
 
+### 第八十八轮补充十三：拆分前端巨型组件逻辑并清理失效样式（2027-01-01）
+
+- **`PaperPackageImportDialog.vue`**（1107 → 688 行）：整卷包解析/规范化（`normalizeManifest`、预览类型、示例包）抽出到 `frontend/src/services/paperPackageImport.ts`（199 行）；AI 识图任务状态、轮询、重连、取消与已消费任务记录抽出到 `frontend/src/composables/usePaperExtraction.ts`（281 行），组件只保留弹窗编排与包模式上传/预览/导入。
+- **`TutorRoom.vue`**（1130 → 512 行）：语音采集、PCM 播放队列、WebSocket 生命周期、重播/提示/结束对话与计时逻辑整体抽出到 `frontend/src/composables/useTutorRoomSession.ts`（653 行），组件保留模板、样式和 props/emit 绑定。
+- **`TutorView.vue`**（1793 → 1327 行）：大厅状态、选角/主题、场景选择、开场、编辑器与删除确认、语音配置弹窗等逻辑抽出到 `frontend/src/composables/useTutorLobby.ts`（673 行），模板与 scoped 样式保持不变以规避视觉回归。
+- **样式清理与拆分**：
+  - `settings-pages.css`（78 KB → 36 KB）删除已移除的设备同步 / 同步主机弹窗 / 远程题库目录大段样式（约 900 行），备份与帮助页面尾部拆到 `settings-backup-help.css`（15.5 KB），在 `main.ts` 中紧跟 `settings-pages.css` 导入以保持级联顺序；
+  - `styles.css`（96 KB → 72.6 KB）删除旧 AI 助手聊天页、智能标注中心、旧文档导入草稿/答案编辑器与学习助手附件/视觉弹窗的失效样式及其残留响应式规则；
+  - `design-refresh.css`（31.8 → 27.8 KB）、`journal-theme.css`（66.1 → 65 KB）、`desktop-layout.css` 删除旧 AI 助手与草稿相关失效覆盖规则。
+- **验证**：`pnpm build`（`vue-tsc` + Vite）通过；`python -m unittest discover -s tests` 263 项全部通过（1 项环境跳过）；临时数据 + 无头浏览器冒烟：`/assistant` 五个标签页（Practice / Free talk / Roles / Topics / History）切换正常、无 console/page error，`/assistant?tab=free`、`/settings`、`/settings/backup`、`/settings/updates`、`/help`、`/imports` 正常渲染且无横向溢出，整卷包弹窗可打开；截图 `56-assistant-after-split.png`、`56-assistant-free-after-split.png`、`56-settings-after-split.png`。注：`/assistant` 大厅存在既有的约 57px 横向溢出（本次未改 TutorView 模板与样式，遗留待查）。
+
 ### 第八十八轮补充十二：拆分整卷识图服务并外置识图提示词模板（2027-01-01）
 
 - **模块拆分**：原 1504 行 `paper_extract.py` 拆为：

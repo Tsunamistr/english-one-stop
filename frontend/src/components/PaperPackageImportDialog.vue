@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Download, FileArchive, FileUp, Info, PackageOpen, RotateCcw, Sparkles, X } from 'lucide-vue-next'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import JSZip from 'jszip'
-import { api, get, post } from '../api'
+import { get, post } from '../api'
 import { confirmDialog } from '../platform/dialogs'
 import { apiErrorText } from '../services/apiErrorText'
 import { useUiLanguage } from '../services/uiLanguage'
-import { readSession, writeSession } from '../services/storageKeys'
+import { downloadExamplePaperPackage, normalizeManifest, type PaperPackageDraft, type PreviewSection } from '../services/paperPackageImport'
+import { usePaperExtraction } from '../composables/usePaperExtraction'
 import OptionSheet from './OptionSheet.vue'
 
 const { t } = useUiLanguage()
@@ -14,36 +15,9 @@ const { t } = useUiLanguage()
 const props = defineProps<{ visible: boolean }>()
 const emit = defineEmits<{ close: []; imported: [result: any] }>()
 
-type PreviewSection = {
-  kind: 'objective' | 'subjective' | 'unknown'
-  type: string
-  label: string
-  title: string
-  raw: Record<string, any>
-  questionCount?: number
-  hasImage?: boolean
-  imageDataUrl?: string
-  hasReference?: boolean
-  hasRubric?: boolean
-  maxScore?: number | null
-}
-
-const OBJECTIVE_TYPES = ['cloze', 'reading', 'part_b', 'listening', 'word_bank', 'paragraph_matching', '完形填空', '阅读理解', '听力', '选词填空', '长篇匹配', '段落匹配']
-const SUBJECTIVE_TYPES = ['writing', 'translation', '作文', '翻译', 'essay', 'translate']
-const TYPE_LABELS: Record<string, string> = {
-  cloze: 'Cloze', '完形填空': 'Cloze',
-  reading: 'Reading', '阅读理解': 'Reading',
-  part_b: 'Part B',
-  listening: 'Listening', '听力': 'Listening',
-  word_bank: 'Word bank', '选词填空': 'Word bank',
-  paragraph_matching: 'Paragraph matching', '长篇匹配': 'Paragraph matching', '段落匹配': 'Paragraph matching',
-  writing: 'Writing', '作文': 'Writing', essay: 'Writing',
-  translation: 'Translation', '翻译': 'Translation', translate: 'Translation',
-}
-
 const fileInput = ref<HTMLInputElement | null>(null)
 const packageName = ref('')
-const packageDraft = ref<{ paper_id?: number | null; paper?: Record<string, any> | null; sections: Record<string, any>[] } | null>(null)
+const packageDraft = ref<PaperPackageDraft | null>(null)
 const previewSections = ref<PreviewSection[]>([])
 const parseWarnings = ref<string[]>([])
 const validateResult = ref<any>(null)
@@ -53,22 +27,18 @@ const busy = ref(false)
 const papers = ref<any[]>([])
 const overridePaperId = ref(0)
 const importMode = ref<'ai' | 'package'>('ai')
-const aiFileInput = ref<HTMLInputElement | null>(null)
-const aiAnswerInput = ref<HTMLInputElement | null>(null)
-const aiFiles = ref<File[]>([])
-const aiAnswerFiles = ref<File[]>([])
-const aiJob = ref<any>(null)
-const aiElapsed = ref(0)
-const aiStarting = ref(false)
-const aiCommandBusy = ref(false)
-const lastReadyJob = ref<any>(null)
 const updateExisting = ref(false)
-let aiPollTimer: number | null = null
-let aiTickTimer: number | null = null
-let aiPolling = false
-const aiRunning = computed(() => aiStarting.value || ['queued', 'processing'].includes(String(aiJob.value?.status || '')))
-const aiFileNames = computed(() => aiFiles.value.map(file => file.name).join(', '))
-const aiAnswerNames = computed(() => aiAnswerFiles.value.map(file => file.name).join(', '))
+
+const {
+  aiFileInput, aiAnswerInput, aiFiles, aiAnswerFiles, aiJob, aiElapsed, aiStarting, aiCommandBusy,
+  lastReadyJob, aiRunning, aiFileNames, aiAnswerNames, stopAiTimers, resetExtractionState,
+  chooseAiFiles, chooseAiAnswers, markExtractionConsumed, reconnectAiJob, loadReadyJob,
+  startAiExtraction, retryAiJob, cancelAiJob,
+} = usePaperExtraction({
+  importMode, packageName, packageDraft, previewSections, parseWarnings, validateResult,
+  result, error, busy, updateExisting,
+  validatePackage: (showErrors = true) => validatePackage(showErrors),
+})
 
 const paperOptions = computed(() => [
   { value: 0, label: 'Match an existing paper from the package metadata' },
@@ -77,26 +47,8 @@ const paperOptions = computed(() => [
 const hasObjectiveSections = computed(() => previewSections.value.some(section => section.kind === 'objective'))
 const totalPreview = computed(() => previewSections.value.length)
 
-function stopAiTimers() {
-  if (aiPollTimer !== null) {
-    window.clearInterval(aiPollTimer)
-    aiPollTimer = null
-  }
-  if (aiTickTimer !== null) {
-    window.clearInterval(aiTickTimer)
-    aiTickTimer = null
-  }
-  aiPolling = false
-}
-
-function startAiTick(job: any) {
-  if (aiTickTimer !== null) window.clearInterval(aiTickTimer)
-  aiElapsed.value = Math.max(0, Math.floor(Number(job?.elapsed_seconds) || 0))
-  aiTickTimer = window.setInterval(() => { aiElapsed.value += 1 }, 1000)
-}
-
 function resetState() {
-  stopAiTimers()
+  resetExtractionState()
   packageName.value = ''
   packageDraft.value = null
   previewSections.value = []
@@ -105,18 +57,9 @@ function resetState() {
   result.value = null
   error.value = ''
   busy.value = false
-  aiStarting.value = false
-  aiCommandBusy.value = false
   updateExisting.value = false
   overridePaperId.value = 0
-  aiFiles.value = []
-  aiAnswerFiles.value = []
-  aiJob.value = null
-  aiElapsed.value = 0
-  lastReadyJob.value = null
   if (fileInput.value) fileInput.value.value = ''
-  if (aiFileInput.value) aiFileInput.value.value = ''
-  if (aiAnswerInput.value) aiAnswerInput.value.value = ''
 }
 
 function switchMode(mode: 'ai' | 'package') {
@@ -125,208 +68,6 @@ function switchMode(mode: 'ai' | 'package') {
   resetState()
   if (mode === 'ai') void reconnectAiJob()
 }
-
-function chooseAiFiles(event: Event) {
-  const input = event.target as HTMLInputElement
-  aiFiles.value = Array.from(input.files || [])
-  input.value = ''
-  aiJob.value = null
-  lastReadyJob.value = null
-  error.value = ''
-  parseWarnings.value = []
-  validateResult.value = null
-  updateExisting.value = false
-  result.value = null
-  packageDraft.value = null
-  previewSections.value = []
-}
-
-function chooseAiAnswers(event: Event) {
-  const input = event.target as HTMLInputElement
-  aiAnswerFiles.value = Array.from(input.files || [])
-  input.value = ''
-}
-
-async function finishAiJob(job: any) {
-  stopAiTimers()
-  aiJob.value = job
-  const extracted = job?.result
-  if (!extracted?.manifest) {
-    error.value = t('AI recognition returned no result. Try again.', 'AI 识别没有返回结果，请重试。')
-    return
-  }
-  try {
-    const normalized = await normalizeManifest(extracted.manifest)
-    if (!normalized.previews.length) throw new Error(t('The recognition result has no importable sections', '识别结果中没有可导入的 section'))
-    packageDraft.value = normalized.draft
-    previewSections.value = normalized.previews
-    updateExisting.value = false
-    parseWarnings.value = Array.from(new Set<string>([
-      ...(Array.isArray(extracted.warnings) ? extracted.warnings : []),
-      ...normalized.warnings,
-    ]))
-    packageName.value = aiFileNames.value || (Array.isArray(job?.files) ? job.files.join(', ') : '') || t('AI result', 'AI 识别结果')
-    validateResult.value = null
-    result.value = null
-    error.value = ''
-    await validatePackage(false)
-  } catch (cause) {
-    packageDraft.value = null
-    previewSections.value = []
-    error.value = t(`Could not read the AI result: ${apiErrorText(cause)}`, `无法读取 AI 识别结果：${apiErrorText(cause)}`)
-  }
-}
-
-async function refreshAiJob(jobId = aiJob.value?.id) {
-  if (!jobId || aiPolling) return
-  aiPolling = true
-  try {
-    const job: any = await get(`/paper-packages/extractions/${jobId}`)
-    aiJob.value = job
-    error.value = ''
-    if (job.status === 'ready') {
-      await finishAiJob(job)
-    } else if (job.status === 'failed' || job.status === 'cancelled') {
-      stopAiTimers()
-    }
-  } catch (cause) {
-    if ((cause as any)?.code === 'extraction_not_found') {
-      stopAiTimers()
-      aiJob.value = null
-      lastReadyJob.value = null
-      error.value = apiErrorText(cause)
-    } else {
-      // Keep polling through temporary network blips; the job itself is persisted.
-      error.value = apiErrorText(cause)
-    }
-  } finally {
-    aiPolling = false
-  }
-}
-
-function pollAiJob(jobId: string) {
-  if (aiPollTimer !== null) window.clearInterval(aiPollTimer)
-  aiPollTimer = window.setInterval(() => { void refreshAiJob(jobId) }, 2000)
-  void refreshAiJob(jobId)
-}
-
-function beginActiveJob(job: any) {
-  aiJob.value = job
-  startAiTick(job)
-  pollAiJob(job.id)
-}
-
-const CONSUMED_KEY = 'consumed-extraction-jobs'
-
-function consumedExtractionIds(): Set<string> {
-  try {
-    const parsed = JSON.parse(readSession(CONSUMED_KEY) || '[]')
-    return new Set(Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [])
-  } catch {
-    return new Set()
-  }
-}
-
-function markExtractionConsumed(jobId: string) {
-  if (!jobId) return
-  try {
-    const ids = consumedExtractionIds()
-    ids.add(jobId)
-    writeSession(CONSUMED_KEY, JSON.stringify([...ids].slice(-20)))
-  } catch {
-    // Private-mode storage failures only lose this small UI convenience.
-  }
-}
-
-async function reconnectAiJob() {
-  try {
-    const payload: any = await get('/paper-packages/extractions?limit=6')
-    const jobs: any[] = Array.isArray(payload?.jobs) ? payload.jobs : []
-    if (packageDraft.value || aiJob.value) return
-    const active = jobs.find(job => ['queued', 'processing'].includes(String(job.status || '')))
-    if (active) {
-      importMode.value = 'ai'
-      beginActiveJob(active)
-      return
-    }
-    const consumed = consumedExtractionIds()
-    const ready = jobs.find(job => job.status === 'ready' && !consumed.has(String(job.id || '')))
-    lastReadyJob.value = ready || null
-    const stopped = jobs.find(job => ['failed', 'cancelled'].includes(String(job.status || '')) && !consumed.has(String(job.id || '')))
-    if (stopped) aiJob.value = stopped
-  } catch {
-    // Reconnecting is best-effort; a fresh upload still works.
-  }
-}
-
-async function loadReadyJob() {
-  if (lastReadyJob.value) await finishAiJob(lastReadyJob.value)
-}
-
-async function startAiExtraction() {
-  if (busy.value || aiRunning.value) return
-  if (!aiFiles.value.length) {
-    error.value = t('Choose a paper PDF or page images first', '请先选择试卷 PDF 或页面图片')
-    return
-  }
-  error.value = ''
-  result.value = null
-  validateResult.value = null
-  updateExisting.value = false
-  lastReadyJob.value = null
-  packageDraft.value = null
-  previewSections.value = []
-  parseWarnings.value = []
-  aiJob.value = null
-  aiElapsed.value = 0
-  const form = new FormData()
-  for (const file of aiFiles.value) form.append('files', file)
-  for (const file of aiAnswerFiles.value) form.append('answer_files', file)
-  aiStarting.value = true
-  try {
-    const started: any = await api('/paper-packages/extractions', { method: 'POST', body: form })
-    aiStarting.value = false
-    aiJob.value = started
-    if (started.status === 'ready') await finishAiJob(started)
-    else beginActiveJob(started)
-  } catch (cause) {
-    aiStarting.value = false
-    stopAiTimers()
-    error.value = apiErrorText(cause)
-  }
-}
-
-async function retryAiJob() {
-  if (!aiJob.value?.id || aiRunning.value || aiCommandBusy.value) return
-  aiCommandBusy.value = true
-  error.value = ''
-  try {
-    const retried: any = await post(`/paper-packages/extractions/${aiJob.value.id}/retry`, {})
-    aiCommandBusy.value = false
-    if (retried.status === 'ready') await finishAiJob(retried)
-    else beginActiveJob(retried)
-  } catch (cause) {
-    aiCommandBusy.value = false
-    error.value = apiErrorText(cause)
-  }
-}
-
-async function cancelAiJob() {
-  if (!aiJob.value?.id || !aiRunning.value || aiCommandBusy.value) return
-  aiCommandBusy.value = true
-  error.value = ''
-  try {
-    const updated: any = await post(`/paper-packages/extractions/${aiJob.value.id}/cancel`, {})
-    aiJob.value = updated
-    if (['cancelled', 'failed', 'ready'].includes(String(updated.status || ''))) stopAiTimers()
-  } catch (cause) {
-    error.value = apiErrorText(cause)
-  } finally {
-    aiCommandBusy.value = false
-  }
-}
-
-onBeforeUnmount(stopAiTimers)
 
 async function loadPapers() {
   try {
@@ -352,133 +93,6 @@ function close() {
   if (busy.value) return
   stopAiTimers()
   emit('close')
-}
-
-function mimeFromPath(path: string) {
-  const ext = path.split('.').pop()?.toLowerCase()
-  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg'
-  if (ext === 'webp') return 'image/webp'
-  if (ext === 'gif') return 'image/gif'
-  return 'image/png'
-}
-
-function inferKind(raw: Record<string, any>) {
-  const kind = String(raw.kind || '').trim().toLowerCase()
-  if (kind === 'objective' || kind === '客观题') return 'objective'
-  if (kind === 'subjective' || kind === '主观题') return 'subjective'
-  const type = String(raw.type || raw.unit_type || '').trim().toLowerCase()
-  if (OBJECTIVE_TYPES.includes(type)) return 'objective'
-  if (SUBJECTIVE_TYPES.includes(type)) return 'subjective'
-  return 'unknown'
-}
-
-function normalizeObjectiveRaw(raw: Record<string, any>) {
-  const questions = Array.isArray(raw.questions) ? raw.questions.map((q: any) => ({
-    number: q?.number,
-    stem: q?.stem ?? q?.text ?? '',
-    options: Array.isArray(q?.options) ? q.options : (Array.isArray(q?.choices) ? q.choices : undefined),
-    answer: q?.answer ?? '',
-    score: q?.score ?? null,
-    metadata: q && typeof q.metadata === 'object' && q.metadata ? q.metadata : undefined,
-  })) : []
-  const sharedOptions = raw.options ?? raw.shared_options ?? raw.candidates
-  return {
-    kind: 'objective',
-    type: raw.type ?? raw.unit_type ?? '',
-    subtype: raw.subtype ?? '',
-    title: raw.title ?? '',
-    sequence: raw.sequence ?? null,
-    passage: raw.passage ?? '',
-    directions: raw.directions ?? '',
-    shared_data: raw.shared_data && typeof raw.shared_data === 'object' ? raw.shared_data : undefined,
-    options: Array.isArray(sharedOptions) ? sharedOptions : undefined,
-    questions,
-  }
-}
-
-async function normalizeManifest(manifest: any, zip?: JSZip) {
-  if (!manifest || typeof manifest !== 'object') throw new Error('manifest must be a JSON object')
-  if (!Array.isArray(manifest.sections) || !manifest.sections.length) throw new Error('manifest needs a non-empty sections array')
-  const warnings: string[] = []
-  const sections: Record<string, any>[] = []
-  const previews: PreviewSection[] = []
-  const zipEntries = zip ? Object.values(zip.files).filter((entry: any) => !entry.dir) : []
-  async function resolveImage(raw: Record<string, any>, title: string): Promise<string | null> {
-    if (typeof raw.image_data_url === 'string' && raw.image_data_url.startsWith('data:image/')) return raw.image_data_url
-    if (typeof raw.image === 'string' && raw.image.startsWith('data:image/')) return raw.image
-    const pathRaw = raw.image ?? raw.image_path ?? raw.image_file
-    if (!pathRaw) return null
-    const path = String(pathRaw).replace(/^\.?\//, '').replace(/^\/+/, '')
-    if (!zip) {
-      warnings.push(t(`${title || 'Untitled question'}: image paths are only readable from a zip package`, `${title || '未命名题目'}：图片路径只能从 zip 整卷包读取`))
-      return null
-    }
-    const entry = zip.file(path) || zip.file(path.replace(/^images\//, '')) || zipEntries.find((item: any) => item.name.toLowerCase() === path.toLowerCase() || item.name.split('/').pop() === path.split('/').pop())
-    if (!entry) {
-      warnings.push(t(`${title || 'Untitled question'}: image not found in the package: ${path}`, `${title || '未命名题目'}：整卷包中未找到图片：${path}`))
-      return null
-    }
-    return `data:${mimeFromPath(path)};base64,${await entry.async('base64')}`
-  }
-
-  for (let index = 0; index < manifest.sections.length; index++) {
-    const raw = manifest.sections[index]
-    if (!raw || typeof raw !== 'object') continue
-    const kind = inferKind(raw)
-    const rawType = String(raw.type || raw.unit_type || '').trim().toLowerCase()
-    const titleBase = String(raw.title || '').trim()
-    if (kind === 'objective') {
-      const normalized = normalizeObjectiveRaw(raw)
-      sections.push(normalized)
-      previews.push({
-        kind: 'objective', type: rawType, label: TYPE_LABELS[rawType] || rawType || 'Objective',
-        title: titleBase || TYPE_LABELS[rawType] || 'Objective', raw: normalized,
-        questionCount: normalized.questions.length,
-      })
-    } else if (kind === 'subjective') {
-      let imageDataUrl = await resolveImage(raw, titleBase || 'Subjective')
-      if (imageDataUrl) imageDataUrl = imageDataUrl
-      const item: Record<string, any> = {
-        kind: 'subjective',
-        type: raw.type || '',
-        subtype: raw.subtype || '',
-        title: raw.title || '',
-        prompt: raw.prompt || '',
-        requirements: raw.requirements || '',
-        reference_answer: raw.reference_answer || '',
-        rubric: raw.rubric || '',
-        max_score: raw.max_score ?? null,
-        min_words: raw.min_words ?? null,
-        max_words: raw.max_words ?? null,
-        sequence: raw.sequence ?? null,
-        external_id: raw.external_id || '',
-        image_note: raw.image_note || '',
-      }
-      if (imageDataUrl) item.image_data_url = imageDataUrl
-      sections.push(item)
-      previews.push({
-        kind: 'subjective', type: rawType, label: TYPE_LABELS[rawType] || (rawType || 'Subjective'),
-        title: titleBase || TYPE_LABELS[rawType] || 'Subjective', raw: item,
-        hasImage: Boolean(imageDataUrl || raw.image_note), imageDataUrl: imageDataUrl || undefined,
-        hasReference: Boolean(String(raw.reference_answer || '').trim()),
-        hasRubric: Boolean(String(raw.rubric || '').trim()),
-        maxScore: raw.max_score ?? null,
-      })
-    } else {
-      warnings.push(`Section ${index + 1}: could not tell objective from subjective. Set kind or a valid type.`)
-      sections.push({ ...raw })
-      previews.push({ kind: 'unknown', type: rawType, label: rawType || 'Unknown type', title: titleBase || 'Untitled section', raw })
-    }
-  }
-  return {
-    draft: {
-      paper_id: manifest.paper_id || manifest.paper?.paper_id || null,
-      paper: manifest.paper && typeof manifest.paper === 'object' ? { ...manifest.paper } : null,
-      sections,
-    },
-    previews,
-    warnings,
-  }
 }
 
 async function chooseFile(event: Event) {
@@ -621,40 +235,7 @@ async function importPackage() {
 }
 
 function downloadExample() {
-  const example = {
-    schema_version: 1,
-    paper: { year: 2025, subject: 'English I', title: '2025 Postgraduate English I (example)' },
-    sections: [
-      {
-        kind: 'objective', type: 'cloze', subtype: '', title: 'Cloze', sequence: 1,
-        directions: 'Read the following text. Choose the best word(s) for each numbered blank.',
-        passage: 'Advances in technology are changing our lives. __(1)__ people communicate has changed. __(2)__ the way we learn is different.',
-        questions: [
-          { number: 1, stem: '', score: 0.5, answer: 'A', options: [{ key: 'A', content: 'How' }, { key: 'B', content: 'What' }, { key: 'C', content: 'When' }, { key: 'D', content: 'Where' }] },
-          { number: 2, stem: '', score: 0.5, answer: 'B', options: [{ key: 'A', content: 'Instead' }, { key: 'B', content: 'Likewise' }, { key: 'C', content: 'However' }, { key: 'D', content: 'Otherwise' }] },
-        ],
-      },
-      {
-        kind: 'subjective', type: 'translation', subtype: '', title: 'Translation', sequence: 1,
-        prompt: 'Translate the following passage into Chinese.', requirements: 'Translate the passage into Chinese. 10 points.',
-        max_score: 10, reference_answer: 'Reference translation (replace with the real key).', rubric: 'Award marks for accuracy, completeness and fluency.',
-      },
-      {
-        kind: 'subjective', type: 'writing', subtype: 'part_b', title: 'Writing B', sequence: 2,
-        prompt: 'Write an essay of 160-200 words based on the picture.', requirements: '160–200 words. 20 points.',
-        max_score: 20, min_words: 160, max_words: 200,
-        reference_answer: 'Sample essay (replace with a real reference).', rubric: 'Band marks by content, structure, language and format.',
-        image: 'images/writing.png', image_note: 'Image description (optional)',
-      },
-    ],
-  }
-  const blob = new Blob([JSON.stringify(example, null, 2)], { type: 'application/json;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'whole-paper-package-example.json'
-  link.click()
-  URL.revokeObjectURL(url)
+  downloadExamplePaperPackage()
 }
 </script>
 

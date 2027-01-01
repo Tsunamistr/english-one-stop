@@ -39,9 +39,6 @@ body { font-size:var(--desktop-body); }
 .update-head-actions { max-width:100%; }
 .official-update-source>a { overflow-wrap:anywhere; }
 #question-banks { scroll-margin-top:20px; }
-.remote-banks-panel .remote-section:first-of-type { border-top:0; padding-top:0; }
-.remote-banks-panel .remote-section:first-of-type>h2 { display:none; }
-.remote-banks-panel .remote-section:last-of-type { padding-bottom:0; }
 .settings-hub-row { min-height:66px; padding-block:10px; }
 .settings-hub-row.link { min-height:66px; }
 .settings-hub-row strong { font-size:1rem; }
@@ -67,11 +64,6 @@ body { font-size:var(--desktop-body); }
 .practice-footer { flex-wrap:wrap; gap:12px; }
 .practice-footer .button { min-height:50px; }
 .question-pane { padding-bottom:160px; }
-.ai-messages { min-height:0; }
-.ai-composer { flex-shrink:0; }
-.ai-composer textarea,.ai-message>div { font-size:var(--desktop-control); }
-.ai-conversation-head strong,.ai-chat-toolbar strong { font-size:var(--desktop-control); }
-.ai-model-control { min-width:0; }
 .app-dialog,.app-sheet { min-width:0; }
 .timer-overlay { overflow:auto; }
 .timer-dialog { max-width:100%; }
@@ -92,7 +84,7 @@ body { font-size:var(--desktop-body); }
 .vocab-enrichment-status { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:12px; border:1px solid var(--line); border-radius:12px; margin-bottom:12px; overflow-wrap:anywhere; }
 .vocab-enrichment-status small { color:var(--muted); }
 .vocab-enrichment-status .error { flex-basis:100%; margin:0; }
-.update-card>header h2,.update-diagnostics h2,.lan-sync-card>header h2 { font-size:1.25rem; }
+.update-card>header h2,.update-diagnostics h2 { font-size:1.25rem; }
 .catalog-source-actions { display:flex; flex-wrap:wrap; gap:10px; }
 
 @media (min-width:981px) and (max-width:1400px) {
@@ -121,7 +113,6 @@ body { font-size:var(--desktop-body); }
   .vocabulary-layout { grid-template-columns:minmax(210px,.8fr) minmax(0,1.2fr); }
   .practice-footer { position:sticky; width:100%; }
   .question-pane { padding-bottom:28px; }
-  .ai-assistant-page { height:calc(var(--app-vh) - 88px); }
 }
 @media (max-width:720px) {
   .help-toolbar { flex-wrap:wrap; }
@@ -135,12 +126,9 @@ body { font-size:var(--desktop-body); }
   .settings-about-actions .feedback-link { width:100%; }
   .vocabulary-layout { display:block; }
   .update-head-actions { align-items:flex-start; margin-left:0; }
-  .catalog-toolbar { align-items:flex-start; flex-wrap:wrap; }
   .practice-footer { align-items:stretch; }
   .practice-submit-actions { width:100%; }
   .practice-submit-actions>.button { flex:1 1 auto; }
-  .ai-composer>div { flex-wrap:wrap; }
-  .ai-composer { width:calc(100% - 24px); }
 }
 @media (max-width:480px) {
   .grid-2,.grid-3,.grid-4,.grid-5 { grid-template-columns:minmax(0,1fr); }
