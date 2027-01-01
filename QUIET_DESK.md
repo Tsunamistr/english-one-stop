@@ -945,6 +945,14 @@
 - **改名但不合并**：题库分享入口/按钮/提示统一改为「题库包 / bank package」（`导入题库包 / Import bank package`、`Export question bank` 导出 `.zip`、校验提示与发布提示去除 ESQ）；整卷导入链路保持独立，标题/说明/控件统一改为「整卷包 / paper pack」（`导入整卷包 / Import paper pack`、`整卷包直接导入`、`Paper pack`），`docs/paper-package-format.md`、`SubjectiveView`、`apiErrorText` 等同步改名；未合并两条导入链路。
 - **验证**：`pnpm build` 通过；`python -m unittest tests.test_bank_pack tests.test_pack_stage tests.test_bundled_banks tests.test_lan_question_banks` 18 项通过（覆盖 zip 导入/发布/导出往返、旧 ESQ 与恶意 zip 拒绝、暂存恢复、内置题库安装与局域网共享）；全量 `python -m unittest discover -s tests` 除 `test_updates.UpdateSecurityTests.test_download_writes_receipt_without_source_url`（本机既有版本号/测试夹具不匹配，与本次改动无关）外通过。临时数据副本 + 临时后端 8792 + Chrome CDP 实测导入页只显示 `Import bank package / Paper pack`、无 ESQ 文案；`/settings/updates` 只剩 App updates、无远程题库目录；截图 `51-import-page-zip-pack.png`、`52-updates-settings-no-remote-catalog.png`。临时目录与浏览器已清理，真实库未写入。
 
+### 第八十八轮补充十：用紧凑内容指纹替换 2.4 MB 内容修正清单（2027-01-01）
+
+- **移除旧修正引擎**：删除 `backend/app/services/content_remediation.py`、`tests/test_content_remediation.py` 与 `frontend/public/content-remediation.json`（2.38 MB，57 个单元的完整前后内容清单）；`main.py` 移除启动时的 `ensure_content_remediation` 调用与注释。
+- **换为紧凑完整性防线**：新增 `backend/app/services/content_guard.py`，仅保存 57 个曾修正单元的规范化内容指纹（约 6 KB）。`bank_pack.publish_package` 在发布前调用 `validate_protected_units`，若题库包仍包含这些单元的旧内容则拒绝导入（提示使用新版题库包，现有学习记录不变）；同时为这些单元继续写入 `shared_data.content_revision = "2026-10-r6"`，保持错题本提示与练习快照兼容。
+- **旧库升级路径**：内置题库包 `postgraduate-english-one.zip`（contentVersion 1.2.0）的 57 个修正单元已全部为修正后内容；旧库启动时由 `install_bundled_question_banks` 按 contentVersion 重新发布更新，不再需要启动期逐单元修补。
+- **新增测试**：`tests/test_content_guard.py` 验证当前内置题库通过防线、篡改任一受保护单元会被拒绝。
+- **验证**：`pnpm build` 通过且 `frontend/dist` 不再包含 `content-remediation.json`（dist 总大小约 2.48 MB）；`python -m unittest discover -s tests` 共 262 项全部通过（1 项环境跳过）。
+
 ### 第八十八轮补充九：第一批低风险残留清理（2027-01-01）
 
 - **死代码与过期测试**：删除无任何引用的 `frontend/src/components/AiAssistant.vue`（约 30 KB）；删除已失效的局域网/旧界面测试 `frontend/tests/lan-devices-ui.mjs`、`lan-s6-ui.mjs`、`desktop-ui.mjs`，移除 `frontend/package.json` 的 `test:desktop-ui` 脚本；`settings-routes.mjs` 更新为当前路由表并断言 `/settings/sync`、`/remote-question-banks` 已移除。

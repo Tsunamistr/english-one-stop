@@ -846,10 +846,8 @@ def publish_package(
     profile_id: int = 1,
 ) -> dict[str, Any]:
     extracted_assets = _extract_assets(package, archive_path)
-    from .content_remediation import validate_remediated_import, bundled_manifest
-    content_manifest = bundled_manifest()
-    for paper in package['papers']:
-        validate_remediated_import(paper, content_manifest)
+    from .content_guard import CONTENT_REVISION, PROTECTED_UNIT_DIGESTS, validate_protected_units
+    validate_protected_units(package)
     manifest = package["manifest"]
     package_id = manifest["packageId"]
     content_version = manifest["contentVersion"]
@@ -948,8 +946,8 @@ def publish_package(
             previous_shared = json.loads(unit_row['shared_data'] or '{}') if unit_row else {}
             if 'label_review_versions' in previous_shared:
                 shared_data['label_review_versions'] = previous_shared['label_review_versions']
-            if content_manifest and any(c['unitKey'] == unit_key for c in content_manifest['units']):
-                shared_data['content_revision'] = content_manifest['revision']
+            if unit_key in PROTECTED_UNIT_DIGESTS:
+                shared_data['content_revision'] = CONTENT_REVISION
             if 'fixed_slots' in unit or 'fixedSlots' in unit:
                 shared_data['fixed_slots'] = unit.get('fixed_slots', unit.get('fixedSlots'))
             if unit_row:
