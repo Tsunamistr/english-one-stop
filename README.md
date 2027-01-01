@@ -20,6 +20,10 @@
 
 ![英语一站式主页](docs/images/homepage-public.png)
 
+界面支持 **中文 / English** 双语切换与深色 / 浅色主题。下面是深色英文界面预览：
+
+![英语一站式英文界面](docs/images/homepage-en-public.png)
+
 ## 功能
 
 ### 首页与学习计划

@@ -18,7 +18,7 @@ English One-Stop is a local Windows desktop application (Python FastAPI + Vue 3 
 
 Current version: **1.0.2** (Windows desktop; no Android client)
 
-![English One-Stop home](docs/images/homepage-public.png)
+![English One-Stop home](docs/images/homepage-en-public.png)
 
 ## Features
 
@@ -44,7 +44,7 @@ Current version: **1.0.2** (Windows desktop; no Android client)
 - **Bank package (`.zip`)**: `manifest.json` + `bank.json` + optional `assets/`; export, re-import, conflict resolution (keep local / replace), and optional AI labels
 - The Import page keeps two independent entries: paper packs and bank packages
 
-![English One-Stop import page](docs/images/import-public.png)
+![English One-Stop import page](docs/images/import-en-public.png)
 
 ### Vocabulary and daily study
 - Select or right-click words during practice and reading to add them to the vocabulary book; queued for translation when leaving practice
@@ -64,7 +64,7 @@ Current version: **1.0.2** (Windows desktop; no Android client)
 - Room controls: audio-only mode (chosen before entering), hold-to-talk or hold Space, interrupt, replay last line, hint, scene brief, and end-of-session review
 - Transcripts and reviews stay on this device
 
-![AI Tutor speaking practice](docs/images/assistant-public.png)
+![AI Tutor speaking practice](docs/images/assistant-en-public.png)
 
 ### Models and AI
 - Multiple API profiles, model catalog synchronization, connection tests, default model, enable / disable, and visible-model controls
