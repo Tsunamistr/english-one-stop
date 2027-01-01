@@ -754,7 +754,8 @@ async function randomPractice(type: string) {
   background: var(--marker);
   box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink) 66%, transparent);
 }
-.checkin-cell.future {
+.checkin-cell.future { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.checkin-cell.today:not(.lit) {
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--ink);
 }
