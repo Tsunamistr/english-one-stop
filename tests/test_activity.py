@@ -67,8 +67,17 @@ class ActivityServiceTest(unittest.TestCase):
         self.assertEqual(summary["total_days"], 6)
         self.assertEqual(summary["window_days"], 3)
         self.assertEqual(summary["days"], ["2026-12-07", "2026-12-27", "2026-12-28"])
+        self.assertEqual(summary["month_days"], ["2026-12-06", "2026-12-07", "2026-12-27", "2026-12-28"])
         self.assertEqual(summary["current_streak"], 2)
         self.assertEqual(summary["longest_streak"], 2)
+
+    def test_month_days_reset_at_calendar_month_boundary(self):
+        for day in ("2026-01-31", "2026-02-01", "2026-02-02"):
+            activity.check_in(self.db, day)
+        summary = activity.check_in(self.db, "2026-02-02")
+        self.assertEqual(summary["month_days"], ["2026-02-01", "2026-02-02"])
+        january = activity.check_in(self.db, "2026-01-31")
+        self.assertEqual(january["month_days"], ["2026-01-31"])
 
     def test_gapped_week_reports_longest_run_not_total_days(self):
         for day in ("2026-12-28", "2026-12-30", "2026-12-31", "2027-01-01"):

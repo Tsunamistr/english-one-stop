@@ -11,6 +11,7 @@ export type ActivitySummary = {
   window_start: string
   window_end: string
   days: string[]
+  month_days: string[]
 }
 
 const state = reactive({

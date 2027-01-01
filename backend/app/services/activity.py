@@ -96,6 +96,9 @@ def summary(connection: sqlite3.Connection, day: str | None = None) -> dict[str,
     window_start = week_start - timedelta(weeks=WINDOW_WEEKS - 1)
     window_end = week_start + timedelta(days=6)
     window_days = [item for item in sorted(set(active)) if window_start <= item <= window_end]
+    month_start = anchor.replace(day=1)
+    next_month = date(anchor.year + (1 if anchor.month == 12 else 0), 1 if anchor.month == 12 else anchor.month + 1, 1)
+    month_days = [item for item in sorted(set(active)) if month_start <= item < next_month]
     return {
         "today": anchor.isoformat(),
         "current_streak": current_streak,
@@ -106,4 +109,5 @@ def summary(connection: sqlite3.Connection, day: str | None = None) -> dict[str,
         "window_start": window_start.isoformat(),
         "window_end": window_end.isoformat(),
         "days": [item.isoformat() for item in window_days],
+        "month_days": [item.isoformat() for item in month_days],
     }

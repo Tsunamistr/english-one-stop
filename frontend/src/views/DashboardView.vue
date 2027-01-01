@@ -42,7 +42,7 @@ function refreshToday() {
   }
 }
 
-type CheckinCell = { iso: string; active: boolean; today: boolean; future: boolean; title: string }
+type CheckinCell = { iso: string; active: boolean; today: boolean; future: boolean; title: string } | null
 type CheckinWeek = { key: string; days: CheckinCell[] }
 const checkinWeekdayInitials = computed(() => uiLanguage.value === 'zh'
   ? ['一', '二', '三', '四', '五', '六', '日']
@@ -54,22 +54,31 @@ function parseIsoDay(value: string): Date {
 function isoDay(value: Date): string {
   return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
 }
-function addDays(value: Date, days: number): Date {
-  return new Date(value.getFullYear(), value.getMonth(), value.getDate() + days)
-}
 const checkinWeeks = computed<CheckinWeek[]>(() => {
   const summary = activityState.summary
   if (!summary) return []
-  const start = parseIsoDay(summary.window_start)
-  const active = new Set(summary.days)
+  const today = parseIsoDay(summary.today)
+  const year = today.getFullYear()
+  const month = today.getMonth()
+  const first = new Date(year, month, 1)
+  const lastDay = new Date(year, month + 1, 0).getDate()
+  const active = new Set(summary.month_days || [])
+  const leading = (first.getDay() + 6) % 7
+  const totalCells = leading + lastDay
+  const weekCount = Math.ceil(totalCells / 7)
   const dateFormatter = new Intl.DateTimeFormat(uiLanguage.value === 'zh' ? 'zh-CN' : 'en-US', {
     year: 'numeric', month: 'short', day: 'numeric',
   })
   const weeks: CheckinWeek[] = []
-  for (let index = 0; index < summary.weeks; index++) {
+  for (let index = 0; index < weekCount; index++) {
     const days: CheckinCell[] = []
     for (let offset = 0; offset < 7; offset++) {
-      const day = addDays(start, index * 7 + offset)
+      const dayNumber = index * 7 + offset - leading + 1
+      if (dayNumber < 1 || dayNumber > lastDay) {
+        days.push(null)
+        continue
+      }
+      const day = new Date(year, month, dayNumber)
       const iso = isoDay(day)
       const isActive = active.has(iso)
       const isToday = iso === summary.today
@@ -89,7 +98,7 @@ const checkinWeeks = computed<CheckinWeek[]>(() => {
         title: status ? `${dateFormatter.format(day)} · ${status}` : '',
       })
     }
-    weeks.push({ key: days[0].iso, days })
+    weeks.push({ key: isoDay(new Date(year, month, index * 7 - leading + 1)), days })
   }
   return weeks
 })
@@ -97,8 +106,8 @@ const checkinAriaLabel = computed(() => {
   const summary = activityState.summary
   if (!summary) return ''
   return t(
-    `Current streak ${summary.current_streak} days. Checked in on ${summary.window_days} days in the last ${summary.weeks} weeks, ${summary.total_days} days in total.`,
-    `当前连续登录 ${summary.current_streak} 天。近 ${summary.weeks} 周点亮 ${summary.window_days} 天，累计点亮 ${summary.total_days} 天。`,
+    `Current streak ${summary.current_streak} days. Checked in on ${summary.month_days.length} days this month, ${summary.total_days} days in total.`,
+    `当前连续登录 ${summary.current_streak} 天。本月点亮 ${summary.month_days.length} 天，累计点亮 ${summary.total_days} 天。`,
   )
 })
 const streakDigits = computed(() => String(activityState.summary?.current_streak ?? 0).length)
@@ -394,8 +403,8 @@ async function randomPractice(type: string) {
                   v-for="(day, weekday) in week.days"
                   :key="`${week.key}-${weekday}`"
                   class="checkin-cell"
-                  :class="{ lit: day.active, today: day.today, future: day.future }"
-                  :title="day.title"
+                  :class="{ lit: day?.active, today: day?.today, future: day?.future, 'is-empty': !day }"
+                  :title="day?.title || ''"
                 ></span>
               </template>
             </div>
@@ -755,6 +764,7 @@ async function randomPractice(type: string) {
   box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink) 66%, transparent);
 }
 .checkin-cell.future { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.checkin-cell.is-empty { background: transparent; box-shadow: none; }
 .checkin-cell.today:not(.lit) {
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--ink);
