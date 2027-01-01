@@ -94,8 +94,17 @@ jobs:
             --workpath (Join-Path $stage 'work') `
             packaging\windows\EnglishPracticeMachinePublic.spec
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $iscc = Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path -LiteralPath $iscc)) { throw 'Inno Setup compiler is missing.' }
+          $candidates = @(
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')
+          )
+          $iscc = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            $isccCommand = Get-Command iscc.exe -ErrorAction SilentlyContinue
+            if ($isccCommand) { $iscc = $isccCommand.Source }
+          }
+          if (-not $iscc) { throw 'Inno Setup compiler is missing.' }
           & $iscc "/DMyAppVersion=$($env:VERSION_NAME)" `
             "/DSourceDir=$(Join-Path $stage 'dist\EnglishPracticeMachinePublic')" `
             "/DOutputDir=$(Join-Path $stage 'installer')" `
