@@ -120,37 +120,8 @@ class AiAnalyzeRequest(BaseModel):
     scope_title: str = ""
 
 
-class AiLabelBatchRequest(BaseModel):
-    year: int | None = None
-    paper_ids: list[int] = Field(default_factory=list, max_length=100)
-    overwrite_unlocked: bool = False
-    run_id: str = Field(default="", max_length=80)
-    question_bank_profile_id: int | None = Field(default=None, gt=0)
-    profile_id: int | None = None
-    model: str = ""
-    max_tokens: int | None = Field(default=None, ge=0)
 
 
-class AiQuestionLabelUpdate(BaseModel):
-    primary_skill: str
-    secondary_skills: list[str] = Field(default_factory=list)
-    trap_types: list[str] = Field(default_factory=list)
-    attention_points: list[str] = Field(default_factory=list)
-    vocabulary_demand: Literal["low", "medium", "high"] = "medium"
-    context_dependency: Literal["low", "medium", "high"] = "medium"
-    grammar_dependency: Literal["low", "medium", "high"] = "medium"
-    confidence: float = Field(default=1, ge=0, le=1)
-    locked: bool = True
-
-
-class DraftUpdate(BaseModel):
-    draft_data: dict[str, Any]
-    reason: str = "用户编辑"
-
-
-class ImportAnswersUpdate(BaseModel):
-    answers: dict[str, str] = Field(default_factory=dict)
-    reason: str = "人工录入标准答案"
 
 
 class QuestionBankConflictResolution(BaseModel):
@@ -163,18 +134,6 @@ class QuestionBankPublishRequest(BaseModel):
     import_ai_labels: bool = True
 
 
-class AiCorrectionRequest(BaseModel):
-    scope: Literal["all", "passage", "questions", "answers"] = "all"
-    instructions: str = ""
-
-
-class ModelAssistRequest(BaseModel):
-    profile_id: int | None = None
-    model: str = ""
-    correct_structure: bool = False
-    # Kept for backward compatibility. The application does not send an
-    # output-token cap; the selected provider/model decides its own limit.
-    max_tokens: int | None = Field(default=None, ge=0)
 
 
 class VocabularyCreate(BaseModel):

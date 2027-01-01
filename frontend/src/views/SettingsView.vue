@@ -372,7 +372,7 @@ async function removeProfile(profile: AiProfile) {
     title: t(`Delete API profile “${displayProfileName(profile.name)}”?`, `删除 API 配置“${profile.name}”？`),
     message: [
       t(`Profile address: ${addressSummary(profile.base_url)}.`, `该配置的地址：${addressSummary(profile.base_url)}。`),
-      t('It will no longer be used for grading, translation or labeling.', '删除后该配置不再参与判分、翻译和标注。'),
+      t('It will no longer be used for grading or translation.', '删除后该配置不再参与判分和翻译。'),
       t('Saved conversations stay; the API key is removed with the profile.', '已保存的对话不会被删除；API Key 随配置一并移除。'),
     ],
     confirmLabel: t('Delete profile', '删除配置'),

@@ -117,6 +117,26 @@ class PaperExtractHelperTests(unittest.TestCase):
         self.assertEqual(section["subtype"], "part_b")
         self.assertTrue(any("内嵌图片" in note for note in notes))
 
+    def test_docx_text_extracts_paragraphs_and_table_cells(self) -> None:
+        import io
+        import zipfile
+
+        from backend.app.services.paper_extract import _docx_text
+
+        document = (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            "<w:body>"
+            "<w:p><w:r><w:t>1. A</w:t></w:r></w:p>"
+            "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>2. B</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+            "<w:p><w:r><w:t>3. C</w:t></w:r></w:p>"
+            "</w:body></w:document>"
+        )
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("word/document.xml", document)
+        self.assertEqual(_docx_text(buffer.getvalue()), "1. A\n2. B\n3. C")
+
 
 if __name__ == "__main__":
     unittest.main()

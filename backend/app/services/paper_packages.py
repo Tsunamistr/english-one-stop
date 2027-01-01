@@ -2,8 +2,8 @@
 
 One package may contain objective sections (cloze / reading / part_b / ...)
 and subjective sections (translation / writing). Objective content is written
-through the existing objective publisher; subjective content stays in the
-standalone subjective tables and is bound to the new/existing paper.
+directly into the papers/units/questions tables; subjective content stays in
+the standalone subjective tables and is bound to the new/existing paper.
 """
 from __future__ import annotations
 
@@ -14,7 +14,119 @@ from typing import Any
 from ..api_errors import ApiError
 from ..database import get_active_profile_id
 from . import subjective
-from .docx_parser import publish_draft
+
+
+def _publish_new_paper(
+    connection: sqlite3.Connection,
+    draft: dict[str, Any],
+    source_file: str,
+    *,
+    profile_id: int = 1,
+) -> int:
+    """Insert a validated whole paper inside the caller's transaction."""
+    year = draft.get("year")
+    if not year:
+        raise ValueError("试卷年份不能为空")
+    subject = draft.get("subject", "英语一")
+    external_key = str(
+        draft.get("paper_key") or f"document:{year}:{subject}:{draft['title']}"
+    ).strip()
+    paper = connection.execute(
+        """
+        SELECT id FROM papers
+        WHERE profile_id = ? AND deleted_at IS NULL
+          AND (external_key = ? OR (external_key IS NULL AND year = ? AND title = ?))
+        ORDER BY id LIMIT 1
+        """,
+        (profile_id, external_key, year, draft["title"]),
+    ).fetchone()
+    if paper:
+        paper_id = int(paper["id"])
+        connection.execute(
+            """
+            UPDATE papers
+            SET year = ?, subject = ?, title = ?, source_file = ?,
+                status = 'published', external_key = ?,
+                exam_type = ?, exam_month = ?, set_number = ?, session_group_key = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+            (
+                year, subject, draft["title"], source_file, external_key,
+                draft.get("exam_type", ""), draft.get("exam_month", 0),
+                draft.get("set_number", 1), draft.get("session_group_key", ""),
+                paper_id,
+            ),
+        )
+    else:
+        cursor = connection.execute(
+            """
+            INSERT INTO papers
+                (profile_id, year, subject, title, source_file, status, external_key,
+                 exam_type, exam_month, set_number, session_group_key)
+            VALUES (?, ?, ?, ?, ?, 'published', ?, ?, ?, ?, ?)
+            """,
+            (
+                profile_id, year, subject, draft["title"], source_file, external_key,
+                draft.get("exam_type", ""), draft.get("exam_month", 0),
+                draft.get("set_number", 1), draft.get("session_group_key", ""),
+            ),
+        )
+        paper_id = int(cursor.lastrowid)
+    connection.execute("DELETE FROM units WHERE paper_id = ?", (paper_id,))
+    for unit in draft["units"]:
+        unit_cursor = connection.execute(
+            """
+            INSERT INTO units
+                (paper_id, unit_type, subtype, title, sequence, passage, shared_data)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                paper_id,
+                unit["unit_type"],
+                unit.get("subtype"),
+                unit["title"],
+                unit["sequence"],
+                unit.get("passage", ""),
+                json.dumps(unit.get("shared_data", {}), ensure_ascii=False),
+            ),
+        )
+        unit_id = unit_cursor.lastrowid
+        for sequence, question in enumerate(unit["questions"], 1):
+            question_cursor = connection.execute(
+                """
+                INSERT INTO questions
+                    (unit_id, number, stem, question_type, answer, score, sequence, metadata)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    unit_id,
+                    question["number"],
+                    question.get("stem", ""),
+                    "single_choice",
+                    question["answer"],
+                    question["score"],
+                    sequence,
+                    json.dumps(question.get("metadata", {}), ensure_ascii=False),
+                ),
+            )
+            question_id = question_cursor.lastrowid
+            for option_sequence, option in enumerate(question.get("options", []), 1):
+                connection.execute(
+                    """
+                    INSERT INTO options
+                        (question_id, stable_key, original_label, content, sequence)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (
+                        question_id,
+                        option["key"],
+                        option["key"],
+                        option["content"],
+                        option_sequence,
+                    ),
+                )
+    return paper_id
 
 OBJECTIVE_TYPES = {"cloze", "reading", "part_b", "listening", "word_bank", "paragraph_matching"}
 SUBJECTIVE_KINDS = {"writing", "translation"}
@@ -748,8 +860,8 @@ def import_whole_package(connection: sqlite3.Connection, paper_id: Any = None,
         "answers": answers,
     }
     try:
-        new_paper_id = publish_draft(
-            connection, draft, "paper-package", profile_id=profile_id, commit=False
+        new_paper_id = _publish_new_paper(
+            connection, draft, "paper-package", profile_id=profile_id
         )
         subj_result: dict[str, Any] = {"created": 0, "updated": 0, "warnings": []}
         if checked["subjective_sections"]:

@@ -945,6 +945,15 @@
 - **改名但不合并**：题库分享入口/按钮/提示统一改为「题库包 / bank package」（`导入题库包 / Import bank package`、`Export question bank` 导出 `.zip`、校验提示与发布提示去除 ESQ）；整卷导入链路保持独立，标题/说明/控件统一改为「整卷包 / paper pack」（`导入整卷包 / Import paper pack`、`整卷包直接导入`、`Paper pack`），`docs/paper-package-format.md`、`SubjectiveView`、`apiErrorText` 等同步改名；未合并两条导入链路。
 - **验证**：`pnpm build` 通过；`python -m unittest tests.test_bank_pack tests.test_pack_stage tests.test_bundled_banks tests.test_lan_question_banks` 18 项通过（覆盖 zip 导入/发布/导出往返、旧 ESQ 与恶意 zip 拒绝、暂存恢复、内置题库安装与局域网共享）；全量 `python -m unittest discover -s tests` 除 `test_updates.UpdateSecurityTests.test_download_writes_receipt_without_source_url`（本机既有版本号/测试夹具不匹配，与本次改动无关）外通过。临时数据副本 + 临时后端 8792 + Chrome CDP 实测导入页只显示 `Import bank package / Paper pack`、无 ESQ 文案；`/settings/updates` 只剩 App updates、无远程题库目录；截图 `51-import-page-zip-pack.png`、`52-updates-settings-no-remote-catalog.png`。临时目录与浏览器已清理，真实库未写入。
 
+### 第八十八轮补充七：移除旧文档导入链路，整卷导入统一走 AI 识图 / 整卷包（2027-01-01）
+
+- **删除旧文档导入后端**：删除 `routers/imports.py`、`services/docx_parser.py`、`services/import_assist.py`、`services/docx_numbering.py`、`services/exam_templates.py`、`services/question_labeling.py`；`main.py` 移除 imports 路由与作者 contact 字段；`routers/ai.py` 移除智能标注与草稿校正接口；`schemas.py` 清理对应请求模型；`database.py` 移除未再使用的标注运行表定义（保留 `question_ai_labels` 供题库包标签与错题分析复用）。
+- **解耦整卷导入与附件读取**：`paper_packages.py` 内置 `_publish_new_paper` 直接写入试卷/篇目/题目/选项，替代 `docx_parser.publish_draft`；`paper_extract.py` 内置 `.docx` 段落文本提取与 `.doc` 经 Word COM 转换，替代 `import_assist.extract_attachment_text`。
+- **导入页大幅精简**：`ImportView.vue` 由约 1500 行压缩到约 550 行（含样式），仅保留「整卷包」（打开 `PaperPackageImportDialog`，含 AI 识图与整卷包直接导入两页签）、「导入题库包」（`.zip` 题库包上传、暂存续传、预览冲突处理与发布）、「导入记录」和题库导出；删除从文档导入入口、草稿编辑器、智能标注中心及 `services/questionLabeling.ts`。
+- **工具与测试清理**：删除 `tools/batch_import.py`、`tools/verify_lan_tls_*`、`tools/enable-lan-tls-firewall.ps1`、`import_corpus.py`、`docs/batch-import.md`、`docs/lan-convergence.md` 与旧 `test_imports.py`、`test_docx_*`、`test_question_labeling.py`、`test_question_label_scope.py`、`test_batch_import.py`、`test_app.py`（原依赖 ENV 语料 + 旧解析器）；`frontend/src/api.ts` 将整卷识别与题库包导入计入 `import` 诊断模块。
+- **文档同步**：更新 `README.md`、`README.en.md` 的导入说明、架构图、目录说明与路线图；`docs/desktop-responsive-ui.md` 更新为两入口布局。
+- **验证**：`pnpm build` 通过；`python -m unittest discover -s tests` 共 263 项，261 项通过、1 项环境跳过，仅既有 `test_updates.UpdateSecurityTests.test_download_writes_receipt_without_source_url` 版本夹具失败（与本次无关）。
+
 ### 第八十八轮补充六：剥离局域网同步 / TLS 配对 / 题库共享（2027-01-01）
 
 - **移除范围**：删除整个局域网同步与题库共享子系统，不再保留原项目的 LAN 设备配对、同步协议、TLS 主机、mDNS 发现与局域网题库分享功能：

@@ -5,9 +5,9 @@ function diagnosticContext(path: string, options: RequestInit) {
   const pathname = new URL(path, 'https://local.english-practice.invalid').pathname
   const method = String(options.method || 'GET').toUpperCase()
   if (pathname === '/startup') return { module: 'startup' as const, event: 'load_startup' }
+  if (pathname.startsWith('/question-banks/imports') || pathname.startsWith('/paper-packages/extractions') || pathname === '/paper-packages/import') return { module: 'import' as const, event: `import_${method.toLowerCase()}` }
   if (pathname === '/papers' || pathname.startsWith('/question-bank')) return { module: 'library' as const, event: 'load_library' }
   if (pathname.startsWith('/practice/')) return { module: 'practice' as const, event: `practice_${method.toLowerCase()}` }
-  if (pathname === '/imports' || pathname.startsWith('/imports/')) return { module: 'import' as const, event: `import_${method.toLowerCase()}` }
   if (pathname.startsWith('/ai/profiles')) return { module: 'settings' as const, event: `settings_${method.toLowerCase()}` }
   if (pathname.startsWith('/ai/')) return { module: 'ai' as const, event: `ai_${method.toLowerCase()}` }
   if (pathname.startsWith('/vocabulary')) return { module: 'vocabulary' as const, event: `vocabulary_${method.toLowerCase()}` }

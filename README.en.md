@@ -56,7 +56,7 @@ English Practice Machine is a Windows desktop app for learners who need sustaine
 
 It is not a closed application with one fixed set of questions. Users can continuously import, organize, export, and share question banks. The current build supports the main objective-question formats used by Chinese postgraduate English I/II and CET-4/CET-6, while the open bank format can be extended to other English exams.
 
-Users can connect a model through their own API endpoint. AI assistance can cover wrong-answer analysis, vocabulary translation and review, question-skill labeling, import-draft correction, and general English-learning questions. Complete API-profile and model-management controls let users choose between local and remote services instead of being tied to one provider.
+Users can connect a model through their own API endpoint. AI assistance can cover wrong-answer analysis, vocabulary translation and review, whole-paper vision recognition, and general English-learning questions. Complete API-profile and model-management controls let users choose between local and remote services instead of being tied to one provider.
 
 The project follows a local-first approach: question banks, practice history, wrong answers, vocabulary, and model settings are stored in a local SQLite database by default. Basic practice and grading do not require an AI service.
 
@@ -66,7 +66,7 @@ Import Word question banks or use zip bank packages packages to import, export, 
 
 ### 🤖 AI-assisted learning
 
-AI is used for more than chat. It can help analyze frequent mistakes, translate and review vocabulary, label question skills, detect structural issues in imported banks, and suggest draft corrections. It cannot silently rewrite the published question bank.
+AI is used for more than chat. It can help analyze frequent mistakes, translate and review vocabulary, recognise exam pages into a whole-paper package, and run AI Tutor conversations. It cannot silently rewrite the published question bank.
 
 ### 🔌 Complete model management
 
@@ -78,7 +78,7 @@ Random practice selects complete units, options can be shuffled before each atte
 
 > Even with a limited set of questions, every new attempt should require reading, reasoning, and answering again—not simply recalling the correct option.
 
-The project currently ships `1.0.1`. The main practice, wrong-answer, vocabulary, AI-assistant, model-assisted import, LAN sync, and zip bank packages sharing workflows are available. Public CI and additional exam templates are still being developed.
+The project currently ships `1.0.1`. The main practice, wrong-answer, vocabulary, AI Tutor, whole-paper AI recognition, and zip bank package workflows are available. Public CI and additional exam templates are still being developed.
 
 ## Feature overview
 
@@ -90,8 +90,8 @@ The project currently ships `1.0.1`. The main practice, wrong-answer, vocabulary
 | Wrong answers | Year → unit navigation, redo/analysis, frequent mistakes, cached reports, and retry-gated re-analysis |
 | Vocabulary | Right-click capture, translation after leaving practice, synonyms/antonyms/similar-form comparison |
 | Reading | RSS/Atom feeds, built-in full-text sources (six The Conversation channels + MIT Technology Review AI), exam-word overlap ranking, OPML import, article reader, select-to-look-up and add to vocabulary |
-| AI assistant | Multiple API profiles, multi-session chat, model sync, wrong-answer analysis, labels, and draft correction |
-| Question bank | Multiple bank profiles, recycle bin, Word/PDF drafts, answer/audio attachments, zip bank packages 1.1, batch import |
+| AI assistant | Multiple API profiles, multi-session chat, model sync, wrong-answer analysis, AI Tutor |
+| Question bank | Multiple bank profiles, recycle bin, AI whole-paper recognition, subjective questions, zip bank package import/export |
 | Data | Local storage, folder backup, Windows DPAPI encryption for API keys |
 
 ## Features in detail
@@ -171,7 +171,7 @@ Analysis follows a “do not translate the exam again” philosophy:
 - Question numbers and long translations of the original stem/options are not shown, reducing memory contamination before the next attempt.
 - If evidence is insufficient, the result stays uncertain instead of forcing a vocabulary/grammar/context diagnosis.
 
-Question labels can be generated in advance for skills, vocabulary demand, context dependency, traps, and attention points. Human-edited or locked labels are protected from later batch tasks.
+Question labels for skills, vocabulary demand, context dependency, traps, and attention points can be supplied by bank packages; human-edited or locked labels are preserved.
 
 Analysis reports are cached locally. Re-analysis for the same unit is blocked until the learner completes another wrong-question retry; the next analysis then receives the previous wrong-choice snapshot for trend comparison.
 
@@ -211,7 +211,7 @@ The vocabulary book provides:
 - Add any http(s) RSS/Atom URL (optional display name) or import an OPML subscription list. The Sources dialog lets you pause/enable or delete feeds; deleting a feed removes its downloaded and saved articles.
 - Filter by source in the left rail, and by All / Unread / Saved plus title or summary search at the top. Save articles for later; opening an article marks it read automatically and you can toggle read/unread manually.
 - The reader uses a serif editorial layout with images, lists, quotes and tables, and keeps author, date, source, license and the original link. Select any English word or phrase to open the offline dictionary popup and add it to your vocabulary (reusing ECDICT and the FSRS review queue; words missing from the dictionary can be added and translated by AI in the background).
-- Feeds and cached articles live in the local SQLite database (included in backups). Article HTML is sanitised with a strict whitelist on ingest (scripts, event attributes and embedded frames are removed, relative links resolved, external links open in a new tab). Reading content is excluded from zip bank packages exports and LAN sharing by default.
+- Feeds and cached articles live in the local SQLite database (included in backups). Article HTML is sanitised with a strict whitelist on ingest (scripts, event attributes and embedded frames are removed, relative links resolved, external links open in a new tab). Reading content is excluded from zip bank package exports by default.
 
 ### 5. AI learning assistant and model settings
 
@@ -221,7 +221,7 @@ Model-management features:
 
 - Store multiple API profiles.
 - Configure a name, endpoint, API key, default model, and maximum output tokens.
-- Configure Temperature; the UI recommends lower values for grading, labeling, and structured imports, and larger output budgets for long-document review.
+- Configure Temperature; the UI recommends lower values for grading and structured extraction, and larger output budgets for long-document review.
 - Enable/disable profiles and decide whether each model appears in the selector.
 - Automatically fetch available models; Ollama-compatible services have an `/api/tags` fallback.
 - Test connectivity and switch models inside a chat.
@@ -236,14 +236,14 @@ AI-assisted workflows include:
 - Study questions and review-plan discussions.
 - Batch translation for vocabulary entries.
 - Frequent-wrong-answer analysis with category ratios and review advice.
-- Pre-labeling question skills and traps.
-- Answer verification, question-number remapping, and optional stem/option ownership correction for Word/PDF drafts.
+- Whole-paper recognition from exam PDFs or page images into the unified paper-package format.
+- AI Tutor scene conversations and free talk (voice).
 
 Safety boundaries:
 
-- The model cannot directly edit the published question bank. Import corrections and label suggestions require user confirmation.
+- The model cannot directly edit the published question bank. AI recognition results must pass validation and preview, and only join the library after explicit user confirmation.
 - API keys are encrypted with Windows DPAPI before being stored in the local database.
-- Only content explicitly submitted by the user is sent to the selected remote model: chat messages, vocabulary context, wrong-answer material, or draft-question text. Choose a provider according to its retention and privacy policy.
+- Only content explicitly submitted by the user is sent to the selected remote model: chat messages, vocabulary context, wrong-answer material, exam page images, or AI Tutor conversations. Choose a provider according to its retention and privacy policy.
 
 ### 6. Question-bank profiles, recycle bin, and batch management
 
@@ -253,72 +253,28 @@ Safety boundaries:
 - Deleted papers, non-empty profiles, and unfinished import drafts remain in one recycle bin for seven days and can be restored or permanently removed.
 - Wrong answers follow the active bank profile. Vocabulary remains shared across profiles, with recently added entries prioritized.
 
-### 7. Word / PDF question-bank import
+### 7. AI whole-paper recognition import
 
-The “Import question bank” page accepts `.docx`, `.doc`, and text-based `.pdf` papers:
+- The entry lives under Settings → Library & data → Import (`/imports`). The Import page offers two independent paths: **Paper pack** (AI recognition or direct structured pack import) and **Import bank package** (`.zip` bank package).
+- **AI recognition** accepts exam PDFs (text-based or scanned) or page images (PNG / JPG / WEBP, up to 30 pages / 80 MB) plus optional PDF / DOC / DOCX / TXT answer files. The vision model reads each page, assembles the unified paper package, then runs validation, preview, and publishing. Recognition usually takes 1–5 minutes; job progress is saved locally so it can be resumed after a refresh or restart.
+- **Direct pack import** reads a structured JSON / zip paper pack from the other tab of the same dialog without calling a model.
+- One paper per recognition/import; nothing is written to the library before confirmation. The legacy rule-based Word/PDF draft parser, batch import tool, and post-publish labeling center have been removed. To amend a published paper, use the paper-package update flow.
+- Legacy `.doc` answer conversion relies on local Microsoft Word COM; `.docx` is recommended.
 
-1. Select the target bank profile, paper, one or more answer attachments, and optional listening audio (MP3/M4A/WAV/OGG).
-2. Build a local draft and optionally run full-model verification for question boundaries, answer mapping, and question-number alignment.
-3. Edit metadata, passages, stems, options, answer sources, and Part B candidates in a field-by-field visual reviewer.
-4. Publish only after validation, then optionally start AI labeling for the newly imported paper. Listening questions are excluded from labeling.
+### 8. zip bank package sharing format
 
-If model assistance fails, the local draft remains available for manual review or retry with another model. The model edits only the draft; publishing still requires explicit approval. Legacy `.doc` conversion uses Microsoft Word COM on the local machine, so `.docx` is recommended.
+A bank package is a regular `.zip`: `manifest.json` + `bank.json` + optional `assets/`. See [question-bank-package](docs/question-bank-package.md) for details.
 
-When the paper has no embedded key, upload DOC/DOCX/PDF answer attachments. If no answer can be extracted, save the questions first and enter answers manually. Scanned or heavily watermarked PDFs without a reliable text layer are rejected with an OCR/manual-processing message.
-
-The public importer accepts one paper per import. A confirmation dialog appears before processing; if one file contains multiple complete papers, only the first draft is generated and later papers are ignored to prevent cross-paper misalignment.
-
-For large local collections, use the resumable batch tool:
-
-```powershell
-.\.venv\Scripts\python.exe .\tools\batch_import.py --help
-```
-
-It supports discovery, answer/audio pairing, full-model verification, retry with backoff, resume state, and content-hash deduplication. Validate a small sample before a large run.
-
-### 8. zip bank packages 1.1 sharing format
-
-`.esq` is a shareable question-bank package made of a ZIP archive and UTF-8 JSON. It is designed to move a bank between users without relying on local SQLite IDs.
-
-Format highlights:
-
-- One package may contain multiple years.
-- zip bank packages 1.1 adds exam type, month, set number, and listening-track metadata while remaining backward-compatible with zip bank packages 1.0.
-- Stable `packageId`, `paperKey`, `unitKey`, and `questionKey`.
-- Standard answers included by default.
-- Optional AI labels.
-- Paragraphs, quotes, tables, images, audio, separators, and `{{blank:n}}` cloze markers.
-- Preview before import; choose “keep local” or “replace with imported version” on conflicts.
-- Replacement attempts to preserve internal `question_id`, practice history, and wrong-answer statistics.
-- AI labels are imported only when the content hash matches; human-edited or locked labels are preserved.
-
-Share packages do not contain:
-
-- Practice and timer history
-- Wrong-answer records
-- Vocabulary book
-- Chat history
-- API profiles or API keys
-
-Read the format documentation, schema, example package, and validator:
-
-- [Question-bank format](docs/question-bank-format.md)
-- [zip bank packages 1.0 JSON Schema](docs/schemas/esq-1.0.schema.json)
-- [Demo package](examples/demo-bank.esq)
-- [CLI validator](tools/validate_question_bank.py)
-
-Validate a custom package:
-
-```powershell
-.\.venv\Scripts\python.exe .\tools\validate_question_bank.py .\your-bank.esq
-```
+- Shared packages exclude practice history, wrong answers, vocabulary, chat history, API profiles, and keys.
+- Packages are previewed before import; conflicts on existing papers are resolved explicitly by the user.
+- Legacy `.esq` packages are no longer supported.
+- Example: [examples/demo-bank.zip](examples/demo-bank.zip); validate with `.venv\Scripts\python.exe tools\validate_question_bank.py path\to\bank.zip`.
 
 ## Quick start
 
 The repository now includes two ready-to-practice starter banks:
 **Postgraduate English I (2002 & 2010-2026, content version 1.1.0)** and
-**Postgraduate English II (2010-2025, content version 1.1.2 with locked AI
-labels)**. On first launch, the app validates and installs both zip bank packages
+**Postgraduate English II (2010-2025, content version 1.1.2 with locked AI labels)**. On first launch, the app validates and installs both zip bank packages
 packages automatically. Later launches use the package ID and content version
 as an idempotency key, so papers are not duplicated and personal practice data
 is not overwritten. Switch banks from the home or question-bank page, and keep
@@ -396,7 +352,7 @@ Default data layout:
 ```text
 backend/data/
 ├── question_bank.db       # SQLite bank, practice, wrong answers, vocabulary, model profiles
-├── uploads/               # Imported Word/PDF files
+├── uploads/               # Bank package uploads and recognition staging files
 └── question_banks/        # zip bank packages packages and media
 ```
 
@@ -404,22 +360,22 @@ backend/data/
 - Basic practice, grading, and local review require no network connection.
 - The project does not currently include analytics, telemetry, or Sentry-style reporting.
 - When AI is enabled, submitted text leaves the computer; provider retention, billing, and privacy policies apply.
-- Close the app before backing up, then copy the entire `backend/data` directory. You can also open Settings → Backup & restore in the app: download a full backup (including the DPAPI-protected API-key file), download a backup without keys, or restore from a backup file. The app creates at most one automatic local snapshot per day and keeps manual, pre-restore and pre-import snapshots; restoring first saves a safety snapshot of current data and resets LAN pairing.
+- Close the app before backing up, then copy the entire `backend/data` directory. You can also open Settings → Backup & restore in the app: download a full backup (including the DPAPI-protected API-key file), download a backup without keys, or restore from a backup file. The app creates at most one automatic local snapshot per day and keeps manual, pre-restore and pre-import snapshots; restoring first saves a safety snapshot of current data.
 - Never commit the database, uploaded question banks, API keys, or personal records to GitHub; these paths are ignored by `.gitignore`.
 
 ## Tech stack and architecture
 
 - Frontend: Vue 3, TypeScript, Vite, Vue Router, Lucide Vue, Auto Animate.
 - Backend: Python, FastAPI, Uvicorn, SQLite.
-- Document parsing: `python-docx`, `lxml`, `pypdf`.
+- Documents and recognition: `lxml`, `pypdf`, `pypdfium2` for PDF page rendering, vision model APIs.
 - Secure storage: `cryptography` for Windows DPAPI encryption.
 
 ```mermaid
 flowchart LR
     A["Vue 3 + Vite frontend"] -->|"HTTP /api"| B["Local FastAPI service"]
     B --> C["Local SQLite database"]
-    B --> D["Word / PDF parser"]
-    B --> E["zip bank packages import/export"]
+    B --> D["AI whole-paper recognition (PDF / images)"]
+    B --> E["zip bank package import/export"]
     B -.optional.-> F["User-configured AI API"]
 ```
 
@@ -428,15 +384,15 @@ Repository layout:
 ```text
 backend/
   app/
-    routers/       # practice, wrong answers, vocabulary, AI, imports, banks
-    services/      # parsing, grading, translation, labels, zip bank packages
+    routers/       # practice, wrong answers, vocabulary, AI, recognition, bank packages
+    services/      # grading, translation, recognition, AI Tutor, bank packages
     data/          # local runtime data (ignored)
 frontend/
   src/
     views/         # home, practice, wrong answers, vocabulary, settings
 docs/              # question-bank format and schema
 examples/          # shareable package examples
-tools/             # validators and resumable batch importer
+tools/             # bank package validator
 tests/             # backend and format tests
 ```
 
@@ -453,7 +409,7 @@ cd frontend
 corepack pnpm run build
 ```
 
-The latest local check recorded 76 backend tests passing, one private full-corpus test skipped by environment, and a successful production frontend build. Full-corpus integration tests are explicitly enabled through the `ENGLISH_PRACTICE_CORPUS` environment variable and skip automatically when a private corpus is unavailable. GitHub Actions CI is still being prepared.
+Run backend tests with `python -m unittest discover -s tests` and the frontend production build with `pnpm build` (`vue-tsc` + Vite). One pre-existing version-fixture test in `test_updates` still fails and one test is skipped by environment; both are unrelated to the import pipeline. GitHub Actions CI is still being prepared.
 
 ## Status and roadmap
 
@@ -465,7 +421,7 @@ Core workflows already available:
 - Vocabulary translation after leaving practice, including word-relation comparisons
 - Multiple API profiles and model-catalog synchronization
 - Multiple bank profiles, one recycle bin, and batch paper management
-- Visual Word/PDF draft review, model-assisted import, and resumable batch import
+- AI whole-paper recognition import, paper packs, and `.zip` bank package import/export
 - Postgraduate English II, CET objective formats, and zip bank packages 1.1 sharing
 - GPL-3.0-only code license and author metadata
 
@@ -473,7 +429,7 @@ Remaining improvements:
 
 - Add GitHub Actions CI with recurring secret and privacy-file scans.
 - Add `CONTRIBUTING.md`, `SECURITY.md`, and issue/PR templates.
-- Add more exam templates and public bank catalogs.
+- Add more question-type templates and recognition profiles.
 
 ## Contributing question banks and code
 

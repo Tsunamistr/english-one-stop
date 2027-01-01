@@ -795,6 +795,58 @@ def _build_pages(files: list[tuple[str, bytes]], progress: Any) -> list[Extracti
     return pages
 
 
+def _docx_text(data: bytes) -> str:
+    """Read visible paragraph text from a .docx package."""
+    import zipfile
+
+    from lxml import etree
+
+    ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        root = etree.fromstring(archive.read("word/document.xml"))
+    lines: list[str] = []
+    for paragraph in root.xpath(".//w:p", namespaces=ns):
+        parts: list[str] = []
+        for node in paragraph.iter():
+            if not isinstance(node.tag, str):
+                continue
+            tag = etree.QName(node).localname
+            if tag == "t" and node.text:
+                parts.append(node.text)
+            elif tag == "tab":
+                parts.append("\t")
+            elif tag == "br":
+                parts.append("\n")
+        line = "".join(parts).strip()
+        if line:
+            lines.append(line)
+    return "\n".join(lines)
+
+
+def _office_document_text(data: bytes, suffix: str) -> str:
+    if suffix == ".docx":
+        return _docx_text(data)
+    # Legacy .doc needs Word COM conversion; reuse the helper shipped with the app.
+    import subprocess
+
+    script = Path(__file__).with_name("convert_word.ps1")
+    with tempfile.TemporaryDirectory() as directory:
+        source = Path(directory) / "answer.doc"
+        destination = Path(directory) / "answer.docx"
+        source.write_bytes(data)
+        subprocess.run(
+            [
+                "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-File", str(script), "-Source", str(source), "-Destination", str(destination),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=90,
+        )
+        return _docx_text(destination.read_bytes())
+
+
 def _extract_answer_text(answer_files: list[tuple[str, bytes]]) -> str:
     if not answer_files:
         return ""
@@ -811,15 +863,7 @@ def _extract_answer_text(answer_files: list[tuple[str, bytes]]) -> str:
                 except UnicodeDecodeError:
                     text = data.decode("gb18030", errors="replace")
             elif suffix in {".doc", ".docx"}:
-                from .import_assist import extract_attachment_text
-
-                with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as handle:
-                    handle.write(data)
-                    temp_path = Path(handle.name)
-                try:
-                    text = extract_attachment_text(temp_path)
-                finally:
-                    temp_path.unlink(missing_ok=True)
+                text = _office_document_text(data, suffix)
             else:
                 continue
         except Exception as error:

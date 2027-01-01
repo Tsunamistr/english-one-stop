@@ -515,29 +515,6 @@ CREATE TABLE IF NOT EXISTS question_ai_labels (
     FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
 );
 
-CREATE TABLE IF NOT EXISTS question_label_run_items (
-    run_id TEXT NOT NULL,
-    question_id INTEGER NOT NULL,
-    processed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (run_id, question_id),
-    FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS question_label_runs (
-    run_id TEXT PRIMARY KEY,
-    question_bank_profile_id INTEGER NOT NULL,
-    scope_kind TEXT NOT NULL DEFAULT 'all',
-    year INTEGER,
-    paper_ids TEXT NOT NULL DEFAULT '[]',
-    overwrite_unlocked INTEGER NOT NULL DEFAULT 0,
-    status TEXT NOT NULL DEFAULT 'running',
-    started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    finished_at TEXT,
-    last_error TEXT NOT NULL DEFAULT '',
-    FOREIGN KEY (question_bank_profile_id) REFERENCES question_bank_profiles(id)
-);
-
 CREATE TABLE IF NOT EXISTS app_migrations (
     migration_key TEXT PRIMARY KEY,
     applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -719,10 +696,6 @@ CREATE INDEX IF NOT EXISTS idx_ai_messages_conversation
     ON ai_messages(conversation_id, id);
 CREATE INDEX IF NOT EXISTS idx_question_ai_labels_locked
     ON question_ai_labels(locked, updated_at);
-CREATE INDEX IF NOT EXISTS idx_question_label_run_items_question
-    ON question_label_run_items(question_id, run_id);
-CREATE INDEX IF NOT EXISTS idx_question_label_runs_profile_status
-    ON question_label_runs(question_bank_profile_id, status, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_wrong_analysis_created
     ON wrong_analysis_reports(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_question_bank_assets_lookup

@@ -18,7 +18,6 @@ from .routers import (
     backup,
     dictionary,
     dashboard,
-    imports,
     paper_exams,
     paper_packages,
     papers,
@@ -82,7 +81,6 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="英语一站式",
     version="0.1.0",
-    contact={"name": "往事随风k"},
     lifespan=lifespan,
 )
 app.add_middleware(
@@ -118,7 +116,6 @@ app.include_router(paper_exams.router, prefix="/api")
 app.include_router(paper_packages.router, prefix="/api")
 app.include_router(subjective.router, prefix="/api")
 app.include_router(wrong.router, prefix="/api")
-app.include_router(imports.router, prefix="/api")
 app.include_router(question_banks.router, prefix="/api")
 app.include_router(question_bank_profiles.router, prefix="/api")
 app.include_router(speech.router, prefix="/api")
