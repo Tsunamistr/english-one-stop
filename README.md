@@ -24,6 +24,10 @@
 
 ![英语一站式英文界面](docs/images/homepage-en-public.png)
 
+点击右上角日期可展开全年 12 个月的打卡日历：
+
+![英语一站式全年打卡日历](docs/images/homepage-calendar-public.png)
+
 ## 功能
 
 ### 首页与学习计划

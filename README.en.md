@@ -20,6 +20,10 @@ Current version: **1.0.2** (Windows desktop; no Android client)
 
 ![English One-Stop home](docs/images/homepage-en-public.png)
 
+Click the date leaf in the top-right corner to open the full-year check-in calendar:
+
+![English One-Stop yearly check-in calendar](docs/images/homepage-calendar-en-public.png)
+
 ## Features
 
 ### Home and study planning
