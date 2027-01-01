@@ -15,7 +15,7 @@
   <p>
     <a href="https://linux.do/" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/LINUX-DO-FFB003.svg?logo=data:image/svg%2bxml;base64,DQo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiPjxwYXRoIGQ9Ik00Ni44Mi0uMDU1aDYuMjVxMjMuOTY5IDIuMDYyIDM4IDIxLjQyNmM1LjI1OCA3LjY3NiA4LjIxNSAxNi4xNTYgOC44NzUgMjUuNDV2Ni4yNXEtMi4wNjQgMjMuOTY4LTIxLjQzIDM4LTExLjUxMiA3Ljg4NS0yNS40NDUgOC44NzRoLTYuMjVxLTIzLjk3LTIuMDY0LTM4LjAwNC0yMS40M1EuOTcxIDY3LjA1Ni0uMDU0IDUzLjE4di02LjQ3M0MxLjM2MiAzMC43ODEgOC41MDMgMTguMTQ4IDIxLjM3IDguODE3IDI5LjA0NyAzLjU2MiAzNy41MjcuNjA0IDQ2LjgyMS0uMDU2IiBzdHlsZT0ic3Ryb2tlOm5vbmU7ZmlsbC1ydWxlOmV2ZW5vZGQ7ZmlsbDojZWNlY2VjO2ZpbGwtb3BhY2l0eToxIi8+PHBhdGggZD0iTTQ3LjI2NiAyLjk1N3EyMi41My0uNjUgMzcuNzc3IDE1LjczOGE0OS43IDQ5LjcgMCAwIDEgNi44NjcgMTAuMTU3cS00MS45NjQuMjIyLTgzLjkzIDAgOS43NS0xOC42MTYgMzAuMDI0LTI0LjM4N2E2MSA2MSAwIDAgMSA5LjI2Mi0xLjUwOCIgc3R5bGU9InN0cm9rZTpub25lO2ZpbGwtcnVsZTpldmVub2RkO2ZpbGw6IzE5MTkxOTtmaWxsLW9wYWNpdHk6MSIvPjxwYXRoIGQ9Ik03Ljk4IDcwLjkyNmMyNy45NzctLjAzNSA1NS45NTQgMCA4My45My4xMTNRODMuNDI2IDg3LjQ3MyA2Ni4xMyA5NC4wODZxLTE4LjgxIDYuNTQ0LTM2LjgzMi0xLjg5OC0xNC4yMDMtNy4wOS0yMS4zMTctMjEuMjYyIiBzdHlsZT0ic3Ryb2tlOm5vbmU7ZmlsbC1ydWxlOmV2ZW5vZGQ7ZmlsbDojZjlhZjAwO2ZpbGwtb3BhY2l0eToxIi8+PC9zdmc+" alt="LINUX DO 社区"></a>
     <img src="https://img.shields.io/badge/platform-Windows-2563EB?style=flat-square&logo=windows&logoColor=white" alt="Windows">
-    <img src="https://img.shields.io/badge/version-1.0.1-F59E0B?style=flat-square" alt="1.0.1">
+    <img src="https://img.shields.io/badge/version-1.0.2-F59E0B?style=flat-square" alt="1.0.2">
     <img src="https://img.shields.io/badge/privacy-local--first-16A34A?style=flat-square" alt="Local first">
     <img src="https://img.shields.io/badge/license-GPL--3.0--only-7C3AED?style=flat-square" alt="GPL-3.0-only">
   </p>
@@ -57,11 +57,11 @@
 
 ### 📦 自由题库
 
-支持自行导入 Word 题库，也支持通过轻量 `.zip` 题库包导入、导出和分享题库。不同使用者可以互相交换题库，而个人练习记录、错题、单词本、聊天记录和 API 配置不会写入分享包。
+支持通过 AI 识图识别或直接导入结构化整卷包，也支持通过轻量 `.zip` 题库包导入、导出和分享题库。不同使用者可以互相交换题库，而个人练习记录、错题、单词本、聊天记录和 API 配置不会写入分享包。
 
 ### 🤖 大模型辅助学习
 
-大模型不仅用于普通聊天，还可以辅助分析高频错题、翻译和记忆单词、标注题目考点、发现题库结构问题并提出导入校正建议。模型不能直接改写正式题库，需要用户确认的修改不会被静默执行。
+大模型不仅用于问答和 AI Tutor 语音陪练，还可以辅助分析高频错题、翻译和记忆单词，并从试卷 PDF / 页面图片识别整卷内容。模型不能直接改写正式题库，识别结果必须先经过校验与预览，由用户确认后才会写入。
 
 ### 🔌 完整的模型配置管理
 
@@ -73,7 +73,7 @@
 
 > 我们希望即使题目数量有限，每一次重新练习仍然需要理解文章、判断逻辑和重新作答，而不是把反复刷题变成机械地背答案。
 
-项目当前发布 `1.0.1`。核心刷题、错题本、单词本、AI 助手、AI 整卷识图导入、`.zip` 题库包分享与 AI Tutor 语音对话链路已经可以使用；公开 CI 和更多考试模板仍在完善中。
+项目当前版本 `1.0.2`。核心刷题、错题本、单词本、错题分析、AI 整卷识图导入、`.zip` 题库包分享与 AI Tutor 语音对话链路已经可以使用；公开 CI 和更多考试模板仍在完善中。
 
 ## 功能概览
 
@@ -309,9 +309,9 @@ AI 可用于：
 ## 快速开始
 
 仓库现已内置两套可直接练习的起始题库：**考研英语一（2002、2010-2026，
-内容版本 1.1.0）**与**考研英语二（2010-2025，内容版本 1.1.2，含已锁定
-智能标注）**。首次启动时程序会自动校验并安装这两套内置题库包
-题库，用户无需再手动导入；之后启动会按题库包 ID 与内容版本自动跳过，
+内容版本 1.2.0）**与**考研英语二（2010-2025，内容版本 1.1.2，含已锁定
+智能标注）**。首次启动时程序会自动校验并安装这两套内置题库包，
+用户无需再手动导入；之后启动会按题库包 ID 与内容版本自动跳过，
 不会重复创建试卷或覆盖个人练习数据。可在主页或题库页面随时切换题库配置，
 也可以继续导入其他 `.zip` 题库包，或使用 AI 识图识别导入新的整卷。
 

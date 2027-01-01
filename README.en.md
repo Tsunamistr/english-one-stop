@@ -15,7 +15,7 @@
   <p>
     <a href="https://linux.do/" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/LINUX-DO-FFB003.svg?logo=data:image/svg%2bxml;base64,DQo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiPjxwYXRoIGQ9Ik00Ni44Mi0uMDU1aDYuMjVxMjMuOTY5IDIuMDYyIDM4IDIxLjQyNmM1LjI1OCA3LjY3NiA4LjIxNSAxNi4xNTYgOC44NzUgMjUuNDV2Ni4yNXEtMi4wNjQgMjMuOTY4LTIxLjQzIDM4LTExLjUxMiA3Ljg4NS0yNS40NDUgOC44NzRoLTYuMjVxLTIzLjk3LTIuMDY0LTM4LjAwNC0yMS40M1EuOTcxIDY3LjA1Ni0uMDU0IDUzLjE4di02LjQ3M0MxLjM2MiAzMC43ODEgOC41MDMgMTguMTQ4IDIxLjM3IDguODE3IDI5LjA0NyAzLjU2MiAzNy41MjcuNjA0IDQ2LjgyMS0uMDU2IiBzdHlsZT0ic3Ryb2tlOm5vbmU7ZmlsbC1ydWxlOmV2ZW5vZGQ7ZmlsbDojZWNlY2VjO2ZpbGwtb3BhY2l0eToxIi8+PHBhdGggZD0iTTQ3LjI2NiAyLjk1N3EyMi41My0uNjUgMzcuNzc3IDE1LjczOGE0OS43IDQ5LjcgMCAwIDEgNi44NjcgMTAuMTU3cS00MS45NjQuMjIyLTgzLjkzIDAgOS43NS0xOC42MTYgMzAuMDI0LTI0LjM4N2E2MSA2MSAwIDAgMSA5LjI2Mi0xLjUwOCIgc3R5bGU9InN0cm9rZTpub25lO2ZpbGwtcnVsZTpldmVub2RkO2ZpbGw6IzE5MTkxOTtmaWxsLW9wYWNpdHk6MSIvPjxwYXRoIGQ9Ik03Ljk4IDcwLjkyNmMyNy45NzctLjAzNSA1NS45NTQgMCA4My45My4xMTNRODMuNDI2IDg3LjQ3MyA2Ni4xMyA5NC4wODZxLTE4LjgxIDYuNTQ0LTM2LjgzMi0xLjg5OC0xNC4yMDMtNy4wOS0yMS4zMTctMjEuMjYyIiBzdHlsZT0ic3Ryb2tlOm5vbmU7ZmlsbC1ydWxlOmV2ZW5vZGQ7ZmlsbDojZjlhZjAwO2ZpbGwtb3BhY2l0eToxIi8+PC9zdmc+" alt="LINUX DO community"></a>
     <img src="https://img.shields.io/badge/platform-Windows-2563EB?style=flat-square&logo=windows&logoColor=white" alt="Windows">
-    <img src="https://img.shields.io/badge/version-1.0.1-F59E0B?style=flat-square" alt="1.0.1">
+    <img src="https://img.shields.io/badge/version-1.0.2-F59E0B?style=flat-square" alt="1.0.2">
     <img src="https://img.shields.io/badge/privacy-local--first-16A34A?style=flat-square" alt="Local first">
     <img src="https://img.shields.io/badge/license-GPL--3.0--only-7C3AED?style=flat-square" alt="GPL-3.0-only">
   </p>
@@ -53,11 +53,11 @@ The project follows a local-first approach: question banks, practice history, wr
 
 ### 📦 Open question banks
 
-Import Word question banks or use zip bank packages packages to import, export, and share collections between users. Personal practice history, wrong answers, vocabulary, chats, and API profiles are excluded from shared packages.
+Import papers through AI recognition or structured paper packs, and import, export, and share question banks as lightweight zip bank packages. Personal practice history, wrong answers, vocabulary, chats, and API profiles are excluded from shared packages.
 
 ### 🤖 AI-assisted learning
 
-AI is used for more than chat. It can help analyze frequent mistakes, translate and review vocabulary, recognise exam pages into a whole-paper package, and run AI Tutor conversations. It cannot silently rewrite the published question bank.
+AI is used for more than chat. It can help analyze frequent mistakes, translate and review vocabulary, recognise exam PDFs or page images into a whole-paper package, and run AI Tutor voice conversations. It cannot silently rewrite the published question bank; recognition results must be validated and confirmed by the user first.
 
 ### 🔌 Complete model management
 
@@ -69,7 +69,7 @@ Random practice selects complete units, options can be shuffled before each atte
 
 > Even with a limited set of questions, every new attempt should require reading, reasoning, and answering again—not simply recalling the correct option.
 
-The project currently ships `1.0.1`. The main practice, wrong-answer, vocabulary, AI Tutor, whole-paper AI recognition, and zip bank package workflows are available. Public CI and additional exam templates are still being developed.
+The project currently ships `1.0.2`. The main practice, wrong-answer, vocabulary, wrong-answer analysis, whole-paper AI recognition, zip bank package, and AI Tutor workflows are available. Public CI and additional exam templates are still being developed.
 
 ## Feature overview
 
@@ -264,12 +264,12 @@ A bank package is a regular `.zip`: `manifest.json` + `bank.json` + optional `as
 ## Quick start
 
 The repository now includes two ready-to-practice starter banks:
-**Postgraduate English I (2002 & 2010-2026, content version 1.1.0)** and
+**Postgraduate English I (2002 & 2010-2026, content version 1.2.0)** and
 **Postgraduate English II (2010-2025, content version 1.1.2 with locked AI labels)**. On first launch, the app validates and installs both zip bank packages
-packages automatically. Later launches use the package ID and content version
+automatically. Later launches use the package ID and content version
 as an idempotency key, so papers are not duplicated and personal practice data
 is not overwritten. Switch banks from the home or question-bank page, and keep
-adding other zip bank packages, Word, or PDF banks as needed.
+adding other zip bank packages or whole papers through AI recognition.
 
 The bundled banks are independent content packages and are not covered by the
 repository's GPL-3.0-only code license. Their source, usage notice, and content
@@ -344,7 +344,7 @@ Default data layout:
 backend/data/
 ├── question_bank.db       # SQLite bank, practice, wrong answers, vocabulary, model profiles
 ├── uploads/               # Bank package uploads and recognition staging files
-└── question_banks/        # zip bank packages packages and media
+└── question_banks/        # zip bank packages and media
 ```
 
 - The service listens on `127.0.0.1` by default and has no account system.
@@ -424,7 +424,7 @@ Remaining improvements:
 
 ## Contributing question banks and code
 
-Code, parser fixes, UI improvements, and legally shareable zip bank packages packages are welcome. A question-bank contribution should state:
+Code, parser fixes, UI improvements, and legally shareable zip bank packages are welcome. A question-bank contribution should state:
 
 - Source and curation method
 - Package license
@@ -439,4 +439,4 @@ Maintainer: **Tsunamistr** (original project author: **往事随风k**, see [AUT
 
 The program code is released under the [GNU General Public License v3.0 only](LICENSE). See [AUTHORS.md](AUTHORS.md) and [NOTICE.md](NOTICE.md) for authorship and third-party notices.
 
-Question banks, question text, answers, AI labels, and zip bank packages packages may have independent sources and permissions. Confirm that you have the necessary rights before using or sharing a package.
+Question banks, question text, answers, AI labels, and zip bank packages may have independent sources and permissions. Confirm that you have the necessary rights before using or sharing a package.
