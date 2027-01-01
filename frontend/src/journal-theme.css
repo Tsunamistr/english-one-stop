@@ -653,13 +653,13 @@ html:root body #app .page.glass-dashboard .masthead-aside .masthead-date {
   min-width: 204px;
   justify-content: space-between;
 }
-html:root.dark body #app .page.glass-dashboard .checkin-card .checkin-cell.lit:not(.today) {
+html:root.dark body #app .page.glass-dashboard .checkin-card .checkin-cell.lit {
   position: relative;
   overflow: visible;
   background: var(--marker);
   box-shadow: none;
 }
-html:root.dark body #app .page.glass-dashboard .checkin-card .checkin-cell.lit:not(.today)::after {
+html:root.dark body #app .page.glass-dashboard .checkin-card .checkin-cell.lit::after {
   content: "";
   position: absolute;
   top: -1.5px;
