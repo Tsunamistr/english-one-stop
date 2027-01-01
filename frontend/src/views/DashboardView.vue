@@ -97,11 +97,11 @@ const checkinAriaLabel = computed(() => {
   const summary = activityState.summary
   if (!summary) return ''
   return t(
-    `Longest streak ${summary.longest_streak} days. Checked in on ${summary.window_days} days in the last ${summary.weeks} weeks, ${summary.total_days} days in total.`,
-    `最长连续登录 ${summary.longest_streak} 天。近 ${summary.weeks} 周点亮 ${summary.window_days} 天，累计点亮 ${summary.total_days} 天。`,
+    `Current streak ${summary.current_streak} days. Checked in on ${summary.window_days} days in the last ${summary.weeks} weeks, ${summary.total_days} days in total.`,
+    `当前连续登录 ${summary.current_streak} 天。近 ${summary.weeks} 周点亮 ${summary.window_days} 天，累计点亮 ${summary.total_days} 天。`,
   )
 })
-const streakDigits = computed(() => String(activityState.summary?.longest_streak ?? 0).length)
+const streakDigits = computed(() => String(activityState.summary?.current_streak ?? 0).length)
 const studyTodos = computed(() => {
   if (!data.value) return null
   const session = data.value.resume_session
@@ -381,8 +381,8 @@ async function randomPractice(type: string) {
           :aria-label="t('Login statistics', '登录统计')"
         >
           <div class="checkin-stat">
-            <span class="checkin-label">{{ t('Longest streak', '最长连续登录') }}</span>
-            <strong class="checkin-number">{{ activityState.summary.longest_streak }}</strong>
+            <span class="checkin-label">{{ t('Current streak', '当前连续登录') }}</span>
+            <strong class="checkin-number">{{ activityState.summary.current_streak }}</strong>
           </div>
           <div class="checkin-dots">
             <div class="checkin-weekdays" aria-hidden="true">

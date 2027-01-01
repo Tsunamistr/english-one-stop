@@ -23,7 +23,7 @@ Current version: **1.0.2** (Windows desktop; no Android client)
 ## Features
 
 ### Home and study planning
-- Daily check-in statistics: longest streak and the last four weeks of lit dates
+- Daily check-in statistics: current streak and the last four weeks of lit dates
 - Study todos and quick practice by question type (cloze, reading, Part B, listening, word bank, paragraph matching, subjective)
 - Active question-bank switcher, library overview, vocabulary and reading entries
 - AI Tutor entry points (scene practice and free talk)
