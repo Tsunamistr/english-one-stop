@@ -1,12 +1,13 @@
 import { ref } from 'vue'
+import { readLocal, writeLocal } from './storageKeys'
 
 export type UiLanguage = 'en' | 'zh'
 
-const STORAGE_KEY = 'linjian-ui-language'
+const STORAGE_KEY = 'ui-language'
 
 function initialLanguage(): UiLanguage {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY)
+    const stored = readLocal(STORAGE_KEY)
     if (stored === 'zh' || stored === 'en') return stored
   } catch {
     // localStorage is unavailable in non-browser contexts.
@@ -19,7 +20,7 @@ export const uiLanguage = ref<UiLanguage>(initialLanguage())
 export function setUiLanguage(language: UiLanguage) {
   uiLanguage.value = language === 'zh' ? 'zh' : 'en'
   try {
-    localStorage.setItem(STORAGE_KEY, uiLanguage.value)
+    writeLocal(STORAGE_KEY, uiLanguage.value)
   } catch {
     // Preference still applies for this page view when storage is blocked.
   }

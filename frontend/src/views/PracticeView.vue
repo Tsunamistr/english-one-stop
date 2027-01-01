@@ -16,6 +16,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { get, post, put } from '../api'
 import { apiErrorText } from '../services/apiErrorText'
+import { readLocal, writeLocal, removeLocal } from '../services/storageKeys'
 import { formatPhonetic } from '../services/phonetic'
 import { useUiLanguage } from '../services/uiLanguage'
 import { confirmDialog } from '../platform/dialogs'
@@ -258,7 +259,7 @@ const passageSegments = computed<PassageSegment[]>(() => {
 })
 
 function timerStorageKey(sessionId: number) {
-  return `linjian-practice-timer-${sessionId}`
+  return `practice-timer-${sessionId}`
 }
 
 function formatDuration(milliseconds: number) {
@@ -276,7 +277,7 @@ function persistTimer() {
   if (loadedSessionId === null || session.value?.id !== loadedSessionId || !timerState.value) return
   if (timerBackupBlocked) return
   try {
-    localStorage.setItem(timerStorageKey(loadedSessionId), JSON.stringify(timerSnapshot(timerState.value, performance.now())))
+    writeLocal(timerStorageKey(loadedSessionId), JSON.stringify(timerSnapshot(timerState.value, performance.now())))
     timerSaveError.value = ''
   } catch {
     timerSaveError.value = t('Could not save the timer. If the app closes unexpectedly, unsaved time may be lost; keep this page open and check device storage.', '计时保存失败；异常关闭可能丢失尚未保存的用时，请保持页面打开并检查设备存储。')
@@ -284,12 +285,12 @@ function persistTimer() {
 }
 
 function vocabularyQueueKey(sessionId: number) {
-  return `linjian:vocabulary-queue:${sessionId}`
+  return `vocabulary-queue:${sessionId}`
 }
 
 function loadPendingVocabulary(sessionId: number) {
   try {
-    const raw = localStorage.getItem(vocabularyQueueKey(sessionId))
+    const raw = readLocal(vocabularyQueueKey(sessionId), `linjian:${vocabularyQueueKey(sessionId)}`)
     if (!raw) {
       pendingVocabulary.value = []
       return
@@ -310,7 +311,7 @@ function loadPendingVocabulary(sessionId: number) {
 
 function persistPendingVocabulary() {
   if (!session.value?.id) return
-  localStorage.setItem(
+  writeLocal(
     vocabularyQueueKey(session.value.id),
     JSON.stringify(pendingVocabulary.value),
   )
@@ -397,14 +398,14 @@ function initializeTimer() {
   timerSaveError.value = ''
   timerBackupBlocked = false
   let raw: string | null = null
-  try { raw = localStorage.getItem(timerStorageKey(session.value.id)) }
+  try { raw = readLocal(timerStorageKey(session.value.id)) }
   catch { timerSaveError.value = t('Could not read the saved timer record, so previous time cannot be restored.', '计时记录读取失败，无法恢复上次用时。') }
   const saved = restoreTimer(raw, session.value.status === 'submitted')
   timerNotice.value = saved.notice
   if (saved.backup && raw !== null) {
     try {
       const key = timerStorageKey(session.value.id) + '-legacy-backup'
-      if (localStorage.getItem(key) === null) localStorage.setItem(key, raw.slice(0, 16384))
+      if (readLocal(key) === null) writeLocal(key, raw.slice(0, 16384))
     } catch { timerBackupBlocked = true; timerSaveError.value = t('Could not back up the old timer record. The original record was not overwritten, and this timer cannot be saved yet.', '旧计时记录备份失败；原记录未覆盖，本次计时暂不能保存。'); timerState.value = saved.state; timerPromptVisible.value = !saved.state && session.value.status !== 'submitted'; return }
   }
   timerState.value = saved.state
@@ -606,7 +607,7 @@ async function preparePracticeLeave() {
     const sid = Number(current.id)
     try {
       const result: any = await post(`/practice/sessions/${sid}/abandon-if-empty`, {})
-      if (result && result.kept === false) localStorage.removeItem(timerStorageKey(sid))
+      if (result && result.kept === false) removeLocal(timerStorageKey(sid))
     } catch { /* Leave cleanup never discards answers or blocks navigation. */ }
   }
 }

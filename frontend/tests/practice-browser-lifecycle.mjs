@@ -5,6 +5,7 @@ import vm from 'node:vm'
 import ts from 'typescript'
 import * as vue from 'vue'
 import * as timer from '../src/services/practiceTimer.ts'
+import * as storageKeys from '../src/services/storageKeys.ts'
 const source = readFileSync(new URL('../src/views/PracticeView.vue',import.meta.url),'utf8').split('<script setup lang="ts">')[1].split('</script>')[0]
 const exports = 'timerState,timerNow,timerNotice,timerSaveError,timerReady,session,listeningPlayer,load,startTimedPractice,startWithoutTimer,pauseTimer,resumeTimer,flushVocabularyOnVisibilityChange,flushVocabularyOnPageHide'
 const code = ts.transpileModule(source + '\nexport {'+exports+'}', {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
@@ -25,8 +26,8 @@ function fixture() {
     localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>{if(state.failSave)throw Error('full');storage.set(k,v)},removeItem:k=>storage.delete(k)},
     require:name=>name==='vue'?{...vue,onMounted:fn=>hooks.mount=fn,onBeforeUnmount:fn=>hooks.unmount=fn}
       :name==='vue-router'?{useRoute:()=>route,useRouter:()=>router,onBeforeRouteLeave:fn=>hooks.leave=fn,onBeforeRouteUpdate:fn=>hooks.update=fn}
-      :name==='@capacitor/app'?{App:app}:name.endsWith('/practiceTimer')?timer
-      :name==='../api'?{get:async(...args)=>{state.reads.push(args[0]);return api.get(...args)},post:async(...args)=>{state.posts.push({path:args[0],timer:storage.get('linjian-practice-timer-1')});return api.post(...args)},put:api.put}:{} }
+      :name==='@capacitor/app'?{App:app}:name.endsWith('/practiceTimer')?timer:name.endsWith('/storageKeys')?storageKeys
+      :name==='../api'?{get:async(...args)=>{state.reads.push(args[0]);return api.get(...args)},post:async(...args)=>{state.posts.push({path:args[0],timer:storage.get('english-one-stop-practice-timer-1')});return api.post(...args)},put:api.put}:{} }
   scope.run(()=>vm.runInNewContext(code,context))
   return {a:context.exports,state,storage,native,hooks,route,api,doc,events,nativeState,session,
     async mount(){hooks.mount();await settle();nativeState.resolve({isActive:true});await settle()},close(){hooks.unmount?.();scope.stop()}}
@@ -48,5 +49,5 @@ test('old load cannot replace a new route and cancelled navigation resumes autom
 })
 test('load after unmount cannot install a session or write another timer',async()=>{
  const f=fixture();const read=deferred();f.api.get=()=>read.promise;f.hooks.mount();f.close();read.resolve(f.session(1));await settle()
- assert.equal(f.a.session.value,null);assert.equal(f.storage.has('linjian-practice-timer-1'),false)
+ assert.equal(f.a.session.value,null);assert.equal(f.storage.has('english-one-stop-practice-timer-1'),false)
 })

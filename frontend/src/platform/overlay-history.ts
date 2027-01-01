@@ -11,7 +11,7 @@ export type OverlayHistoryHandle = {
 }
 
 export function pushOverlayHistory(onClose: () => void): OverlayHistoryHandle {
-  const marker = { linjianOverlay: ++sequence }
+  const marker = { englishOneStopOverlay: ++sequence }
   try {
     window.history.pushState(marker, '')
   } catch {
@@ -32,7 +32,7 @@ export function pushOverlayHistory(onClose: () => void): OverlayHistoryHandle {
       window.removeEventListener('popstate', onPop)
       // 界面按钮关闭时只撤掉标记，不触发历史回退：回退会取消仍在进行中的
       // 路由导航（例如确认退出后前往题库），导致页面停在原处并再次弹框。
-      if (window.history.state && window.history.state.linjianOverlay === marker.linjianOverlay) {
+      if (window.history.state && window.history.state.englishOneStopOverlay === marker.englishOneStopOverlay) {
         window.history.replaceState(null, '')
       }
     },

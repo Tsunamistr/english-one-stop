@@ -1,4 +1,4 @@
-"""Local reading identities. Deliberately excluded from LAN/ESQ payloads."""
+"""Local reading identities. Deliberately excluded from exported packages."""
 from __future__ import annotations
 
 import hashlib

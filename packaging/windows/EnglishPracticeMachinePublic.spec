@@ -23,7 +23,7 @@ a = Analysis(
         (str(project_root / 'backend/app/services/convert_word.ps1'), 'backend/app/services'),
         (str(project_root / 'examples/bundled-banks'), 'examples/bundled-banks'),
     ],
-    hiddenimports=['backend.app.main'] + collect_submodules('zeroconf') + collect_submodules('sherpa_onnx'),
+    hiddenimports=['backend.app.main'] + collect_submodules('sherpa_onnx'),
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[str(project_root / 'packaging/windows/runtime_streams.py')],

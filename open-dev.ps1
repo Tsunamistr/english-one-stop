@@ -1,4 +1,4 @@
-# Launch Quiet Desk from source for local use.
+# Open the local source-mode app in the browser.
 # If the source-mode backend and Vite server are already healthy, just open the page.
 # Otherwise start the repository's start-dev.ps1 in a hidden window, then open the page.
 
@@ -8,7 +8,7 @@ $devUrl = 'http://127.0.0.1:5173/'
 $healthUrl = 'http://127.0.0.1:8765/api/health'
 $sourceDataDir = Join-Path $projectRoot 'backend\data'
 
-function Test-QuietDeskSource {
+function Test-SourceApp {
     try {
         $page = Invoke-WebRequest -Uri $devUrl -UseBasicParsing -TimeoutSec 1
         $health = Invoke-RestMethod -Uri $healthUrl -TimeoutSec 1
@@ -23,7 +23,7 @@ function Test-QuietDeskSource {
     }
 }
 
-if (-not (Test-QuietDeskSource)) {
+if (-not (Test-SourceApp)) {
     $pwsh = (Get-Command pwsh.exe -ErrorAction Stop).Source
     $devScript = Join-Path $projectRoot 'start-dev.ps1'
     if (-not (Test-Path -LiteralPath $devScript -PathType Leaf)) {
@@ -36,12 +36,12 @@ if (-not (Test-QuietDeskSource)) {
         -WindowStyle Hidden
 
     for ($i = 0; $i -lt 100; $i++) {
-        if (Test-QuietDeskSource) { break }
+        if (Test-SourceApp) { break }
         Start-Sleep -Milliseconds 500
     }
 }
 
-if (Test-QuietDeskSource) {
+if (Test-SourceApp) {
     Start-Process -FilePath $devUrl
 }
 else {

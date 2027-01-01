@@ -24,24 +24,26 @@ import { useUiLanguage } from '../services/uiLanguage'
 const router = useRouter()
 const route = useRoute()
 const { t } = useUiLanguage()
-type ImportSection = 'home' | 'esq' | 'history'
+type ImportSection = 'home' | 'pack' | 'history'
 const sectionTitles = computed<Record<ImportSection, string>>(() => ({
   home: t('Import', '导入题库'),
-  esq: t('Import bank package', '导入题库包'),
+  pack: t('Import bank package', '导入题库包'),
   history: t('Import history', '导入记录'),
 }))
 const sectionSubtitles = computed<Record<ImportSection, string>>(() => ({
   home: t('Bring in papers and bank packages. Review everything before it joins your library.', '导入试卷或题库包，所有内容在批准入库前都可以先校对。'),
-  esq: t('Upload a .zip bank package, check the preview and resolve year conflicts before publishing.', '上传 .zip 题库包，先预览内容并处理年份冲突，再发布到本地题库。'),
+  pack: t('Upload a .zip bank package, check the preview and resolve year conflicts before publishing.', '上传 .zip 题库包，先预览内容并处理年份冲突，再发布到本地题库。'),
   history: t('Reopen a bank package draft to review it, or remove drafts you no longer need.', '可重新打开题库包草稿继续校对，或删除不再需要的草稿。'),
 }))
 const section = computed<ImportSection>(() => {
   const value = String(route.query.section || '')
-  return ['esq', 'history'].includes(value) ? value as ImportSection : 'home'
+  if (value === 'esq') return 'pack'
+  return ['pack', 'history'].includes(value) ? value as ImportSection : 'home'
 })
 function goToSection(value: ImportSection) {
   if (busy.value) return
   const query = { ...route.query }
+  delete query.packImportId
   delete query.esqImportId
   if (value === 'home') delete query.section
   else query.section = value
@@ -59,11 +61,11 @@ let publishTimer: ReturnType<typeof setInterval> | undefined
 const error = ref('')
 const notice = ref('')
 const packageImportOpen = ref(false)
-const esqJobs = ref<any[]>([])
-const stagedEsqTasks = ref<any[]>([])
-const esqCurrent = ref<any>(null)
-const selectedEsqFile = ref<File | null>(null)
-const esqResolutions = ref<Record<string, 'keep_existing' | 'replace_with_imported'>>({})
+const packJobs = ref<any[]>([])
+const stagedPackTasks = ref<any[]>([])
+const packCurrent = ref<any>(null)
+const selectedPackFile = ref<File | null>(null)
+const packResolutions = ref<Record<string, 'keep_existing' | 'replace_with_imported'>>({})
 const importDestinationOpen = ref(false)
 const importDestinationMode = ref<'new_profile' | 'existing_profile'>('new_profile')
 const importProfileName = ref('')
@@ -71,7 +73,7 @@ const existingProfileId = ref(0)
 const importDestinationError = ref('')
 const targetProfileId = ref(0)
 let importActivatedOnce = false
-const esqDestinationName = computed(() => questionBankProfilesState.items.find(profile => Number(profile.id) === Number(esqCurrent.value?.profile_id))?.name || t('Unrecognized bank', '未识别题库'))
+const packDestinationName = computed(() => questionBankProfilesState.items.find(profile => Number(profile.id) === Number(packCurrent.value?.profile_id))?.name || t('Unrecognized bank', '未识别题库'))
 
 function onPaperPackageImported(result: any) {
   const title = result?.paper?.title || t('Paper', '试卷')
@@ -84,10 +86,10 @@ function onPaperPackageImported(result: any) {
 }
 
 async function refreshImports() {
-  try { await Promise.all([loadEsqJobs(), loadStagedEsqTasks()]) }
+  try { await Promise.all([loadPackJobs(), loadStagedPackTasks()]) }
   catch (cause) { error.value = String(cause) }
 }
-const recentImports = computed(() => [...esqJobs.value].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')) || Number(b.id) - Number(a.id)))
+const recentImports = computed(() => [...packJobs.value].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')) || Number(b.id) - Number(a.id)))
 function importStatusText(status: string) {
   if (status === 'published') return t('Published', '已入库')
   if (status === 'draft' || status === 'ready') return t('Needs review', '待校对')
@@ -109,11 +111,11 @@ function stagedTaskPhase(task: any) {
   if (task.ready) return t('Parsed successfully. You can continue creating the draft.', '已解析完成，可继续建立草稿')
   return t('Parsing incomplete', '解析未完成')
 }
-async function loadStagedEsqTasks() {
+async function loadStagedPackTasks() {
   try {
     const tasks = await get<any[]>('/question-banks/imports/staged')
-    stagedEsqTasks.value = Array.isArray(tasks) ? tasks : []
-  } catch { stagedEsqTasks.value = [] }
+    stagedPackTasks.value = Array.isArray(tasks) ? tasks : []
+  } catch { stagedPackTasks.value = [] }
 }
 async function resumeStagedTask(task: any) {
   if (busy.value) return
@@ -123,11 +125,11 @@ async function resumeStagedTask(task: any) {
   try {
     const result: any = await post('/question-banks/imports/staged/resume', { stage_id: task.stage_id })
     await loadQuestionBankProfiles()
-    esqCurrent.value = await get(`/question-banks/imports/${result.id}`)
-    esqResolutions.value = {}
+    packCurrent.value = await get(`/question-banks/imports/${result.id}`)
+    packResolutions.value = {}
     notice.value = t('Continued parsing the bank package. Review the preview below before publishing.', '已继续解析该题库包，请在下方预览中确认发布')
-    await loadEsqJobs()
-    await loadStagedEsqTasks()
+    await loadPackJobs()
+    await loadStagedPackTasks()
   } catch (cause) { error.value = String(cause) }
   finally { busy.value = false }
 }
@@ -149,16 +151,16 @@ async function discardStagedTask(task: any) {
   try {
     await post('/question-banks/imports/staged/discard', { stage_id: task.stage_id })
     notice.value = t('Staged copy deleted', '已删除该暂存副本')
-    await loadStagedEsqTasks()
+    await loadStagedPackTasks()
   } catch (cause) { error.value = String(cause) }
   finally { busy.value = false }
 }
 
-async function loadEsqJobs() { esqJobs.value = await get('/question-banks/imports') }
+async function loadPackJobs() { packJobs.value = await get('/question-banks/imports') }
 
 async function handleProfileChanged() {
   targetProfileId.value = questionBankProfilesState.activeId
-  esqCurrent.value = null
+  packCurrent.value = null
   await refreshImports()
 }
 
@@ -167,9 +169,9 @@ onMounted(async () => {
     await loadQuestionBankProfiles()
     targetProfileId.value = questionBankProfilesState.activeId
     await refreshImports()
-    const requestedEsqImportId = Number(route.query.esqImportId)
-    if (Number.isInteger(requestedEsqImportId) && requestedEsqImportId > 0) {
-      await openEsqJob(requestedEsqImportId)
+    const requestedPackImportId = Number(route.query.packImportId ?? route.query.esqImportId)
+    if (Number.isInteger(requestedPackImportId) && requestedPackImportId > 0) {
+      await openPackJob(requestedPackImportId)
     }
   } catch (cause) {
     error.value = String(cause)
@@ -182,8 +184,8 @@ onActivated(async () => {
   try {
     if (targetProfileId.value !== questionBankProfilesState.activeId) { await handleProfileChanged(); return }
     await refreshImports()
-    const requested = Number(route.query.esqImportId)
-    if (Number.isInteger(requested) && requested > 0) await openEsqJob(requested)
+    const requested = Number(route.query.packImportId ?? route.query.esqImportId)
+    if (Number.isInteger(requested) && requested > 0) await openPackJob(requested)
   } catch (cause) { error.value = String(cause) }
 })
 function protectRunningImport(event: BeforeUnloadEvent) {
@@ -197,10 +199,10 @@ function suggestedProfileName(file: File) {
   return file.name.replace(/\.[^.]+$/, '').trim().slice(0, 80) || t('New question bank', '新题库')
 }
 
-function uploadEsq() {
-  if (busy.value || !selectedEsqFile.value) return
+function uploadPack() {
+  if (busy.value || !selectedPackFile.value) return
   importDestinationMode.value = 'new_profile'
-  importProfileName.value = suggestedProfileName(selectedEsqFile.value)
+  importProfileName.value = suggestedProfileName(selectedPackFile.value)
   existingProfileId.value = targetProfileId.value || questionBankProfilesState.activeId
   importDestinationError.value = ''
   importDestinationOpen.value = true
@@ -232,22 +234,22 @@ async function confirmImportDestination() {
   }
   targetProfileId.value = profileId
   importDestinationOpen.value = false
-  await performEsqUpload(profileId)
+  await performPackUpload(profileId)
 }
 
-async function performEsqUpload(profileId: number) {
-  if (busy.value || !selectedEsqFile.value) return
+async function performPackUpload(profileId: number) {
+  if (busy.value || !selectedPackFile.value) return
   busy.value = true; error.value = ''
-  const form = new FormData(); form.append('file', selectedEsqFile.value)
+  const form = new FormData(); form.append('file', selectedPackFile.value)
   form.append('profile_id', String(profileId))
   try {
     const result: any = await api('/question-banks/imports', { method: 'POST', body: form })
-    esqCurrent.value = await get(`/question-banks/imports/${result.id}`)
-    esqResolutions.value = {}
-    await loadEsqJobs()
+    packCurrent.value = await get(`/question-banks/imports/${result.id}`)
+    packResolutions.value = {}
+    await loadPackJobs()
     notice.value = t('The bank package passed validation. Resolve conflicts, then publish.', '题库包已完成校验，请检查冲突后发布')
   } catch (e) { error.value = String(e) }
-  finally { await loadStagedEsqTasks(); busy.value = false }
+  finally { await loadStagedPackTasks(); busy.value = false }
 }
 
 async function removeImportJob(job: any) {
@@ -256,32 +258,32 @@ async function removeImportJob(job: any) {
   try {
     if (!await confirmDialog({ title: t('Delete import draft?', '删除导入草稿'), message: t(`Move the incomplete import “${job.filename}” and its original files to Trash?`, `将未完成导入“${job.filename}”及原始文件移入回收站？`), confirmLabel: t('Move to Trash', '移入回收站'), cancelLabel: t('Cancel', '取消'), danger: true })) return
     await del(`/question-banks/imports/${job.id}`)
-    if (esqCurrent.value?.id === job.id) esqCurrent.value = null
-    await loadEsqJobs()
+    if (packCurrent.value?.id === job.id) packCurrent.value = null
+    await loadPackJobs()
   } catch (cause) {
     error.value = String(cause)
   } finally { busy.value = false }
 }
 
-async function openEsqJob(id: number) {
-  goToSection('esq')
-  if (Number(esqCurrent.value?.id) === id) return
+async function openPackJob(id: number) {
+  goToSection('pack')
+  if (Number(packCurrent.value?.id) === id) return
   if (busy.value) return
   try {
     const job = await get(`/question-banks/imports/${id}`)
-    esqCurrent.value = job
-    esqResolutions.value = {}
+    packCurrent.value = job
+    packResolutions.value = {}
   } catch (cause) { error.value = String(cause) }
 }
 
-function closeEsqPreview() {
+function closePackPreview() {
   if (busy.value) return
-  esqCurrent.value = null
-  esqResolutions.value = {}
+  packCurrent.value = null
+  packResolutions.value = {}
 }
 
 function conflictAction(paperKey: string, action: 'keep_existing' | 'replace_with_imported') {
-  esqResolutions.value = { ...esqResolutions.value, [paperKey]: action }
+  packResolutions.value = { ...packResolutions.value, [paperKey]: action }
 }
 
 function beginPublishProgress(stage: string) {
@@ -296,10 +298,10 @@ function endPublishProgress() {
 }
 onUnmounted(() => { clearInterval(publishTimer) })
 
-async function publishEsq() {
-  if (busy.value || !esqCurrent.value || esqCurrent.value.status === 'published') return
-  const conflicts = esqCurrent.value.preview?.conflicts?.filter((item: any) => item.existing) || []
-  const missing = conflicts.filter((item: any) => !esqResolutions.value[item.paperKey])
+async function publishPack() {
+  if (busy.value || !packCurrent.value || packCurrent.value.status === 'published') return
+  const conflicts = packCurrent.value.preview?.conflicts?.filter((item: any) => item.existing) || []
+  const missing = conflicts.filter((item: any) => !packResolutions.value[item.paperKey])
   if (missing.length) {
     error.value = t(`Choose how to handle the conflicting papers first: ${missing.map((item: any) => item.year).join(', ')}`, `请先决定冲突题库的处理方式：${missing.map((item: any) => item.year).join('、')} 年`)
     return
@@ -307,19 +309,19 @@ async function publishEsq() {
   busy.value = true; error.value = ''
   try {
     beginPublishProgress(t('Publishing bank package', '正在发布题库包'))
-    const resolutions = Object.entries(esqResolutions.value).map(([paper_key, action]) => ({ paper_key, action }))
-    const result: any = await post(`/question-banks/imports/${esqCurrent.value.id}/publish`, {
+    const resolutions = Object.entries(packResolutions.value).map(([paper_key, action]) => ({ paper_key, action }))
+    const result: any = await post(`/question-banks/imports/${packCurrent.value.id}/publish`, {
       resolutions,
       import_ai_labels: true,
     })
     notice.value = t(`Bank package published${result.subjectiveCreated || result.subjectiveUpdated ? `; subjective: ${result.subjectiveCreated || 0} added, ${result.subjectiveUpdated || 0} updated` : ''}`, `题库包已发布${result.subjectiveCreated || result.subjectiveUpdated ? `；主观题新建 ${result.subjectiveCreated || 0} 题、更新 ${result.subjectiveUpdated || 0} 题` : ''}`)
-    esqCurrent.value.status = 'published'
-    await loadEsqJobs()
+    packCurrent.value.status = 'published'
+    await loadPackJobs()
   } catch (e) { error.value = String(e) }
   finally { endPublishProgress(); busy.value = false }
 }
 
-async function exportEsq(includeLabels = false) {
+async function exportPack(includeLabels = false) {
   if (busy.value) return
   busy.value = true; error.value = ''
   try {
@@ -366,7 +368,7 @@ async function exportEsq(includeLabels = false) {
           <span class="import-row-copy"><strong>{{ t('Paper pack', '整卷包') }}</strong><small>{{ t('AI recognition for PDFs · direct pack import', 'AI 识图 PDF/图片 · 整卷包直接导入') }}</small></span>
           <ChevronRight class="import-row-chevron" :size="18" aria-hidden="true" />
         </button>
-        <button class="import-entrance" type="button" :disabled="busy" @click="goToSection('esq')">
+        <button class="import-entrance" type="button" :disabled="busy" @click="goToSection('pack')">
           <span class="import-row-icon" aria-hidden="true"><FileArchive :size="18" /></span>
           <span class="import-row-copy"><strong>{{ t('Import bank package', '导入题库包') }}</strong><small>{{ t('Validated packages · year conflicts', '题库包校验 · 年份冲突处理') }}</small></span>
           <ChevronRight class="import-row-chevron" :size="18" aria-hidden="true" />
@@ -382,7 +384,7 @@ async function exportEsq(includeLabels = false) {
       <div class="card import-records" :class="{ 'is-empty': !recentImports.length }">
         <p v-if="!recentImports.length" class="lead import-records-empty">{{ section === 'home' ? t('No imports yet. Choose one of the options above to get started.', '暂无导入记录，先从上方选择一种方式开始导入。') : t('No import history yet.', '还没有导入记录。') }}</p>
         <div v-for="job in (section === 'home' ? recentImports.slice(0, 4) : recentImports)" :key="job.id" class="import-record-row">
-          <button class="import-record-open" type="button" :disabled="busy" @click="openEsqJob(job.id)">
+          <button class="import-record-open" type="button" :disabled="busy" @click="openPackJob(job.id)">
             <span class="import-row-icon" aria-hidden="true"><FileArchive :size="18" /></span>
             <span class="import-row-copy"><strong>{{ job.display_name || job.filename }}</strong><small>{{ t('Bank package', '题库包') }} · {{ importStatusText(job.status) }}</small></span>
           </button>
@@ -390,30 +392,30 @@ async function exportEsq(includeLabels = false) {
         </div>
       </div>
     </section>
-    <section v-show="section === 'esq'" class="import-source-grid">
+    <section v-show="section === 'pack'" class="import-source-grid">
         <div class="card">
-          <details :open="!esqCurrent" class="document-upload-details"><summary><span class="source-heading"><FileArchive :size="22" /><h2>{{ t('Bank package', '题库包') }}</h2></span></summary><div class="document-upload-fields">
-          <div class="import-doc-file" :class="{ selected: selectedEsqFile }">
+          <details :open="!packCurrent" class="document-upload-details"><summary><span class="source-heading"><FileArchive :size="22" /><h2>{{ t('Bank package', '题库包') }}</h2></span></summary><div class="document-upload-fields">
+          <div class="import-doc-file" :class="{ selected: selectedPackFile }">
             <span class="import-doc-file-icon" aria-hidden="true"><FileArchive :size="20" /></span>
             <div class="import-doc-file-copy">
-              <strong>{{ selectedEsqFile ? selectedEsqFile.name : t('Choose a .zip bank package', '选择题库包（.zip）') }}</strong>
+              <strong>{{ selectedPackFile ? selectedPackFile.name : t('Choose a .zip bank package', '选择题库包（.zip）') }}</strong>
               <small>{{ t('ZIP bank package only. Packages are previewed first and never replace your library automatically.', '仅支持 .zip 题库包；会先进入预览，不会自动覆盖本地题库。') }}</small>
             </div>
             <label class="button secondary compact import-doc-file-button">
-              <input class="sr-only" type="file" accept=".zip,application/zip" @change="selectedEsqFile=($event.target as HTMLInputElement).files?.[0] || null">
-              {{ selectedEsqFile ? t('Change file', '更换文件') : t('Choose file', '选择文件') }}
+              <input class="sr-only" type="file" accept=".zip,application/zip" @change="selectedPackFile=($event.target as HTMLInputElement).files?.[0] || null">
+              {{ selectedPackFile ? t('Change file', '更换文件') : t('Choose file', '选择文件') }}
             </label>
           </div>
-          <button class="button secondary" style="width:100%" :disabled="!selectedEsqFile || busy" @click="uploadEsq"><FileArchive :size="16" />{{ busy ? t('Validating…', '正在校验…') : t('Upload bank package', '上传题库包') }}</button>
-<div v-if="stagedEsqTasks.length" class="staged-tasks">
-<div v-for="task in stagedEsqTasks" :key="task.stage_id" class="staged-task-row">
+          <button class="button secondary" style="width:100%" :disabled="!selectedPackFile || busy" @click="uploadPack"><FileArchive :size="16" />{{ busy ? t('Validating…', '正在校验…') : t('Upload bank package', '上传题库包') }}</button>
+<div v-if="stagedPackTasks.length" class="staged-tasks">
+<div v-for="task in stagedPackTasks" :key="task.stage_id" class="staged-task-row">
 <span><b>{{ task.filename }}</b><small>{{ stagedTaskSize(task.archive_bytes) }} · {{ stagedTaskPhase(task) }}</small></span>
 <div class="staged-task-actions"><button class="button secondary compact" :disabled="busy || !task.complete || task.phase === 'parsing'" @click="resumeStagedTask(task)">{{ t('Resume', '继续解析') }}</button><button class="button ghost danger compact" :disabled="busy || task.phase === 'parsing'" @click="discardStagedTask(task)">{{ t('Remove', '删除暂存') }}</button></div>
 </div></div>
           </div></details>
         </div>
     </section>
-    <section v-if="section === 'home' || section === 'esq'" class="import-export">
+    <section v-if="section === 'home' || section === 'pack'" class="import-export">
         <div class="card import-export-card">
           <div class="import-export-head">
             <span class="import-row-icon" aria-hidden="true"><Download :size="18" /></span>
@@ -423,40 +425,40 @@ async function exportEsq(includeLabels = false) {
             </span>
           </div>
           <div class="import-export-actions">
-            <button class="button secondary compact" :disabled="busy" @click="exportEsq(false)"><Download :size="15" />{{ t('Export bank', '导出题库') }}</button>
-            <button class="button ghost compact" :disabled="busy" @click="exportEsq(true)"><Sparkles :size="15" />{{ t('Export with AI labels', '导出含 AI 标签题库包') }}</button>
+            <button class="button secondary compact" :disabled="busy" @click="exportPack(false)"><Download :size="15" />{{ t('Export bank', '导出题库') }}</button>
+            <button class="button ghost compact" :disabled="busy" @click="exportPack(true)"><Sparkles :size="15" />{{ t('Export with AI labels', '导出含 AI 标签题库包') }}</button>
           </div>
         </div>
     </section>
     <div class="import-review-grid">
-      <section v-if="section === 'esq' && esqCurrent?.preview" class="grid">
+      <section v-if="section === 'pack' && packCurrent?.preview" class="grid">
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <div><span class="pill">{{ t('Bank package', '题库包') }}</span><h2 style="margin-top:12px">{{ esqCurrent.preview.title }}</h2><p class="lead" style="font-size:0.75rem;margin-top:7px">{{ t('Target bank', '导入目标题库') }}: {{ esqDestinationName }} · {{ t('Publisher', '发布者') }}: {{ esqCurrent.preview.publisher }} · {{ esqCurrent.preview.contentVersion }}</p></div>
-            <button class="button" :disabled="busy || esqCurrent.status === 'published'" @click="publishEsq"><FileCheck2 :size="17" />{{ esqCurrent.status === 'published' ? t('Published', '已入库') : t('Publish package', '发布题库包') }}</button><button class="button secondary" :disabled="busy" @click="closeEsqPreview">{{ t('Close preview', '关闭预览') }}</button>
+            <div><span class="pill">{{ t('Bank package', '题库包') }}</span><h2 style="margin-top:12px">{{ packCurrent.preview.title }}</h2><p class="lead" style="font-size:0.75rem;margin-top:7px">{{ t('Target bank', '导入目标题库') }}: {{ packDestinationName }} · {{ t('Publisher', '发布者') }}: {{ packCurrent.preview.publisher }} · {{ packCurrent.preview.contentVersion }}</p></div>
+            <button class="button" :disabled="busy || packCurrent.status === 'published'" @click="publishPack"><FileCheck2 :size="17" />{{ packCurrent.status === 'published' ? t('Published', '已入库') : t('Publish package', '发布题库包') }}</button><button class="button secondary" :disabled="busy" @click="closePackPreview">{{ t('Close preview', '关闭预览') }}</button>
           </div>
           <div class="grid grid-5" style="margin-top:18px">
-            <div class="stat-card card"><span class="stat-label">{{ t('Papers', '年份') }}</span><strong>{{ esqCurrent.preview.totals.papers }}</strong></div>
-            <div class="stat-card card"><span class="stat-label">{{ t('Units', '篇目') }}</span><strong>{{ esqCurrent.preview.totals.units }}</strong></div>
-            <div class="stat-card card"><span class="stat-label">{{ t('Questions', '题目') }}</span><strong>{{ esqCurrent.preview.totals.questions }}</strong></div>
-            <div class="stat-card card"><span class="stat-label">{{ t('Assets', '资源') }}</span><strong>{{ esqCurrent.preview.totals.assets }}</strong></div>
-            <div class="stat-card card"><span class="stat-label">{{ t('Subjective', '主观题') }}</span><strong>{{ esqCurrent.preview.totals.subjective ?? 0 }}</strong></div>
+            <div class="stat-card card"><span class="stat-label">{{ t('Papers', '年份') }}</span><strong>{{ packCurrent.preview.totals.papers }}</strong></div>
+            <div class="stat-card card"><span class="stat-label">{{ t('Units', '篇目') }}</span><strong>{{ packCurrent.preview.totals.units }}</strong></div>
+            <div class="stat-card card"><span class="stat-label">{{ t('Questions', '题目') }}</span><strong>{{ packCurrent.preview.totals.questions }}</strong></div>
+            <div class="stat-card card"><span class="stat-label">{{ t('Assets', '资源') }}</span><strong>{{ packCurrent.preview.totals.assets }}</strong></div>
+            <div class="stat-card card"><span class="stat-label">{{ t('Subjective', '主观题') }}</span><strong>{{ packCurrent.preview.totals.subjective ?? 0 }}</strong></div>
           </div>
         </div>
         <div class="card">
           <h3>{{ t('Resolve conflicts', '冲突处理') }}</h3>
           <p class="lead" style="font-size:0.75rem;margin:8px 0 14px">{{ t('Existing years need an explicit choice. Nothing is replaced automatically.', '本地已存在的年份必须明确选择，程序不会自动替换。') }}</p>
-          <div v-for="item in esqCurrent.preview.conflicts" :key="item.paperKey" class="api-model-row">
+          <div v-for="item in packCurrent.preview.conflicts" :key="item.paperKey" class="api-model-row">
             <div><strong>{{ item.year }}</strong><div class="lead" style="font-size:0.75rem">{{ item.title }}</div></div>
             <div v-if="item.existing" style="display:flex;gap:6px">
-              <button class="button compact" :class="{secondary:esqResolutions[item.paperKey] !== 'replace_with_imported'}" @click="conflictAction(item.paperKey,'replace_with_imported')">{{ t('Replace', '替换') }}</button>
-              <button class="button compact" :class="{secondary:esqResolutions[item.paperKey] !== 'keep_existing'}" @click="conflictAction(item.paperKey,'keep_existing')">{{ t('Keep local', '保留本地') }}</button>
+              <button class="button compact" :class="{secondary:packResolutions[item.paperKey] !== 'replace_with_imported'}" @click="conflictAction(item.paperKey,'replace_with_imported')">{{ t('Replace', '替换') }}</button>
+              <button class="button compact" :class="{secondary:packResolutions[item.paperKey] !== 'keep_existing'}" @click="conflictAction(item.paperKey,'keep_existing')">{{ t('Keep local', '保留本地') }}</button>
             </div>
             <span v-else class="pill">{{ t('New', '新增') }}</span>
           </div>
         </div>
       </section>
-      <div v-if="section === 'esq' && !esqCurrent?.preview" class="card empty import-waiting-empty">
+      <div v-if="section === 'pack' && !packCurrent?.preview" class="card empty import-waiting-empty">
         <span class="import-waiting-icon" aria-hidden="true"><FileUp :size="22" /></span>
         <strong>{{ t('Waiting for a bank package', '等待导入题库包') }}</strong>
         <p>{{ t('Upload a .zip bank package or select an import record to review it here.', '上传 .zip 题库包或选择一条导入记录后，在这里预览并发布。') }}</p>
@@ -466,7 +468,7 @@ async function exportEsq(includeLabels = false) {
     <div v-if="importDestinationOpen" class="review-overlay" role="dialog" aria-modal="true" aria-labelledby="import-destination-title">
       <div class="review-card import-assist-dialog">
         <h3 id="import-destination-title">{{ t('Choose import destination', '选择导入位置') }}</h3>
-        <p class="lead">{{ t('Detected bank package: ', '检测到题库包：') }}{{ selectedEsqFile?.name }}</p>
+        <p class="lead">{{ t('Detected bank package: ', '检测到题库包：') }}{{ selectedPackFile?.name }}</p>
         <label class="import-assist-toggle"><input v-model="importDestinationMode" type="radio" value="new_profile"><span>{{ t('Create a new profile from the package name (recommended)', '按题库包名称创建新题库配置（推荐）') }}</span></label>
         <p v-if="importDestinationMode === 'new_profile'" class="lead import-file-hint">{{ t('Best for a different exam or subject; it does not switch the current study bank.', '适合导入不同考试或科目的新题库，不会切换当前学习题库。') }}</p>
         <label v-if="importDestinationMode === 'new_profile'" class="field"><span>{{ t('New profile name', '新题库配置名称') }}</span><input v-model.trim="importProfileName" maxlength="80" @keyup.enter="confirmImportDestination"></label>

@@ -20,6 +20,7 @@ import { useThemeState } from '../composables/useThemeState'
 import { VOCAB_DISPLAY_OPTIONS, loadVocabDisplayConfig } from '../services/vocabularyDisplayConfig'
 import { uiLanguage, setUiLanguage, useUiLanguage } from '../services/uiLanguage'
 import { COMMUNITY_LINKS } from '../services/communityLinks'
+import { writeLocal } from '../services/storageKeys'
 import '../settings-hub.css'
 
 const dark = useThemeState()
@@ -33,7 +34,7 @@ const vocabularySummary = computed(() => {
 
 function toggleTheme() {
   dark.value = !document.documentElement.classList.contains('dark')
-  localStorage.setItem('linjian-theme', dark.value ? 'dark' : 'light')
+  writeLocal('theme', dark.value ? 'dark' : 'light')
   document.documentElement.classList.toggle('dark', dark.value)
 }
 

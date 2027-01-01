@@ -350,21 +350,6 @@ CREATE TABLE IF NOT EXISTS trash_entries (
     FOREIGN KEY (profile_id) REFERENCES question_bank_profiles(id) ON DELETE SET NULL
 );
 
-CREATE TABLE IF NOT EXISTS revision_log (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    import_job_id INTEGER,
-    entity_type TEXT NOT NULL,
-    entity_ref TEXT NOT NULL,
-    field_name TEXT NOT NULL,
-    old_value TEXT,
-    new_value TEXT,
-    source TEXT NOT NULL,
-    model_name TEXT,
-    approved INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (import_job_id) REFERENCES import_jobs(id) ON DELETE CASCADE
-);
-
 CREATE TABLE IF NOT EXISTS ai_settings (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     name TEXT NOT NULL DEFAULT '本地模型',

@@ -33,7 +33,7 @@ This repository ([Tsunamistr/english-one-stop](https://github.com/Tsunamistr/eng
 - Additions and changes in this repository (offline dictionary and FSRS word study, RSS reading, subjective-exam AI grading, backup/restore, home check-in statistics, visual refresh, etc.) are maintained by [Tsunamistr](https://github.com/Tsunamistr); see [QUIET_DESK.md](QUIET_DESK.md).
 - The code remains licensed under **GPL-3.0-only** — see [LICENSE](LICENSE) for the full terms and [NOTICE.md](NOTICE.md) for third-party components and question-bank content notices.
 
-> This repository is a Windows desktop derivative without an Android client. Run the current version from source (see [QUIET_DESK.md](QUIET_DESK.md) and `start-dev.ps1` / `open-quiet-desk-dev.ps1`); see [this repository's Releases](https://github.com/Tsunamistr/english-one-stop/releases) for Windows builds.
+> This repository is a Windows desktop derivative without an Android client. Run the current version from source (see [QUIET_DESK.md](QUIET_DESK.md) and `start-dev.ps1` / `open-dev.ps1`); see [this repository's Releases](https://github.com/Tsunamistr/english-one-stop/releases) for Windows builds.
 
 Updating in place keeps local banks, practice history, and model profiles. The in-app updater verifies size and SHA-256 before starting the installer.
 

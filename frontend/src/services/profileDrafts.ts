@@ -23,7 +23,7 @@ function queue(id: number) {
     const next = writes.catch(() => {}).then(() => put(`/ai/profiles/${id}`, { ...value, is_default: preferredDefault === undefined ? value.is_default : id === preferredDefault }))
     writes = next
     await next
-    window.dispatchEvent(new CustomEvent('linjian-ai-config-changed'))
+    window.dispatchEvent(new CustomEvent('english-one-stop-ai-config-changed'))
   }, state => { profileSaveStates[id] = state }))
   return queues.get(id)!
 }
@@ -73,7 +73,7 @@ export async function retryModelVisibility(id: number) {
       if (!drafts.length) visibilityDrafts.delete(id)
     }
     state.message = t('Model visibility saved', '模型显示设置已保存')
-    window.dispatchEvent(new CustomEvent('linjian-ai-config-changed'))
+    window.dispatchEvent(new CustomEvent('english-one-stop-ai-config-changed'))
   } catch { state.message = t('Could not save model visibility. Click to retry.', '模型显示设置保存失败，点击重试') }
   finally { state.busy = false }
 }

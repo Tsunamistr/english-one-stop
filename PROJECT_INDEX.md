@@ -1,13 +1,10 @@
-# Windows 发布副本入口
+# 项目索引
 
-本仓仅处理获批公开修改；不从目录名称推断工作树、远端或发行状态。
-
-| 问题 | 按需入口 |
-| --- | --- |
-| 2026-10-22 学习能力与桌面移植 | [当前实现与验证边界](docs/context/2026-10-22-desktop-port.md) |
-| 同步落地与授权 | [工作流](docs/workflow.md) |
-| 打包、清单与发行 | [发布流程](docs/release-windows.md) |
-| ESQ 与导入 | [格式](docs/question-bank-format.md)、[批量导入](docs/batch-import.md) |
-| 局域网协议 | [同步](docs/lan-convergence.md) |
-
-按标题和关键词读取必要章节。发布命令先核实源码、工作流和现场权限；文档不是自动执行授权。
+- 功能说明与使用文档：[README.md](README.md)（英文：[README.en.md](README.en.md)）
+- 开发记录与变更历史：[QUIET_DESK.md](QUIET_DESK.md)
+- 整卷包格式：[paper-package-format.md](docs/paper-package-format.md)
+- 整卷识图提示词：[paper-package-vision-prompt.md](docs/paper-package-vision-prompt.md)
+- 题库包（.zip）格式：[question-bank-package.md](docs/question-bank-package.md)
+- 桌面自适应布局：[desktop-responsive-ui.md](docs/desktop-responsive-ui.md)
+- Windows 发布流程：[release-windows.md](docs/release-windows.md)
+- 发布工作流约定：[workflow.md](docs/workflow.md)

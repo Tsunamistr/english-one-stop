@@ -229,7 +229,7 @@ def _question_hash(
     }
     def normalize_json_numbers(value: Any) -> Any:
         # Match JSON.stringify and the other platforms: 1.0 and 1 are
-        # the same ESQ number, including nested answer/option metadata.
+        # the same bank-package number, including nested answer/option metadata.
         if isinstance(value, float) and value.is_integer():
             return int(value)
         if isinstance(value, list):

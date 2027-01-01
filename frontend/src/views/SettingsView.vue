@@ -165,7 +165,7 @@ function blankProfile(): AiProfile {
 const newProfile = reactive<AiProfile>(blankProfile())
 
 function signalChanged() {
-  window.dispatchEvent(new CustomEvent('linjian-ai-config-changed'))
+  window.dispatchEvent(new CustomEvent('english-one-stop-ai-config-changed'))
 }
 
 function payload(profile: AiProfile) {

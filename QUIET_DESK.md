@@ -945,6 +945,15 @@
 - **改名但不合并**：题库分享入口/按钮/提示统一改为「题库包 / bank package」（`导入题库包 / Import bank package`、`Export question bank` 导出 `.zip`、校验提示与发布提示去除 ESQ）；整卷导入链路保持独立，标题/说明/控件统一改为「整卷包 / paper pack」（`导入整卷包 / Import paper pack`、`整卷包直接导入`、`Paper pack`），`docs/paper-package-format.md`、`SubjectiveView`、`apiErrorText` 等同步改名；未合并两条导入链路。
 - **验证**：`pnpm build` 通过；`python -m unittest tests.test_bank_pack tests.test_pack_stage tests.test_bundled_banks tests.test_lan_question_banks` 18 项通过（覆盖 zip 导入/发布/导出往返、旧 ESQ 与恶意 zip 拒绝、暂存恢复、内置题库安装与局域网共享）；全量 `python -m unittest discover -s tests` 除 `test_updates.UpdateSecurityTests.test_download_writes_receipt_without_source_url`（本机既有版本号/测试夹具不匹配，与本次改动无关）外通过。临时数据副本 + 临时后端 8792 + Chrome CDP 实测导入页只显示 `Import bank package / Paper pack`、无 ESQ 文案；`/settings/updates` 只剩 App updates、无远程题库目录；截图 `51-import-page-zip-pack.png`、`52-updates-settings-no-remote-catalog.png`。临时目录与浏览器已清理，真实库未写入。
 
+### 第八十八轮补充九：第一批低风险残留清理（2027-01-01）
+
+- **死代码与过期测试**：删除无任何引用的 `frontend/src/components/AiAssistant.vue`（约 30 KB）；删除已失效的局域网/旧界面测试 `frontend/tests/lan-devices-ui.mjs`、`lan-s6-ui.mjs`、`desktop-ui.mjs`，移除 `frontend/package.json` 的 `test:desktop-ui` 脚本；`settings-routes.mjs` 更新为当前路由表并断言 `/settings/sync`、`/remote-question-banks` 已移除。
+- **打包与数据库清理**：`packaging/windows/EnglishPracticeMachinePublic.spec` 移除已删除依赖 `zeroconf` 的 `collect_submodules('zeroconf')`；`database.py` 移除无引用的 `revision_log` 表定义（旧库残留表不影响运行）。
+- **文档与脚本**：重写 `PROJECT_INDEX.md` 为当前文档索引；删除过时的 `docs/context/` 历史 Android 移植文档；`open-quiet-desk-dev.ps1` 改名为 `open-dev.ps1` 并更新 README 引用；`design-refresh.css` 注释去掉 Quiet Desk 名称。
+- **内部命名清理**：`ImportView.vue` 的 `esq*` 内部变量/函数改名为 `pack*`，`section` 内部值改为 `pack` 并保留 `/imports?section=esq` 旧链接映射；`esqImportId` 查询参数继续兼容读取，新写入改为 `packImportId`；后端注释清理 ESQ / LAN 旧措辞（`bank_pack.py`、`daily_study_identity.py`、`reading.py`、`data_backup.py`）。
+- **本地存储键迁移**：新增 `frontend/src/services/storageKeys.ts`，将 `linjian-*` 本地/会话存储键统一迁到 `english-one-stop-*`，读取时自动回退并复制旧值，删除时同时清理新旧键；覆盖主题、界面语言、AI 配置变更事件（`english-one-stop-ai-config-changed`）、练习计时/词汇队列及旧计时备份键、整卷识别已消费任务键、弹层历史标记。`practice-timer-ui.mjs` 仍用旧键 fixture 回归迁移路径。
+- **验证**：`pnpm build` 通过；`node tests/settings-routes.mjs` 通过；`python -m unittest discover -s tests` 263 项全部通过（1 项环境跳过）；临时数据副本 + 无头浏览器验证旧键 `linjian-ui-language=zh` 与 `linjian-theme=dark` 自动迁移为 `english-one-stop-*` 且中文暗色生效，`/imports?section=esq` 与 `?section=pack` 均进入题库包页。
+
 ### 第八十八轮补充八：清理原作者专属链接、更新通道与赞助内容（2027-01-01）
 
 - **更新通道切换到本仓库**：`backend/app/services/updates.py` 新增 `RELEASE_REPOSITORY = "Tsunamistr/english-one-stop"`，默认清单地址与 GitHub Release 校验前缀改为本仓库；同步更新 `docs/release-windows.md`、`tests/test_updates.py`、`tests/test_official_update_policy.py`，并将 `test_updates` 中过期的版本夹具改为高于当前版本的版本号（修复原有的 `test_download_writes_receipt_without_source_url` 失败）。

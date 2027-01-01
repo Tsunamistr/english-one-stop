@@ -6,6 +6,7 @@ import { useRoute } from 'vue-router'
 import { useThemeState } from './composables/useThemeState'
 import { useActivity } from './services/activity'
 import { useUiLanguage } from './services/uiLanguage'
+import { readLocal, writeLocal } from './services/storageKeys'
 
 const route = useRoute()
 const dark = useThemeState()
@@ -28,7 +29,7 @@ async function toggleMore() {
 watch(() => route.fullPath, () => { moreOpen.value = false })
 function applyTheme() {
   document.documentElement.classList.toggle('dark', dark.value)
-  localStorage.setItem('linjian-theme', dark.value ? 'dark' : 'light')
+  writeLocal('theme', dark.value ? 'dark' : 'light')
 }
 
 function toggleTheme() {
@@ -37,8 +38,9 @@ function toggleTheme() {
 }
 
 onMounted(() => {
-  dark.value = localStorage.getItem('linjian-theme') === 'dark'
-    || (!localStorage.getItem('linjian-theme') && matchMedia('(prefers-color-scheme: dark)').matches)
+  const storedTheme = readLocal('theme')
+  dark.value = storedTheme === 'dark'
+    || (storedTheme === null && matchMedia('(prefers-color-scheme: dark)').matches)
   applyTheme()
   void checkInActivity()
   // A visit that crosses local midnight lights the new day without a reload.

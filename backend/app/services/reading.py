@@ -2,7 +2,7 @@
 
 Feeds are fetched at the user's request (or when a stale library is opened) and
 stored locally. Article HTML is sanitised with a strict whitelist before it is
-cached or shown. Saved articles stay local and are not packaged into ESQ files.
+cached or shown. Saved articles stay local and are not packaged into bank package files.
 """
 from __future__ import annotations
 

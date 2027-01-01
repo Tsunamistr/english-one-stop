@@ -3,7 +3,7 @@
 A backup is a single zip containing an online SQLite snapshot, writing images,
 question-bank media, original uploads and an explicit manifest with SHA-256
 checksums. Full backups include the Windows DPAPI-protected API-key sidecar;
-shareable backups strip API keys and machine-local LAN pairing state.
+shareable backups strip API keys and machine-local runtime state.
 """
 from __future__ import annotations
 

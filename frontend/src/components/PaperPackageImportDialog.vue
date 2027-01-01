@@ -6,6 +6,7 @@ import { api, get, post } from '../api'
 import { confirmDialog } from '../platform/dialogs'
 import { apiErrorText } from '../services/apiErrorText'
 import { useUiLanguage } from '../services/uiLanguage'
+import { readSession, writeSession } from '../services/storageKeys'
 import OptionSheet from './OptionSheet.vue'
 
 const { t } = useUiLanguage()
@@ -215,11 +216,11 @@ function beginActiveJob(job: any) {
   pollAiJob(job.id)
 }
 
-const AI_CONSUMED_KEY = 'linjian-consumed-extraction-jobs'
+const CONSUMED_KEY = 'consumed-extraction-jobs'
 
 function consumedExtractionIds(): Set<string> {
   try {
-    const parsed = JSON.parse(sessionStorage.getItem(AI_CONSUMED_KEY) || '[]')
+    const parsed = JSON.parse(readSession(CONSUMED_KEY) || '[]')
     return new Set(Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [])
   } catch {
     return new Set()
@@ -231,7 +232,7 @@ function markExtractionConsumed(jobId: string) {
   try {
     const ids = consumedExtractionIds()
     ids.add(jobId)
-    sessionStorage.setItem(AI_CONSUMED_KEY, JSON.stringify([...ids].slice(-20)))
+    writeSession(CONSUMED_KEY, JSON.stringify([...ids].slice(-20)))
   } catch {
     // Private-mode storage failures only lose this small UI convenience.
   }

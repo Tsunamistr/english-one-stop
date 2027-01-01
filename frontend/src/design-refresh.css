@@ -1,4 +1,4 @@
-/* Quiet Desk shared layer. Loaded after the platform styles so colour, radius,
+/* Shared UI layer. Loaded after the platform styles so colour, radius,
    spacing and control polish apply across every desktop page without touching
    question, practice or AI business logic. */
 

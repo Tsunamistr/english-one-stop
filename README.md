@@ -33,7 +33,7 @@
 - 本仓库在原项目之上的新增与改动（离线词典与 FSRS 单词学习、外刊阅读、主观题 AI 判分、备份恢复、主页登录统计、界面重做等）由 [Tsunamistr](https://github.com/Tsunamistr) 维护，详见 [QUIET_DESK.md](QUIET_DESK.md)。
 - 代码继续以 **GPL-3.0-only** 许可发布，完整条款见 [LICENSE](LICENSE)；第三方组件与题库内容许可见 [NOTICE.md](NOTICE.md)。
 
-> 本仓库是 Windows 桌面衍生版本，不含 Android 客户端。当前版本请通过源码运行（见 [QUIET_DESK.md](QUIET_DESK.md) 与 `start-dev.ps1` / `open-quiet-desk-dev.ps1`），Windows 发布包可在 [本仓库 Releases](https://github.com/Tsunamistr/english-one-stop/releases) 查看。
+> 本仓库是 Windows 桌面衍生版本，不含 Android 客户端。当前版本请通过源码运行（见 [QUIET_DESK.md](QUIET_DESK.md) 与 `start-dev.ps1` / `open-dev.ps1`），Windows 发布包可在 [本仓库 Releases](https://github.com/Tsunamistr/english-one-stop/releases) 查看。
 
 覆盖安装会保留本地题库、练习记录和模型配置。应用内检查更新会先核对文件大小与 SHA-256，再启动安装程序。
 
