@@ -19,7 +19,6 @@ const SettingsHubView = () => import('./views/SettingsHubView.vue')
 const SettingsView = () => import('./views/SettingsView.vue')
 const BackupView = () => import('./views/BackupView.vue')
 const VocabularySettingsView = () => import('./views/VocabularySettingsView.vue')
-const SyncSettingsView = () => import('./views/SyncSettingsView.vue')
 const UpdatesSettingsView = () => import('./views/UpdatesSettingsView.vue')
 const DiagnosticsSettingsView = () => import('./views/DiagnosticsSettingsView.vue')
 const TrashView = () => import('./views/TrashView.vue')
@@ -49,7 +48,6 @@ export default createRouter({
     { path: '/settings/backup', component: BackupView },
     { path: '/settings/model', component: SettingsView },
     { path: '/settings/vocabulary', component: VocabularySettingsView },
-    { path: '/settings/sync', component: SyncSettingsView },
     { path: '/settings/updates', component: UpdatesSettingsView },
     { path: '/settings/diagnostics', component: DiagnosticsSettingsView },
     { path: '/trash', component: TrashView },

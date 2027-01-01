@@ -3,12 +3,12 @@ import sqlite3
 import unittest
 from backend.app import database
 from backend.app.schemas import PracticeCreate
-from backend.app.services import practice, practice_snapshots, sync
+from backend.app.services import practice, practice_snapshots
 
 class PracticeSnapshotTests(unittest.TestCase):
     def setUp(self):
         self.db=sqlite3.connect(':memory:');self.db.row_factory=sqlite3.Row
-        self.db.executescript(database.SCHEMA);database._run_migrations(self.db);sync._ensure_sync_columns(self.db)
+        self.db.executescript(database.SCHEMA);database._run_migrations(self.db)
         profile=database.get_active_profile_id(self.db)
         self.p=self.db.execute("INSERT INTO papers(profile_id,external_key,year,title,status) VALUES(?,'p',2016,'Exam','published')",(profile,)).lastrowid
         self.u=self.db.execute("INSERT INTO units(paper_id,external_key,unit_type,title,sequence,passage) VALUES(?,'u','reading','Text',1,'Old passage')",(self.p,)).lastrowid
@@ -69,36 +69,6 @@ class PracticeSnapshotTests(unittest.TestCase):
         self.db.execute('UPDATE questions SET id=999 WHERE id=?',(self.q,))
         unit=practice_snapshots.restore_unit(self.db,snapshot,self.u)
         self.assertEqual(unit['questions'][0]['id'],999)
-
-    def test_sync_rejects_missing_or_changed_snapshot_without_losing_answers(self):
-        practice_snapshots.capture_session(self.db,self.s,'test')
-        self.db.execute("UPDATE practice_sessions SET sync_id='snapshot-session' WHERE id=?",(self.s,))
-        self.db.commit()
-        saved=dict(self.db.execute('SELECT * FROM practice_sessions WHERE id=?',(self.s,)).fetchone())
-        for snapshot in [None, '{}', json.dumps({'version':1,'revision':'different','units':[]})]:
-            payload={'sync_id':'snapshot-session','mode':'paper','unit_ids_keys':['u'],'updated_at':'2099-01-01'}
-            if snapshot is not None: payload['content_snapshot']=snapshot
-            with self.assertRaisesRegex(ValueError,'快照不一致'):
-                sync.merge(self.db,{'practice_sessions':[payload]},[])
-            self.assertEqual(self.db.execute('SELECT content_snapshot FROM practice_sessions WHERE id=?',(self.s,)).fetchone()[0],saved['content_snapshot'])
-        payload['content_snapshot']=saved['content_snapshot']
-        sync.merge(self.db,{'practice_sessions':[payload]},[])
-        self.assertEqual(self.db.execute('SELECT content_snapshot FROM practice_sessions WHERE id=?',(self.s,)).fetchone()[0],saved['content_snapshot'])
-
-    def test_sync_accepts_metadata_only_snapshot_drift(self):
-        practice_snapshots.capture_session(self.db, self.s, 'local-r1')
-        self.db.execute("UPDATE practice_sessions SET sync_id='snapshot-session' WHERE id=?", (self.s,))
-        self.db.commit()
-        remote = json.loads(self.db.execute('SELECT content_snapshot FROM practice_sessions').fetchone()[0])
-        remote['revision'] = 'remote-r3'
-        remote['units'][0]['payload'].setdefault('shared_data', {}).update(content_package_id='package', content_version='r3')
-        remote['units'][0]['questions'][0]['payload']['score'] = 2.0
-        sync.merge(self.db, {'practice_sessions': [{
-            'sync_id': 'snapshot-session', 'mode': 'paper', 'unit_ids_keys': ['u'],
-            'updated_at': '2099-01-01', 'content_snapshot': json.dumps(remote),
-        }]}, [])
-        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM practice_sessions').fetchone()[0], 1)
-        self.assertEqual(practice.get_session(self.db, self.s)['units'][0]['passage'], 'Old passage')
 
     def test_snapshot_equivalence_keeps_material_and_json_types_strict(self):
         base = {'version': 1, 'revision': 'r1', 'units': [{'payload': {
@@ -174,15 +144,3 @@ class PracticeSnapshotTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT status FROM practice_sessions WHERE id=?",(sid,)).fetchone()[0],'abandoned')
         self.assertEqual(self.db.execute('SELECT user_answer FROM practice_answers WHERE session_id=? AND question_id=?',(sid,q2)).fetchone()[0],'B')
 
-    def test_corrected_content_rejects_new_legacy_sessions(self):
-        self.db.execute('UPDATE units SET shared_data=? WHERE id=?',(json.dumps({'content_revision':'r1'}),self.u))
-        self.db.commit()
-        payload={'sync_id':'legacy-new','mode':'unit','unit_ids_keys':['u'],'updated_at':'2099-01-01'}
-        count=self.db.execute('SELECT COUNT(*) FROM practice_sessions').fetchone()[0]
-        with self.assertRaisesRegex(ValueError,'缺少修正前内容快照'):
-            sync.merge(self.db,{'practice_sessions':[payload]},[])
-        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM practice_sessions').fetchone()[0],count)
-        payload['content_revisions']=json.dumps({'u':'r1'})
-        sync.merge(self.db,{'practice_sessions':[payload]},[])
-        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM practice_sessions').fetchone()[0],count+1)
-        self.assertEqual(json.loads(practice_snapshots.current_content_revisions(self.db,[self.u])),{'u':'r1'})

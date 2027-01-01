@@ -10,7 +10,6 @@ import {
   FileWarning,
   Import,
   Languages,
-  MonitorSmartphone,
   Moon,
   NotebookText,
   Settings2,
@@ -58,7 +57,6 @@ const groups = computed(() => [
     id: 'device',
     title: t('Device & maintenance', '设备与维护'),
     items: [
-      { label: t('Device sync', '设备同步'), description: t('Pair devices on your local network', '与局域网内的设备同步学习数据'), to: '/settings/sync', icon: MonitorSmartphone },
       { label: t('Updates', '程序更新'), description: t('Check app updates and verify packages', '检查程序更新并校验安装包'), to: '/settings/updates', icon: Download },
       { label: t('Diagnostics', '诊断日志'), description: t('Local redacted logs for troubleshooting', '查看本机脱敏日志，用于排查问题'), to: '/settings/diagnostics', icon: FileWarning },
     ],
@@ -143,6 +141,6 @@ const groups = computed(() => [
       </div>
     </div>
 
-    <div class="settings-hub-brand" aria-hidden="true"><Database :size="15" />{{ t('Study data stays on this device. Back it up any time in Device sync.', '学习数据保存在本机，可随时在设备同步中备份') }}</div>
+    <div class="settings-hub-brand" aria-hidden="true"><Database :size="15" />{{ t('Study data stays on this device. Back it up any time in Backup & restore.', '学习数据保存在本机，可随时在「备份与恢复」中备份') }}</div>
   </div>
 </template>

@@ -915,6 +915,18 @@ def _run_migrations(connection: sqlite3.Connection) -> None:
         "SELECT id FROM question_bank_profiles WHERE name = '考研英语一' COLLATE NOCASE ORDER BY id LIMIT 1"
     ).fetchone()["id"]
     _ensure_column(connection, "tutor_sessions", "mode", "TEXT NOT NULL DEFAULT 'scene'")
+    # Columns historically added by the removed LAN sync module but used by
+    # local practice/vocabulary services.
+    for sync_table in (
+        "practice_sessions", "practice_answers", "practice_answer_events",
+        "practice_unit_submissions", "wrong_retry_rounds", "wrong_retry_round_questions",
+        "wrong_current_questions", "vocabulary_occurrences", "vocabulary_reviews",
+    ):
+        if connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (sync_table,)
+        ).fetchone():
+            _ensure_column(connection, sync_table, "sync_id", "TEXT")
+            _ensure_column(connection, sync_table, "updated_at", "TEXT")
     _ensure_column(connection, "papers", "external_key", "TEXT")
     _ensure_column(connection, "papers", "package_id", "TEXT")
     _ensure_column(connection, "papers", "content_version", "TEXT")

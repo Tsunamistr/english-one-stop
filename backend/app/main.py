@@ -28,7 +28,6 @@ from .routers import (
     reading,
     speech,
     subjective,
-    sync,
     tutor,
     updates,
     vocabulary,
@@ -127,7 +126,6 @@ app.include_router(updates.router, prefix="/api")
 app.include_router(ai.router, prefix="/api")
 app.include_router(tutor.router, prefix="/api")
 app.include_router(vocabulary.router, prefix="/api")
-app.include_router(sync.router, prefix="/api")
 
 
 @app.get("/api/health")

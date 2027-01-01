@@ -8,7 +8,7 @@ from contextlib import closing
 
 from fastapi import HTTPException
 from backend.app import database
-from backend.app.services import daily_study, daily_study_identity, sync, vocabulary
+from backend.app.services import daily_study, daily_study_identity, vocabulary
 
 
 class DailyStudyPortTests(unittest.TestCase):
@@ -139,16 +139,6 @@ class DailyStudyPortTests(unittest.TestCase):
         self.assertEqual(self.db.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
         self.assertEqual(self.db.execute('PRAGMA foreign_key_check').fetchall(), [])
 
-    def test_local_identity_never_sent_or_accepted_by_lan(self):
-        sync._ensure_sync_columns(self.db)
-        row = self.entry('apple')
-        payload = sync._serialize_row(self.db, 'vocabulary_entries', row)
-        self.assertNotIn('daily_study_identity', payload)
-        payload['daily_study_identity'] = 'remote-must-not-win'
-        payload['common_meaning'] = 'received'
-        payload['updated_at'] = '2099-01-01T00:00:00Z'
-        sync._apply_row(self.db, 'vocabulary_entries', payload)
-        self.assertEqual(self.entry('apple')['daily_study_identity'], row['daily_study_identity'])
 
 
 if __name__ == '__main__':

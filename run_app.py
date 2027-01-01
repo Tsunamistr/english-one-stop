@@ -64,16 +64,7 @@ def main() -> int:
     if not port_is_available():
         return 2
     threading.Thread(target=open_when_ready, daemon=True).start()
-    from backend.app.lan_sync_host import (
-        start_lan_sync_host_if_enabled,
-        stop_lan_sync_host,
-    )
-
-    start_lan_sync_host_if_enabled()
-    try:
-        uvicorn.run("backend.app.main:app", host="127.0.0.1", port=PORT)
-    finally:
-        stop_lan_sync_host()
+    uvicorn.run("backend.app.main:app", host="127.0.0.1", port=PORT)
     return 0
 
 

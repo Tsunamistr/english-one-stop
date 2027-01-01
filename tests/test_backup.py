@@ -32,14 +32,13 @@ class BackupRestoreTests(unittest.TestCase):
         for item in self.patches:
             item.start()
         from backend.app import database
-        from backend.app.services import data_backup, model_keys, sync
+        from backend.app.services import data_backup, model_keys
 
         self.database = database
         self.backup = data_backup
         self.model_keys = model_keys
         database.initialize_database()
         with closing(database.connect()) as connection:
-            sync._ensure_paired_devices_table(connection)
             connection.execute("UPDATE ai_profiles SET is_default = 0")
             profile_id = connection.execute(
                 "SELECT id FROM question_bank_profiles WHERE is_default = 1 ORDER BY id LIMIT 1"
@@ -76,12 +75,6 @@ class BackupRestoreTests(unittest.TestCase):
                 }},
                 "suppressed": {},
             })
-            connection.execute(
-                "INSERT INTO app_settings(key, value) VALUES ('lan_sync_passcode', 'ABC123'), ('lan_sync_enabled', '1')"
-            )
-            connection.execute(
-                "INSERT INTO sync_paired_devices(device_id, pairing_token_hash) VALUES ('device-1', 'hash')"
-            )
             connection.commit()
         (self.data / "uploads" / "source.docx").write_bytes(b"uploaded-document")
         (self.data / "question_banks" / "pkg-v1").mkdir(parents=True, exist_ok=True)
@@ -149,7 +142,6 @@ class BackupRestoreTests(unittest.TestCase):
         }, ensure_ascii=True))
         with closing(self.database.connect()) as connection:
             self.assertEqual(connection.execute("SELECT title FROM papers").fetchone()["title"], "2026 Test Paper")
-            self.assertIsNone(connection.execute("SELECT value FROM app_settings WHERE key = 'lan_sync_passcode'").fetchone())
 
     def test_shareable_backup_strips_keys_and_lan_pairing(self) -> None:
         snapshot = self.backup.create_local_snapshot(kind="manual", include_keys=False)
@@ -167,8 +159,6 @@ class BackupRestoreTests(unittest.TestCase):
         try:
             self.assertIsNone(connection.execute("SELECT api_key_encrypted FROM ai_profiles").fetchone()[0])
             self.assertIsNone(connection.execute("SELECT api_key_encrypted FROM ai_settings").fetchone()[0])
-            self.assertEqual(connection.execute("SELECT COUNT(*) FROM app_settings WHERE key LIKE 'lan_sync_%'").fetchone()[0], 0)
-            self.assertEqual(connection.execute("SELECT COUNT(*) FROM sync_paired_devices").fetchone()[0], 0)
         finally:
             connection.close()
 

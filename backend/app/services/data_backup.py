@@ -103,12 +103,6 @@ def _snapshot_database(target: Path, *, strip_keys: bool) -> None:
     finally:
         source.close()
     try:
-        # LAN pairing tokens/identity are machine-local and are never restored.
-        destination.execute("DELETE FROM app_settings WHERE key LIKE 'lan_sync_%'")
-        if destination.execute(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sync_paired_devices'"
-        ).fetchone():
-            destination.execute("DELETE FROM sync_paired_devices")
         if strip_keys:
             for table in ("ai_profiles", "ai_settings"):
                 columns = {

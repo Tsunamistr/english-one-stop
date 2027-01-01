@@ -945,6 +945,15 @@
 - **改名但不合并**：题库分享入口/按钮/提示统一改为「题库包 / bank package」（`导入题库包 / Import bank package`、`Export question bank` 导出 `.zip`、校验提示与发布提示去除 ESQ）；整卷导入链路保持独立，标题/说明/控件统一改为「整卷包 / paper pack」（`导入整卷包 / Import paper pack`、`整卷包直接导入`、`Paper pack`），`docs/paper-package-format.md`、`SubjectiveView`、`apiErrorText` 等同步改名；未合并两条导入链路。
 - **验证**：`pnpm build` 通过；`python -m unittest tests.test_bank_pack tests.test_pack_stage tests.test_bundled_banks tests.test_lan_question_banks` 18 项通过（覆盖 zip 导入/发布/导出往返、旧 ESQ 与恶意 zip 拒绝、暂存恢复、内置题库安装与局域网共享）；全量 `python -m unittest discover -s tests` 除 `test_updates.UpdateSecurityTests.test_download_writes_receipt_without_source_url`（本机既有版本号/测试夹具不匹配，与本次改动无关）外通过。临时数据副本 + 临时后端 8792 + Chrome CDP 实测导入页只显示 `Import bank package / Paper pack`、无 ESQ 文案；`/settings/updates` 只剩 App updates、无远程题库目录；截图 `51-import-page-zip-pack.png`、`52-updates-settings-no-remote-catalog.png`。临时目录与浏览器已清理，真实库未写入。
 
+### 第八十八轮补充六：剥离局域网同步 / TLS 配对 / 题库共享（2027-01-01）
+
+- **移除范围**：删除整个局域网同步与题库共享子系统，不再保留原项目的 LAN 设备配对、同步协议、TLS 主机、mDNS 发现与局域网题库分享功能：
+  - 后端删除 `routers/sync.py`、`services/sync.py`、`sync_versions.py`、`sync_permissions.py`、`lan_question_banks.py`、`model_key_sync.py`、`model_snapshot.py`、`lan_sync_host.py`、`lan_tls_host.py`、`lan_tls.py`、`lan_discovery.py`、`lan_addresses.py`；`main.py` 移除 sync 路由注册；`run_app.py` 移除同步主机启停钩子；`config.py` 移除 `LAN_SYNC_PORT/LAN_TLS_PORT`；`schemas.py` 移除 LAN 同步模型与大小限制；`data_backup.py` 移除 LAN 配对清理；`requirements.txt` 移除 `zeroconf` / `ifaddr`。
+  - 数据库 `_run_migrations` 保留本地业务实际使用的 `sync_id` / `updated_at` 列补列（原由 sync 模块代管），确保旧库与测试库兼容。
+  - 前端删除 `SyncSettingsView.vue`、`LanPairedDevices.vue`、`LanQuestionBankSharing.vue`；移除 `/settings/sync` 路由、`SettingsHubView` 的设备同步入口（底部备份提示改指备份与恢复页）。
+  - 删除 `tests/test_lan_*.py`、`test_sync*.py`、`test_model_snapshot.py`、`test_vocabulary_sync_enrichment.py` 等局域网/同步测试，并对 `test_run_app.py`、`test_backup.py`、`test_model_keys.py`、`test_public_config.py`、`test_daily_study_port.py`、`test_practice_snapshots.py` 做相应精简。
+- **验证**：`pnpm build` 通过；`python -m unittest discover -s tests` 343 项通过（2 项按环境跳过），仅 `test_updates.UpdateSecurityTests.test_download_writes_receipt_without_source_url` 为既有版本夹具问题（`versionCode` 4 不大于当前 4）继续失败，与本次改动无关。
+
 ## 构建
 
 在 `frontend` 目录执行：

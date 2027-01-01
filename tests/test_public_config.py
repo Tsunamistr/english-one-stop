@@ -10,10 +10,7 @@ from backend.app import config
 
 
 class PublicConfigTests(unittest.TestCase):
-    def test_public_ports_do_not_collide_with_internal(self):
-        from backend.app import lan_sync_host, lan_tls_host
-        self.assertEqual(lan_sync_host.LAN_SYNC_PORT, 8776)
-        self.assertEqual(lan_tls_host.LAN_TLS_PORT, 8777)
+    def test_public_variant_is_stable(self):
         self.assertEqual(config.APP_VARIANT, 'public')
 
     def test_source_data_path_is_unchanged(self):

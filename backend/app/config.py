@@ -7,8 +7,6 @@ from pathlib import Path
 
 APP_DATA_DIR_NAME = "EnglishPracticeMachinePublic"
 APP_VARIANT = "public"
-LAN_SYNC_PORT = 8776
-LAN_TLS_PORT = 8777
 DATA_DIR_ENV = "ENGLISH_PRACTICE_DATA_DIR"
 SOURCE_ROOT = Path(__file__).resolve().parents[2]
 ROOT_DIR = Path(getattr(sys, "_MEIPASS", SOURCE_ROOT)).resolve()
