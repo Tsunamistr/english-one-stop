@@ -33,16 +33,7 @@
 - 本仓库在原项目之上的新增与改动（离线词典与 FSRS 单词学习、外刊阅读、主观题 AI 判分、备份恢复、主页登录统计、界面重做等）由 [Tsunamistr](https://github.com/Tsunamistr) 维护，详见 [QUIET_DESK.md](QUIET_DESK.md)。
 - 代码继续以 **GPL-3.0-only** 许可发布，完整条款见 [LICENSE](LICENSE)；第三方组件与题库内容许可见 [NOTICE.md](NOTICE.md)。
 
-> 下方“下载 1.0.1”中的 Windows / Android 安装包链接指向原作者发布的旧版本，**不包含本仓库的改动**。当前仓库版本请通过源码运行（见 [QUIET_DESK.md](QUIET_DESK.md) 与 `start-dev.ps1` / `open-quiet-desk-dev.ps1`）。
-
-## 下载 1.0.1
-
-| 平台 | 版本 | 获取方式 |
-| --- | --- | --- |
-| Windows 10 / 11 | 1.0.1 | [安装包](https://github.com/wssfk12138/english-multiple-choice-practice-machine/releases/download/v1.0.1/EnglishPracticeMachinePublic-1.0.1-Setup.exe) · [免安装 ZIP](https://github.com/wssfk12138/english-multiple-choice-practice-machine/releases/download/v1.0.1/english-practice-machine-windows.zip) |
-| Android 手机 / 平板 | 1.0.1 | [下载 APK](https://github.com/wssfk12138/android-english-multiple-choice-practice-machine/releases/download/v1.0.1/english-practice-machine-android-1.0.1.apk) · [Android README](https://github.com/wssfk12138/android-english-multiple-choice-practice-machine) |
-
-> **1.0.1 修复**：在计时模式、听力单元且尚未作答时退出练习，确认“继续退出”后页面会停留在原处、无法离开。现在可以正常返回题库，Windows 与 Android 两端均已修复。
+> 本仓库是 Windows 桌面衍生版本，不含 Android 客户端。当前版本请通过源码运行（见 [QUIET_DESK.md](QUIET_DESK.md) 与 `start-dev.ps1` / `open-quiet-desk-dev.ps1`），Windows 发布包可在 [本仓库 Releases](https://github.com/Tsunamistr/english-one-stop/releases) 查看。
 
 覆盖安装会保留本地题库、练习记录和模型配置。应用内检查更新会先核对文件大小与 SHA-256，再启动安装程序。
 
@@ -484,25 +475,9 @@ corepack pnpm run build
 
 代码贡献遵循 GPL-3.0-only。题库内容不自动继承代码许可证，必须以题库包内的来源与许可声明为准。
 
-<a id="sponsor"></a>
-<h2><img src="docs/assets/fastai-icon.png" alt="FastAI 图标" height="40" valign="middle"> FastAI 模型赞助商</h2>
-
-如果你正在寻找稳定、实惠的 AI 模型中转服务，可以看看 [FastAI](https://www.fastaitoken.com/register?aff=BF9KNKFHX725&promo=WSSFK&utm=english-multiple-choice-practice-machine)。它支持 DeepSeek、GLM、Kimi、GPT、Claude 等模型，也提供图片与视频生成能力；国模分组采用大厂自部署模型，注册即送 3 美元体验金。
-
-通过上方链接注册或充值，作者会获得返利，用于继续维护本项目。
-
-<a href="https://www.fastaitoken.com/register?aff=BF9KNKFHX725&amp;promo=WSSFK&amp;utm=english-multiple-choice-practice-machine"><img src="docs/assets/fastai-register.svg" alt="FastAI 点击注册" height="18"></a> · [中转站新手帮助文档](https://github.com/wssfk12138/fastaitoken-beginner-guide)
-
-<a id="support"></a>
-<h2>赞助本项目<br><sub><sup>如果它帮你省下了一点整理题库的时间，欢迎请作者喝杯咖啡。</sup></sub></h2>
-
-<p align="center">
-  <img src="docs/assets/wechat-sponsor.png" alt="微信赞赏码" width="360">
-</p>
-
 ## 作者与许可证
 
-作者与维护者：**往事随风k**
+维护者：**Tsunamistr**（原项目作者：**往事随风k**，见 [AUTHORS.md](AUTHORS.md)）
 
 程序代码以 [GNU General Public License v3.0 only](LICENSE) 发布。版权与第三方依赖说明见 [AUTHORS.md](AUTHORS.md) 和 [NOTICE.md](NOTICE.md)。
 

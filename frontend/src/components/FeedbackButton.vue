@@ -7,7 +7,7 @@ const { t } = useUiLanguage()
 </script>
 
 <template>
-  <a class="button secondary feedback-link" :href="COMMUNITY_LINKS.qq" :aria-label="t('Send feedback (QQ group 1012639381)', '问题反馈（QQ 群 1012639381）')" :title="t('QQ group 1012639381', 'QQ 群 1012639381')">
+  <a class="button secondary feedback-link" :href="COMMUNITY_LINKS.issues" target="_blank" rel="noopener noreferrer" :aria-label="t('Report an issue on GitHub', '在 GitHub 提交问题反馈')" :title="t('Report an issue on GitHub', '在 GitHub 提交问题反馈')">
     <MessageCircle :size="16" aria-hidden="true" /><span>{{ t('Send feedback', '问题反馈') }}</span>
   </a>
 </template>

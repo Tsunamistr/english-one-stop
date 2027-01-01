@@ -33,16 +33,7 @@ This repository ([Tsunamistr/english-one-stop](https://github.com/Tsunamistr/eng
 - Additions and changes in this repository (offline dictionary and FSRS word study, RSS reading, subjective-exam AI grading, backup/restore, home check-in statistics, visual refresh, etc.) are maintained by [Tsunamistr](https://github.com/Tsunamistr); see [QUIET_DESK.md](QUIET_DESK.md).
 - The code remains licensed under **GPL-3.0-only** — see [LICENSE](LICENSE) for the full terms and [NOTICE.md](NOTICE.md) for third-party components and question-bank content notices.
 
-> The Windows / Android installers under “Download 1.0.1” below link to the original author's older releases and **do not include this repository's changes**. To run the current code, start from source (see [QUIET_DESK.md](QUIET_DESK.md) and `start-dev.ps1` / `open-quiet-desk-dev.ps1`).
-
-## Download 1.0.1
-
-| Platform | Version | Get it |
-| --- | --- | --- |
-| Windows 10 / 11 | 1.0.1 | [Installer](https://github.com/wssfk12138/english-multiple-choice-practice-machine/releases/download/v1.0.1/EnglishPracticeMachinePublic-1.0.1-Setup.exe) · [Portable ZIP](https://github.com/wssfk12138/english-multiple-choice-practice-machine/releases/download/v1.0.1/english-practice-machine-windows.zip) |
-| Android phone / tablet | 1.0.1 | [APK](https://github.com/wssfk12138/android-english-multiple-choice-practice-machine/releases/download/v1.0.1/english-practice-machine-android-1.0.1.apk) · [Android README](https://github.com/wssfk12138/android-english-multiple-choice-practice-machine) |
-
-> **Fixed in 1.0.1:** leaving an unanswered listening unit while the timer was active could keep the practice page open after confirming “continue exiting”. It now returns to the bank on both Windows and Android.
+> This repository is a Windows desktop derivative without an Android client. Run the current version from source (see [QUIET_DESK.md](QUIET_DESK.md) and `start-dev.ps1` / `open-quiet-desk-dev.ps1`); see [this repository's Releases](https://github.com/Tsunamistr/english-one-stop/releases) for Windows builds.
 
 Updating in place keeps local banks, practice history, and model profiles. The in-app updater verifies size and SHA-256 before starting the installer.
 
@@ -442,25 +433,9 @@ Code, parser fixes, UI improvements, and legally shareable zip bank packages pac
 
 Code contributions follow GPL-3.0-only. Question-bank content does not automatically inherit the code license; use the `license` and `source` declarations in each zip bank packages `manifest.json`.
 
-<a id="sponsor"></a>
-<h2><img src="docs/assets/fastai-icon.png" alt="FastAI icon" height="40" valign="middle"> FastAI model sponsor</h2>
-
-[FastAI](https://www.fastaitoken.com/register?aff=BF9KNKFHX725&promo=WSSFK&utm=english-multiple-choice-practice-machine) provides an AI model gateway with models including DeepSeek, GLM, Kimi, GPT, and Claude, plus image and video generation. The provider describes its Chinese-model groups as self-hosted deployments and advertises US$3 in trial credit on registration.
-
-The author receives referral compensation when you register or purchase through the links above. This supports project maintenance.
-
-<a href="https://www.fastaitoken.com/register?aff=BF9KNKFHX725&amp;promo=WSSFK&amp;utm=english-multiple-choice-practice-machine"><img src="docs/assets/fastai-register.svg" alt="FastAI sign up" height="18"></a> · [relay beginner guide](https://github.com/wssfk12138/fastaitoken-beginner-guide)
-
-<a id="support"></a>
-<h2>Support this project<br><sub><sup>If it saved you some time organising question banks, you can buy the author a coffee.</sup></sub></h2>
-
-<p align="center">
-  <img src="docs/assets/wechat-sponsor.png" alt="WeChat sponsor QR code" width="360">
-</p>
-
 ## Author and license
 
-Author and maintainer: **往事随风k**
+Maintainer: **Tsunamistr** (original project author: **往事随风k**, see [AUTHORS.md](AUTHORS.md))
 
 The program code is released under the [GNU General Public License v3.0 only](LICENSE). See [AUTHORS.md](AUTHORS.md) and [NOTICE.md](NOTICE.md) for authorship and third-party notices.
 

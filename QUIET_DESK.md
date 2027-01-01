@@ -945,6 +945,15 @@
 - **改名但不合并**：题库分享入口/按钮/提示统一改为「题库包 / bank package」（`导入题库包 / Import bank package`、`Export question bank` 导出 `.zip`、校验提示与发布提示去除 ESQ）；整卷导入链路保持独立，标题/说明/控件统一改为「整卷包 / paper pack」（`导入整卷包 / Import paper pack`、`整卷包直接导入`、`Paper pack`），`docs/paper-package-format.md`、`SubjectiveView`、`apiErrorText` 等同步改名；未合并两条导入链路。
 - **验证**：`pnpm build` 通过；`python -m unittest tests.test_bank_pack tests.test_pack_stage tests.test_bundled_banks tests.test_lan_question_banks` 18 项通过（覆盖 zip 导入/发布/导出往返、旧 ESQ 与恶意 zip 拒绝、暂存恢复、内置题库安装与局域网共享）；全量 `python -m unittest discover -s tests` 除 `test_updates.UpdateSecurityTests.test_download_writes_receipt_without_source_url`（本机既有版本号/测试夹具不匹配，与本次改动无关）外通过。临时数据副本 + 临时后端 8792 + Chrome CDP 实测导入页只显示 `Import bank package / Paper pack`、无 ESQ 文案；`/settings/updates` 只剩 App updates、无远程题库目录；截图 `51-import-page-zip-pack.png`、`52-updates-settings-no-remote-catalog.png`。临时目录与浏览器已清理，真实库未写入。
 
+### 第八十八轮补充八：清理原作者专属链接、更新通道与赞助内容（2027-01-01）
+
+- **更新通道切换到本仓库**：`backend/app/services/updates.py` 新增 `RELEASE_REPOSITORY = "Tsunamistr/english-one-stop"`，默认清单地址与 GitHub Release 校验前缀改为本仓库；同步更新 `docs/release-windows.md`、`tests/test_updates.py`、`tests/test_official_update_policy.py`，并将 `test_updates` 中过期的版本夹具改为高于当前版本的版本号（修复原有的 `test_download_writes_receipt_without_source_url` 失败）。
+- **社区与反馈链接**：`frontend/src/services/communityLinks.ts` 改为本仓库 GitHub 与本仓库 Issues；`FeedbackButton.vue`、`CommunityLinks.vue` 使用 Issues 链接；`HelpView.vue` 与 `SettingsHubView.vue` 中指向小黑盒社区帖子（`xiaoheihe.cn`）的反馈链接改为 GitHub Issues；删除 QQ 群号 `1012639381` 相关文案。
+- **元数据与安装器**：`frontend/package.json`、`frontend/index.html` 的作者元数据与 `packaging/windows/installer.iss` 的 `AppPublisher` 改为 `Tsunamistr`。
+- **README 与资源**：移除 README 中指向原作者发布包的 1.0.1 下载表（替换为本仓库 Releases / 源码运行说明）、删除 FastAI 返利推广与微信赞赏码段落及对应 `docs/assets/fastai-*`、`wechat-sponsor.png` 图片；页脚维护者改为 Tsunamistr，并保留顶部与 `AUTHORS.md` / `NOTICE.md` 中的 GPL 署名与原作者版权声明；`NOTICE.md` 的旧 ESQ 措辞改为 `.zip` 题库包。
+- **遗留清理**：删除上一轮遗漏的 `examples/remote-catalog/`（旧远程题库目录示例）；更新 `frontend/package.json` 移除已失效的 `test:remote-question-banks` 脚本。
+- **验证**：`pnpm build` 通过；`python -m unittest discover -s tests` 共 263 项全部通过（1 项环境跳过）。
+
 ### 第八十八轮补充七：移除旧文档导入链路，整卷导入统一走 AI 识图 / 整卷包（2027-01-01）
 
 - **删除旧文档导入后端**：删除 `routers/imports.py`、`services/docx_parser.py`、`services/import_assist.py`、`services/docx_numbering.py`、`services/exam_templates.py`、`services/question_labeling.py`；`main.py` 移除 imports 路由与作者 contact 字段；`routers/ai.py` 移除智能标注与草稿校正接口；`schemas.py` 清理对应请求模型；`database.py` 移除未再使用的标注运行表定义（保留 `question_ai_labels` 供题库包标签与错题分析复用）。

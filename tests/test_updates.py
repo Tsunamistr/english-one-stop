@@ -29,9 +29,9 @@ def manifest_for(payload: bytes = b"abc") -> dict:
     return {
         "schemaVersion": 1,
         "windows": {
-            "versionName": "1.0.2",
-            "versionCode": 4,
-            "packageUrl": "https://github.com/wssfk12138/english-multiple-choice-practice-machine/releases/download/v1.0.2/app.exe",
+            "versionName": "9.9.9",
+            "versionCode": 999,
+            "packageUrl": "https://github.com/Tsunamistr/english-one-stop/releases/download/v1.0.2/app.exe",
             "packageSize": len(payload),
             "packageSha256": hashlib.sha256(payload).hexdigest(),
             "packageType": "exe",

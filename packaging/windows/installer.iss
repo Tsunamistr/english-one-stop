@@ -15,7 +15,7 @@
 AppId={{47A53D08-77DB-46D4-AB5B-5B52EA435C2F}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppPublisher=往事随风k
+AppPublisher=Tsunamistr
 DefaultDirName={localappdata}\Programs\EnglishPracticeMachinePublic
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes

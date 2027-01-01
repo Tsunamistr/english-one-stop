@@ -13,9 +13,10 @@ import {
   type DiagnosticEntry,
 } from '../platform/diagnostics'
 import { useUiLanguage } from '../services/uiLanguage'
+import { COMMUNITY_LINKS } from '../services/communityLinks'
 
 const { t, uiLanguage } = useUiLanguage()
-const feedbackUrl = 'https://api.xiaoheihe.cn/v3/bbs/app/api/web/share?h_camp=link&h_src=YXBwX3NoYXJl&link_id=0ad4723fda0b'
+const feedbackUrl = COMMUNITY_LINKS.issues
 const entries = ref<DiagnosticEntry[]>(listDiagnosticEntries())
 const notice = ref('')
 const error = ref('')

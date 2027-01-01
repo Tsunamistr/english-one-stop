@@ -20,8 +20,9 @@ try:
 except ValueError:
     CURRENT_VERSION_CODE = 4
 
+RELEASE_REPOSITORY = "Tsunamistr/english-one-stop"
 OFFICIAL_MANIFEST_URL = (
-    "https://github.com/wssfk12138/english-multiple-choice-practice-machine"
+    f"https://github.com/{RELEASE_REPOSITORY}"
     "/releases/latest/download/windows-update.json"
 )
 UPDATE_DIR = DATA_DIR / "updates"
@@ -51,7 +52,7 @@ def _validate_update_url(raw: Any, *, redirect: bool = False) -> str:
     host = parsed.hostname.lower()
     if host == "github.com":
         path = urllib.parse.unquote(parsed.path)
-        prefix = "/wssfk12138/english-multiple-choice-practice-machine/releases/"
+        prefix = f"/{RELEASE_REPOSITORY}/releases/"
         if (not path.startswith((prefix + "download/", prefix + "latest/download/"))
                 or any(part in (".", "..") for part in path.split("/")) or "\\" in path):
             raise UpdateError("更新地址必须属于本项目的 GitHub Release")

@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.2",
   "description": "英语一站式 · One-stop English learning (listening, reading, writing, vocabulary and AI review)",
-  "author": "往事随风k",
+  "author": "Tsunamistr",
   "license": "GPL-3.0-only",
   "packageManager": "pnpm@11.9.0",
   "type": "module",

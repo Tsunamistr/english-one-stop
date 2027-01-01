@@ -17,8 +17,8 @@ function detail(id,variant){return {...member(id),daily_study_identity:'syntheti
 function api(url,method,variant){
  const u=new URL(url,'http://local'),p=u.pathname.slice(4)
  if(p==='/papers')return [{id:1,title:'合成长标题试卷：保留阅读尺度和卡片操作关系',subject:'英语一',unit_count:1,question_count:5,status:'published'}]
- if(p==='/updates/settings')return {manifest_url:'https://github.com/wssfk12138/english-multiple-choice-practice-machine/releases/latest/download/windows-update.json',question_bank_catalog_url:'https://example.org/catalog.json',current_version:'test',current_version_code:1}
- if(p==='/updates/status')return {currentVersion:'test',currentVersionCode:1,manifestUrl:'https://github.com/wssfk12138/english-multiple-choice-practice-machine/releases/latest/download/windows-update.json'}
+ if(p==='/updates/settings')return {manifest_url:'https://github.com/Tsunamistr/english-one-stop/releases/latest/download/windows-update.json',question_bank_catalog_url:'https://example.org/catalog.json',current_version:'test',current_version_code:1}
+ if(p==='/updates/status')return {currentVersion:'test',currentVersionCode:1,manifestUrl:'https://github.com/Tsunamistr/english-one-stop/releases/latest/download/windows-update.json'}
  if(p==='/remote-question-banks/settings')return {question_bank_catalog_url:'https://example.org/catalog.json'}
  if(p==='/updates/question-banks/check'||p==='/remote-question-banks/check')return {catalogVersion:1,packages:[{packageId:'synthetic',contentVersion:'test',title:'合成长题库标题：校验后仍只建立草稿',years:[2026],size:1024,license:'Synthetic fixture'}]}
  if(p==='/question-bank-profiles')return profiles
@@ -116,7 +116,7 @@ for(const [index,root] of roots.entries()){
   await shot('model-parity-'+size.width)
   await page.goto(origin+'/settings/updates');await page.locator('#question-banks').waitFor();await noOverflow('updates-parity-'+size.width)
   assert.equal(await page.getByRole('heading',{name:'更新与远程题库',exact:true}).count(),1);assert.equal(await page.getByRole('heading',{name:'程序更新',exact:true}).count(),1);assert.equal(await page.locator('.feedback-link').count(),1)
-  assert.equal(await page.locator('.github-link').getAttribute('href'),'https://github.com/wssfk12138/english-multiple-choice-practice-machine')
+  assert.equal(await page.locator('.github-link').getAttribute('href'),'https://github.com/Tsunamistr/english-one-stop')
   const buttons=await page.locator('.update-community .button').evaluateAll(es=>es.filter(e=>e.classList.contains('feedback-link')||e.classList.contains('github-link')).map(e=>e.getBoundingClientRect().toJSON()))
   assert.ok(Math.abs(buttons[0].height-buttons[1].height)<=2,'feedback and GitHub equal height')
   if(size.width>=1205)assert.ok(Math.abs(buttons[0].top-buttons[1].top)<=2,'feedback and GitHub same row')

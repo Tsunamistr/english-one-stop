@@ -22,7 +22,7 @@ zip 与更新清单两个资产。
    - `release_notes`：本版更新说明（≤6000 字符）。
 3. 发布完成后：
    - 用浏览器访问
-     `https://github.com/wssfk12138/english-multiple-choice-practice-machine/releases/latest/download/windows-update.json`
+     `https://github.com/Tsunamistr/english-one-stop/releases/latest/download/windows-update.json`
      确认清单可读且字段正确；
    - 下载 zip 抽验：`packageSha256` 与清单一致、解压后 `frontend/dist/index.html`
      存在、按 README 安装可启动；

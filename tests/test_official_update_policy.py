@@ -4,7 +4,7 @@ import unittest
 import urllib.request
 from backend.app.services import updates
 
-OFFICIAL = "https://github.com/wssfk12138/english-multiple-choice-practice-machine/releases/download/v0.1.1/app.exe"
+OFFICIAL = "https://github.com/Tsunamistr/english-one-stop/releases/download/v0.1.1/app.exe"
 
 
 class OfficialUpdatePolicyTests(unittest.TestCase):
@@ -13,12 +13,12 @@ class OfficialUpdatePolicyTests(unittest.TestCase):
         self.assertEqual(validate(OFFICIAL), OFFICIAL)
         for value in [
             "https://github.com/other/repo/releases/download/v1/app.exe",
-            OFFICIAL.replace("practice-machine/releases", "practice-machine-evil/releases"),
+            OFFICIAL.replace("english-one-stop/releases", "english-one-stop-evil/releases"),
             OFFICIAL.replace("github.com/", "github.com.evil/"),
-            "https://github.com/wssfk12138/english-multiple-choice-practice-machine/releases/download/../../../../other/repo/app.exe",
-            "https://github.com/wssfk12138/english-multiple-choice-practice-machine/releases/download/%2e%2e/other.exe",
+            "https://github.com/Tsunamistr/english-one-stop/releases/download/../../../../other/repo/app.exe",
+            "https://github.com/Tsunamistr/english-one-stop/releases/download/%2e%2e/other.exe",
             "https://release-assets.githubusercontent.com/arbitrary.exe",
-            "https://github.com:invalid/wssfk12138/release.exe",
+            "https://github.com:invalid/Tsunamistr/english-one-stop/release.exe",
             OFFICIAL.replace("https:", "http:"),
         ]:
             with self.subTest(value=value), self.assertRaises(updates.UpdateError):
