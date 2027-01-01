@@ -1,4 +1,5 @@
-﻿from __future__ import annotations
+﻿"""Lightweight `.zip` question-bank package: manifest.json + bank.json + optional assets/."""
+from __future__ import annotations
 
 import base64
 import hashlib
@@ -14,6 +15,8 @@ from typing import Any
 from ..config import QUESTION_BANK_DIR, SUBJECTIVE_IMAGE_DIR
 
 
+PACK_FORMAT = "english-one-stop.bank-pack"
+PACK_VERSION = 1
 MAX_PACKAGE_BYTES = 2 * 1024 * 1024 * 1024
 MAX_UNPACKED_BYTES = 4 * 1024 * 1024 * 1024
 MAX_FILES = 1000
@@ -21,7 +24,7 @@ MAX_JSON_BYTES = 20 * 1024 * 1024
 MAX_TEXT_LENGTH = 100_000
 EXTERNAL_KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{2,199}$")
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
-ALLOWED_ROOTS = {"manifest.json", "papers", "answers", "labels", "assets", "subjective", "LICENSE.txt", "README.md"}
+ALLOWED_ROOTS = {"manifest.json", "bank.json", "assets"}
 ALLOWED_ASSET_TYPES = {
     "image/png",
     "image/jpeg",
@@ -45,10 +48,10 @@ ALLOWED_ASSET_EXTENSIONS = {
 }
 
 
-class EsqValidationError(ValueError):
+class BankPackError(ValueError):
     def __init__(self, details: list[dict[str, str]]) -> None:
         self.details = details
-        super().__init__("ESQ 题库包校验失败")
+        super().__init__("题库包校验失败")
 
 
 def _error(details: list[dict[str, str]], path: str, reason: str) -> None:
@@ -78,11 +81,12 @@ def _safe_member(name: str) -> str:
     if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
         raise ValueError(f"非法压缩包路径：{name}")
     normalized = str(path)
-    root = normalized.split("/", 1)[0]
-    if root not in ALLOWED_ROOTS:
-        raise ValueError(f"压缩包包含不允许的顶层目录：{root}")
-    if normalized.lower().endswith((".exe", ".dll", ".bat", ".cmd", ".ps1", ".js", ".vbs", ".html", ".htm")):
+    if normalized in {"manifest.json", "bank.json"}:
+        return normalized
+    if not normalized.startswith("assets/"):
         raise ValueError(f"压缩包包含不允许的文件：{name}")
+    if path.suffix.lower() not in ALLOWED_ASSET_EXTENSIONS:
+        raise ValueError(f"资源文件类型不允许：{name}")
     return normalized
 
 
@@ -236,61 +240,6 @@ def _question_hash(
 
     payload = json.dumps(normalize_json_numbers(canonical), ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
-
-
-def _validate_asset_index(
-    archive: zipfile.ZipFile,
-    raw: dict[str, Any],
-    details: list[dict[str, str]],
-) -> dict[str, dict[str, Any]]:
-    assets = raw.get("assets", [])
-    if not isinstance(assets, list):
-        _error(details, "assets/index.json.assets", "必须是数组")
-        return {}
-    result: dict[str, dict[str, Any]] = {}
-    for index, item in enumerate(assets):
-        path = f"assets/index.json.assets[{index}]"
-        if not isinstance(item, dict):
-            _error(details, path, "资源记录必须是对象")
-            continue
-        asset_id = _key(item.get("assetId"), f"{path}.assetId", details)
-        asset_path = item.get("path")
-        if not isinstance(asset_path, str):
-            _error(details, f"{path}.path", "必须是字符串")
-            continue
-        try:
-            asset_path = _safe_member(asset_path)
-        except ValueError as error:
-            _error(details, f"{path}.path", str(error))
-            continue
-        if Path(asset_path).suffix.lower() not in ALLOWED_ASSET_EXTENSIONS:
-            _error(details, f"{path}.path", "资源扩展名不受支持")
-        media_type = item.get("mediaType")
-        if media_type not in ALLOWED_ASSET_TYPES:
-            _error(details, f"{path}.mediaType", "不支持的媒体类型")
-        sha256 = item.get("sha256")
-        if not isinstance(sha256, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", sha256):
-            _error(details, f"{path}.sha256", "必须是 64 位 SHA-256")
-        if asset_id in result:
-            _error(details, f"{path}.assetId", "资源 ID 重复")
-            continue
-        try:
-            data = _read_member(archive, asset_path, limit=50 * 1024 * 1024)
-        except (KeyError, ValueError) as error:
-            _error(details, f"{path}.path", str(error))
-            continue
-        if sha256 and hashlib.sha256(data).hexdigest().lower() != str(sha256).lower():
-            _error(details, f"{path}.sha256", "文件校验和不匹配")
-        if media_type in ALLOWED_ASSET_TYPES and not _validate_asset_signature(media_type, data):
-            _error(details, f"{path}.mediaType", "文件头与声明的媒体类型不匹配")
-        result[asset_id] = {
-            **item,
-            "assetId": asset_id,
-            "path": asset_path,
-            "mediaType": media_type,
-            "bytes": len(data),
-        }
-    return result
 
 
 def _validate_paper(
@@ -475,122 +424,126 @@ def _validate_paper(
     }
 
 
-def load_esq_package(path: Path) -> dict[str, Any]:
-    if path.stat().st_size > MAX_PACKAGE_BYTES:
-        raise EsqValidationError([{"path": "file", "reason": "ESQ 文件超过 2 GiB"}])
-    if not zipfile.is_zipfile(path):
-        raise EsqValidationError([{"path": "file", "reason": "不是有效的 ESQ/ZIP 文件"}])
-    details: list[dict[str, str]] = []
-    try:
-        with zipfile.ZipFile(path) as archive:
-            infos = archive.infolist()
-            if len(infos) > MAX_FILES:
-                _error(details, "archive", "文件数量超过 1000")
-            total_size = 0
-            member_names: set[str] = set()
-            for info in infos:
-                try:
-                    name = _safe_member(info.filename)
-                except ValueError as error:
-                    _error(details, f"archive.{info.filename}", str(error))
-                    continue
-                if name in member_names:
-                    _error(details, f"archive.{name}", "压缩包路径重复")
-                member_names.add(name)
-                total_size += info.file_size
-                if info.flag_bits & 0x1:
-                    _error(details, f"archive.{name}", "不允许加密 ZIP")
-                if info.compress_size and info.file_size / info.compress_size > 100:
-                    _error(details, f"archive.{name}", "压缩比过高")
-            if total_size > MAX_UNPACKED_BYTES:
-                _error(details, "archive", "解压后总大小超过 4 GiB")
-            if "manifest.json" not in member_names:
-                _error(details, "manifest.json", "缺少 manifest.json")
-            if details:
-                raise EsqValidationError(details)
-            manifest = _read_json(archive, "manifest.json")
-            _validate_manifest(manifest, details)
-            assets: dict[str, dict[str, Any]] = {}
-            if "assets/index.json" in member_names:
-                assets = _validate_asset_index(archive, _read_json(archive, "assets/index.json"), details)
-            package_papers: list[dict[str, Any]] = []
-            seen_paper_keys: set[str] = set()
-            for reference_index, reference in enumerate(manifest.get("papers", [])):
-                ref_path = f"manifest.papers[{reference_index}]"
-                if not isinstance(reference, dict):
-                    _error(details, ref_path, "必须是对象")
-                    continue
-                paper_key = reference.get("paperKey")
-                paper_path = reference.get("path")
-                answer_path = reference.get("answerPath")
-                if paper_key in seen_paper_keys:
-                    _error(details, f"{ref_path}.paperKey", "试卷 ID 重复")
-                    continue
-                seen_paper_keys.add(paper_key)
-                if paper_path not in member_names:
-                    _error(details, f"{ref_path}.path", "题目文件不存在")
-                    continue
-                if answer_path not in member_names:
-                    _error(details, f"{ref_path}.answerPath", "答案文件不存在")
-                    continue
-                paper = _read_json(archive, paper_path)
-                answers = _read_json(archive, answer_path)
-                labels = _read_json(archive, reference["labelPath"]) if reference.get("labelPath") in member_names else None
-                normalized = _validate_paper(paper, reference, answers, labels, assets, details)
-                normalized["subjective"] = _load_subjective_sections(
-                    archive, member_names, reference, f"manifest.papers[{reference_index}]", details
-                )
-                package_papers.append(normalized)
-            if details:
-                raise EsqValidationError(details)
-            return {
-                "manifest": manifest,
-                "papers": package_papers,
-                "assets": assets,
-                "source_path": str(path),
-            }
-    except EsqValidationError:
-        raise
-    except (OSError, zipfile.BadZipFile, KeyError) as error:
-        raise EsqValidationError([{"path": "file", "reason": f"读取 ESQ 失败：{error}"}]) from error
-
-
-def _load_subjective_sections(
+def _validate_pack_assets(
     archive: zipfile.ZipFile,
     member_names: set[str],
-    reference: dict[str, Any],
-    ref_path: str,
+    raw_assets: Any,
+    details: list[dict[str, str]],
+) -> dict[str, dict[str, Any]]:
+    assets: dict[str, dict[str, Any]] = {}
+    if raw_assets is None:
+        return assets
+    if not isinstance(raw_assets, list):
+        _error(details, "bank.assets", "必须是数组")
+        return assets
+    for index, item in enumerate(raw_assets):
+        path = f"bank.assets[{index}]"
+        if not isinstance(item, dict):
+            _error(details, path, "必须是对象")
+            continue
+        asset_id = _key(item.get("assetId"), f"{path}.assetId", details)
+        if asset_id in assets:
+            _error(details, f"{path}.assetId", "资源 ID 重复")
+            continue
+        asset_path = item.get("path")
+        if not isinstance(asset_path, str) or not asset_path:
+            _error(details, f"{path}.path", "必须填写资源路径")
+            continue
+        try:
+            asset_path = _safe_member(asset_path)
+        except ValueError as error:
+            _error(details, f"{path}.path", str(error))
+            continue
+        if not asset_path.startswith("assets/"):
+            _error(details, f"{path}.path", "资源必须位于 assets/ 目录")
+            continue
+        if asset_path not in member_names:
+            _error(details, f"{path}.path", "资源文件不存在")
+            continue
+        media_type = item.get("mediaType")
+        if media_type not in ALLOWED_ASSET_TYPES:
+            _error(details, f"{path}.mediaType", "不支持的媒体类型")
+            continue
+        if PurePosixPath(asset_path).suffix.lower() not in ALLOWED_ASSET_EXTENSIONS:
+            _error(details, f"{path}.path", "资源扩展名不允许")
+            continue
+        try:
+            data = _read_member(archive, asset_path, limit=100 * 1024 * 1024)
+        except ValueError as error:
+            _error(details, f"{path}.path", str(error))
+            continue
+        expected_size = item.get("size")
+        if isinstance(expected_size, int) and expected_size >= 0 and expected_size != len(data):
+            _error(details, f"{path}.size", "文件大小不匹配")
+        actual_sha = hashlib.sha256(data).hexdigest()
+        declared_sha = item.get("sha256")
+        if isinstance(declared_sha, str) and declared_sha:
+            if not re.fullmatch(r"[0-9a-fA-F]{64}", declared_sha):
+                _error(details, f"{path}.sha256", "SHA-256 格式不正确")
+            elif actual_sha.lower() != declared_sha.lower():
+                _error(details, f"{path}.sha256", "文件校验和不匹配")
+        if not _validate_asset_signature(media_type, data):
+            _error(details, f"{path}.mediaType", "文件头与声明的媒体类型不匹配")
+        assets[asset_id] = {
+            "assetId": asset_id,
+            "path": asset_path,
+            "mediaType": media_type,
+            "size": len(data),
+            "sha256": actual_sha,
+            "label": str(item.get("label") or ""),
+            "originalName": str(item.get("originalName") or ""),
+        }
+    return assets
+
+
+def _validate_pack_manifest(manifest: Any, details: list[dict[str, str]]) -> None:
+    if not isinstance(manifest, dict):
+        _error(details, "manifest", "必须是对象")
+        return
+    if manifest.get("format") != PACK_FORMAT:
+        _error(details, "manifest.format", f"必须为 {PACK_FORMAT}")
+    if manifest.get("version") != PACK_VERSION:
+        _error(details, "manifest.version", f"仅支持版本 {PACK_VERSION}")
+    _key(manifest.get("packageId"), "manifest.packageId", details)
+    content_version = manifest.get("contentVersion")
+    if not isinstance(content_version, str) or not SEMVER_RE.fullmatch(content_version):
+        _error(details, "manifest.contentVersion", "必须是语义化版本号")
+    _text(manifest.get("title", ""), "manifest.title", details)
+    _text(manifest.get("subject", ""), "manifest.subject", details, required=False)
+    _text(manifest.get("publisher", ""), "manifest.publisher", details, required=False)
+    if "source" in manifest and not isinstance(manifest.get("source"), dict):
+        _error(details, "manifest.source", "必须是对象")
+
+
+def _load_subjective_items(
+    archive: zipfile.ZipFile,
+    member_names: set[str],
+    rows: Any,
+    path_label: str,
     details: list[dict[str, str]],
 ) -> list[dict[str, Any]]:
-    """Read optional subjective questions exported alongside an ESQ paper."""
-    path = reference.get("subjectivePath")
-    if not isinstance(path, str) or not path:
+    if rows is None:
         return []
-    path_label = f"{ref_path}.subjectivePath"
-    if path not in member_names:
-        _error(details, path_label, "主观题文件不存在")
-        return []
-    try:
-        payload = _read_json(archive, path)
-    except Exception as error:  # noqa: BLE001
-        _error(details, path_label, f"主观题文件读取失败：{error}")
-        return []
-    rows = payload.get("questions") if isinstance(payload, dict) else None
     if not isinstance(rows, list):
-        _error(details, path_label, "questions 必须是数组")
+        _error(details, path_label, "必须是数组")
         return []
     from . import subjective
 
     sections: list[dict[str, Any]] = []
     image_media = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}
     for index, raw in enumerate(rows):
-        item_path = f"{path}.questions[{index}]"
+        item_path = f"{path_label}[{index}]"
         if not isinstance(raw, dict):
             _error(details, item_path, "必须是对象")
             continue
         item = dict(raw)
         image_path = str(item.pop("imagePath", "") or "").strip()
         if image_path:
+            try:
+                image_path = _safe_member(image_path)
+            except ValueError as error:
+                _error(details, f"{item_path}.imagePath", str(error))
+                continue
             if image_path not in member_names:
                 _error(details, f"{item_path}.imagePath", "主观题配图不存在")
                 continue
@@ -632,48 +585,102 @@ def _load_subjective_sections(
     return sections
 
 
-def _validate_manifest(manifest: dict[str, Any], details: list[dict[str, str]]) -> None:
-    if manifest.get("format") != "esq":
-        _error(details, "manifest.format", "必须为 esq")
-    schema_version = manifest.get("schemaVersion", "")
-    if schema_version not in ("1.0", "1.1"):
-        _error(details, "manifest.schemaVersion", "仅支持 ESQ 1.0 / 1.1")
-    _key(manifest.get("packageId"), "manifest.packageId", details)
-    if not isinstance(manifest.get("contentVersion"), str) or not SEMVER_RE.fullmatch(manifest["contentVersion"]):
-        _error(details, "manifest.contentVersion", "必须是语义化版本号")
-    _text(manifest.get("title", ""), "manifest.title", details)
-    _text(manifest.get("subject", ""), "manifest.subject", details)
-    _text(manifest.get("publisher", ""), "manifest.publisher", details)
-    license_data = manifest.get("license")
-    if not isinstance(license_data, dict):
-        _error(details, "manifest.license", "必须是对象")
-    elif not isinstance(license_data.get("notice"), str) or not license_data["notice"].strip():
-        _error(details, "manifest.license.notice", "必须填写使用声明")
-    source = manifest.get("source")
-    if not isinstance(source, dict):
-        _error(details, "manifest.source", "必须是对象")
-    elif not isinstance(source.get("description"), str) or not source["description"].strip():
-        _error(details, "manifest.source.description", "必须填写来源说明")
-    papers = manifest.get("papers")
-    if not isinstance(papers, list) or not papers:
-        _error(details, "manifest.papers", "至少包含一套试卷")
-    if schema_version == "1.1":
-        for index, paper_entry in enumerate(papers):
-            path = f"manifest.papers[{index}]"
-            if not isinstance(paper_entry, dict):
-                continue
-            exam_type = paper_entry.get("examType")
-            if isinstance(exam_type, str) and exam_type not in {"", "cet4", "cet6", "postgraduate_english1", "postgraduate_english2"}:
-                _error(details, f"{path}.examType", "不支持的考试类型")
-            exam_month = paper_entry.get("examMonth")
-            if exam_month is not None and not isinstance(exam_month, int):
-                _error(details, f"{path}.examMonth", "必须是整数")
-            set_number = paper_entry.get("setNumber")
-            if set_number is not None and not isinstance(set_number, int):
-                _error(details, f"{path}.setNumber", "必须是整数")
-            listening_tracks = paper_entry.get("listeningTracks")
-            if listening_tracks is not None and not isinstance(listening_tracks, list):
-                _error(details, f"{path}.listeningTracks", "必须是数组")
+def load_bank_pack(path: Path) -> dict[str, Any]:
+    if path.stat().st_size > MAX_PACKAGE_BYTES:
+        raise BankPackError([{"path": "file", "reason": "题库包文件超过 2 GiB"}])
+    if not zipfile.is_zipfile(path):
+        raise BankPackError([{"path": "file", "reason": "不是有效的 zip 题库包"}])
+    details: list[dict[str, str]] = []
+    try:
+        with zipfile.ZipFile(path) as archive:
+            infos = archive.infolist()
+            if len(infos) > MAX_FILES:
+                _error(details, "archive", "文件数量超过 1000")
+            total_size = 0
+            member_names: set[str] = set()
+            for info in infos:
+                if info.is_dir():
+                    continue
+                try:
+                    name = _safe_member(info.filename)
+                except ValueError as error:
+                    _error(details, f"archive.{info.filename}", str(error))
+                    continue
+                if name in member_names:
+                    _error(details, f"archive.{name}", "压缩包路径重复")
+                member_names.add(name)
+                total_size += info.file_size
+                if info.flag_bits & 0x1:
+                    _error(details, f"archive.{name}", "不允许加密 ZIP")
+                if info.compress_size and info.file_size / info.compress_size > 100:
+                    _error(details, f"archive.{name}", "压缩比过高")
+            if total_size > MAX_UNPACKED_BYTES:
+                _error(details, "archive", "解压后总大小超过 4 GiB")
+            if "manifest.json" not in member_names:
+                _error(details, "manifest.json", "缺少 manifest.json")
+            if "bank.json" not in member_names:
+                _error(details, "bank.json", "缺少 bank.json")
+            if details:
+                raise BankPackError(details)
+            manifest = _read_json(archive, "manifest.json")
+            bank = _read_json(archive, "bank.json")
+            _validate_pack_manifest(manifest, details)
+            if not isinstance(bank, dict):
+                _error(details, "bank.json", "必须是对象")
+                bank = {}
+            raw_papers = bank.get("papers")
+            if not isinstance(raw_papers, list) or not raw_papers:
+                _error(details, "bank.papers", "至少包含一套试卷")
+                raw_papers = []
+            assets = _validate_pack_assets(archive, member_names, bank.get("assets"), details)
+            package_papers: list[dict[str, Any]] = []
+            seen_paper_keys: set[str] = set()
+            for index, raw_paper in enumerate(raw_papers):
+                paper_path = f"bank.papers[{index}]"
+                if not isinstance(raw_paper, dict):
+                    _error(details, paper_path, "必须是对象")
+                    continue
+                paper_key = raw_paper.get("paperKey")
+                if not isinstance(paper_key, str) or not paper_key.strip():
+                    _error(details, f"{paper_path}.paperKey", "必须填写试卷标识")
+                    continue
+                if paper_key in seen_paper_keys:
+                    _error(details, f"{paper_path}.paperKey", "试卷 ID 重复")
+                    continue
+                seen_paper_keys.add(paper_key)
+                answers = raw_paper.get("answers")
+                if not isinstance(answers, dict):
+                    answers = {}
+                labels = raw_paper.get("labels")
+                paper_body = {key: value for key, value in raw_paper.items() if key not in {"answers", "labels", "subjective"}}
+                normalized = _validate_paper(
+                    paper_body,
+                    {"paperKey": paper_key, "year": raw_paper.get("year")},
+                    {"answers": answers},
+                    labels if isinstance(labels, dict) else None,
+                    assets,
+                    details,
+                )
+                normalized["subjective"] = _load_subjective_items(
+                    archive,
+                    member_names,
+                    raw_paper.get("subjective"),
+                    f"{paper_path}.subjective",
+                    details,
+                )
+                package_papers.append(normalized)
+            if details:
+                raise BankPackError(details)
+            return {
+                "manifest": manifest,
+                "papers": package_papers,
+                "assets": assets,
+                "source_path": str(path),
+            }
+    except BankPackError:
+        raise
+    except (OSError, zipfile.BadZipFile, KeyError) as error:
+        raise BankPackError([{"path": "file", "reason": f"读取题库包失败：{error}"}]) from error
 
 
 def build_preview(
@@ -823,7 +830,7 @@ def _label_rows(
             label.get("grammarDependency", "medium"),
             float(label.get("confidence", 0) or 0),
             locked,
-            str(label.get("source", "esq")),
+            str(label.get("source", "bank-pack")),
         ),
     )
     return True, "已导入"
@@ -1265,11 +1272,7 @@ def export_package(
         raise ValueError("没有可导出的正式题库")
     package_suffix = "-".join(str(row["year"]) for row in papers)
     package_id = f"local.english-practice.export.{datetime.now().strftime('%Y%m%d%H%M%S')}"
-    manifest_papers: list[dict[str, Any]] = []
-    paper_files: dict[str, dict[str, Any]] = {}
-    answer_files: dict[str, dict[str, Any]] = {}
-    label_files: dict[str, dict[str, Any]] = {}
-    subjective_paper_files: dict[str, dict[str, Any]] = {}
+    bank_papers: list[dict[str, Any]] = []
     subjective_files: dict[str, bytes] = {}
     has_subjective = False
     asset_payloads: dict[str, tuple[dict[str, Any], bytes]] = {}
@@ -1462,104 +1465,50 @@ def export_package(
                 if image_file.is_file():
                     suffix = Path(image_filename).suffix.lower() or ".png"
                     token = hashlib.sha256(f"{paper_key}:{image_filename}".encode("utf-8")).hexdigest()[:16]
-                    image_path = f"subjective/images/{token}{suffix}"
+                    image_path = f"assets/subjective/{token}{suffix}"
                     item["imagePath"] = image_path
                     subjective_files[image_path] = image_file.read_bytes()
             subjective_items.append(item)
         has_subjective = has_subjective or bool(subjective_items)
-        subjective_path = ""
-        if subjective_items:
-            subjective_token = hashlib.sha256(paper_key.encode("utf-8")).hexdigest()[:12]
-            subjective_path = f"subjective/{subjective_token}.json"
-            subjective_paper_files[subjective_path] = {
-                "paperKey": paper_key,
-                "questions": subjective_items,
-            }
-        paper_path = f"papers/{paper_row['year']}.json"
-        answer_path = f"answers/{paper_row['year']}.json"
-        reference = {
-            "paperKey": paper_key,
-            "year": paper_row["year"],
-            "path": paper_path,
-            "answerPath": answer_path,
+        paper_record = {
+            **paper_data,
+            "answers": answers,
+            "subjective": subjective_items,
         }
-        if subjective_path:
-            reference["subjectivePath"] = subjective_path
-        paper_exam_type_ref = paper_row["exam_type"] if "exam_type" in paper_row.keys() else ""
-        paper_exam_month_ref = paper_row["exam_month"] if "exam_month" in paper_row.keys() else 0
-        has_cet_meta = bool(paper_exam_type_ref or paper_exam_month_ref)
-        if has_cet_meta:
-            reference["examType"] = paper_exam_type_ref
-            reference["examMonth"] = paper_exam_month_ref
-            reference["setNumber"] = paper_row["set_number"] if "set_number" in paper_row.keys() else 1
-            session_group = paper_row["session_group_key"] if "session_group_key" in paper_row.keys() else ""
-            if session_group:
-                reference["sessionGroupKey"] = session_group
+        if "session_group_key" in paper_row.keys() and paper_row["session_group_key"]:
+            paper_record["sessionGroupKey"] = paper_row["session_group_key"]
         if include_labels and labels:
-            label_path = f"labels/{paper_row['year']}.json"
-            reference["labelPath"] = label_path
-            label_files[label_path] = {
+            paper_record["labels"] = {
                 "paperKey": paper_key,
                 "labelVersion": "1.0",
                 "labels": labels,
             }
-        manifest_papers.append(reference)
-        paper_files[paper_path] = paper_data
-        answer_files[answer_path] = {"paperKey": paper_key, "answers": answers}
+        bank_papers.append(paper_record)
     manifest = {
-        "format": "esq",
-        "schemaVersion": "1.1" if any(p.get("examType") for p in manifest_papers) else "1.0",
+        "format": PACK_FORMAT,
+        "version": PACK_VERSION,
         "packageId": package_id,
         "contentVersion": "1.0.0",
-        "title": f"英语一站式导出题库 {package_suffix}",
+        "title": f"英语一站式题库 {package_suffix}",
         "subject": "考研英语（一）",
-        "language": "en",
-        "locale": "zh-CN",
         "publisher": "英语一站式用户",
-        "license": {
-            "spdx": "NOASSERTION",
-            "notice": "导出内容请根据原始来源和个人使用范围传播。",
-        },
         "source": {
             "type": "local_export",
             "description": "从英语一站式本地题库导出",
         },
-        "papers": manifest_papers,
-        "features": {
-            "hasAnswers": include_answers,
-            "hasAiLabels": bool(label_files),
-            "hasAssets": bool(asset_payloads),
-            "hasSubjective": has_subjective,
-        },
-        "generator": {"name": "英语一站式", "version": "0.1.0"},
+        "paperCount": len(bank_papers),
+        "createdAt": datetime.now().isoformat(timespec="seconds"),
+    }
+    bank = {
+        "papers": bank_papers,
+        "assets": [metadata for metadata, _ in asset_payloads.values()],
     }
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
-        for name, payload in paper_files.items():
-            archive.writestr(name, json.dumps(payload, ensure_ascii=False, indent=2))
-        if include_answers:
-            for name, payload in answer_files.items():
-                archive.writestr(name, json.dumps(payload, ensure_ascii=False, indent=2))
-        for name, payload in label_files.items():
-            archive.writestr(name, json.dumps(payload, ensure_ascii=False, indent=2))
-        for name, payload in subjective_paper_files.items():
-            archive.writestr(name, json.dumps(payload, ensure_ascii=False, indent=2))
+        archive.writestr("bank.json", json.dumps(bank, ensure_ascii=False, indent=2))
+        for metadata, data in asset_payloads.values():
+            archive.writestr(metadata["path"], data)
         for name, data in subjective_files.items():
             archive.writestr(name, data)
-        if asset_payloads:
-            archive.writestr(
-                "assets/index.json",
-                json.dumps(
-                    {"assets": [metadata for metadata, _ in asset_payloads.values()]},
-                    ensure_ascii=False,
-                    indent=2,
-                ),
-            )
-            for metadata, data in asset_payloads.values():
-                archive.writestr(metadata["path"], data)
-        archive.writestr(
-            "LICENSE.txt",
-            "请根据题库原始来源确认传播范围。英语一站式只负责数据交换格式。\n",
-        )
-    return buffer.getvalue(), f"english-practice-{package_suffix}.esq"
+    return buffer.getvalue(), f"english-practice-{package_suffix}.zip"

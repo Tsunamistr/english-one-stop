@@ -1102,8 +1102,8 @@ def _run_migrations(connection: sqlite3.Connection) -> None:
     migrate_daily_study(connection)
     from .services.vocabulary_requests import migrate as migrate_vocabulary_requests
     migrate_vocabulary_requests(connection)
-    from .services.esq_stage import migrate as migrate_esq_stages
-    migrate_esq_stages(connection)
+    from .services.pack_stage import migrate as migrate_pack_stages
+    migrate_pack_stages(connection)
 
 
 def initialize_database() -> None:

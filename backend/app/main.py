@@ -26,7 +26,6 @@ from .routers import (
     question_bank_profiles,
     question_banks,
     reading,
-    remote_question_banks,
     speech,
     subjective,
     sync,
@@ -124,7 +123,6 @@ app.include_router(imports.router, prefix="/api")
 app.include_router(question_banks.router, prefix="/api")
 app.include_router(question_bank_profiles.router, prefix="/api")
 app.include_router(speech.router, prefix="/api")
-app.include_router(remote_question_banks.router, prefix="/api")
 app.include_router(updates.router, prefix="/api")
 app.include_router(ai.router, prefix="/api")
 app.include_router(tutor.router, prefix="/api")

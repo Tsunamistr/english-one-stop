@@ -409,12 +409,12 @@ async function normalizeManifest(manifest: any, zip?: JSZip) {
     if (!pathRaw) return null
     const path = String(pathRaw).replace(/^\.?\//, '').replace(/^\/+/, '')
     if (!zip) {
-      warnings.push(t(`${title || 'Untitled question'}: image paths are only readable from a zip package`, `${title || '未命名题目'}：图片路径只能从 zip 格式包读取`))
+      warnings.push(t(`${title || 'Untitled question'}: image paths are only readable from a zip package`, `${title || '未命名题目'}：图片路径只能从 zip 整卷包读取`))
       return null
     }
     const entry = zip.file(path) || zip.file(path.replace(/^images\//, '')) || zipEntries.find((item: any) => item.name.toLowerCase() === path.toLowerCase() || item.name.split('/').pop() === path.split('/').pop())
     if (!entry) {
-      warnings.push(t(`${title || 'Untitled question'}: image not found in the package: ${path}`, `${title || '未命名题目'}：格式包中未找到图片：${path}`))
+      warnings.push(t(`${title || 'Untitled question'}: image not found in the package: ${path}`, `${title || '未命名题目'}：整卷包中未找到图片：${path}`))
       return null
     }
     return `data:${mimeFromPath(path)};base64,${await entry.async('base64')}`
@@ -533,7 +533,7 @@ function buildPayload() {
 async function validatePackage(showErrors = true) {
   const payload = buildPayload()
   if (!payload) {
-    error.value = t('Choose a whole-paper package first', '请先选择整卷格式包')
+    error.value = t('Choose a paper pack first', '请先选择整卷包')
     return null
   }
   if (busy.value) return null
@@ -669,8 +669,8 @@ function downloadExample() {
     <div class="app-dialog whole-package-dialog">
       <header class="app-dialog-head whole-package-head">
         <span class="app-dialog-icon"><PackageOpen :size="23" /></span>
-        <div><h2 id="whole-package-title">{{ t('Import a whole paper', '整卷导入') }}</h2><p>{{ t('AI recognition or direct package import — one preview, one publish', 'AI 识图识别或格式包直接导入，统一预览与确认发布') }}</p></div>
-        <button class="whole-package-close" type="button" :aria-label="t('Close whole-paper import', '关闭整卷导入')" :disabled="busy" @click="close"><X :size="19" /></button>
+        <div><h2 id="whole-package-title">{{ t('Import a paper pack', '导入整卷包') }}</h2><p>{{ t('AI recognition or direct package import — one preview, one publish', 'AI 识图识别或整卷包直接导入，统一预览与确认发布') }}</p></div>
+        <button class="whole-package-close" type="button" :aria-label="t('Close paper pack import', '关闭整卷包导入')" :disabled="busy" @click="close"><X :size="19" /></button>
       </header>
 
       <div class="app-dialog-body whole-package-body">
@@ -687,7 +687,7 @@ function downloadExample() {
             :aria-selected="importMode === 'package'" :disabled="busy || aiRunning" @click="switchMode('package')"
           >
             <FileArchive :size="18" />
-            <span><strong>{{ t('Direct package import', '格式包直接导入') }}</strong><small>{{ t('Parsed JSON / zip or a project export', 'JSON / zip 或项目导出的格式包') }}</small></span>
+            <span><strong>{{ t('Direct package import', '整卷包直接导入') }}</strong><small>{{ t('Parsed JSON / zip or a project export', 'JSON / zip 或项目导出的整卷包') }}</small></span>
           </button>
         </div>
 
@@ -695,7 +695,7 @@ function downloadExample() {
           <li>
             <span class="whole-package-step-number">1</span>
             <div>
-              <strong>{{ importMode === 'ai' ? t('Add paper pages', '添加试卷页面') : t('Choose a package', '选择格式包') }}</strong>
+              <strong>{{ importMode === 'ai' ? t('Add paper pages', '添加试卷页面') : t('Choose a package', '选择整卷包') }}</strong>
               <small>{{ importMode === 'ai' ? t('PDF or images · up to 30 pages / 80 MB', 'PDF 或图片 · 最多 30 页 / 80 MB') : t('JSON or zip · project export', 'JSON / zip · 项目导出包') }}</small>
             </div>
           </li>
@@ -783,12 +783,12 @@ function downloadExample() {
           <div class="whole-package-dropzone" :class="{ selected: Boolean(packageName) }">
             <span class="whole-package-drop-icon" aria-hidden="true"><FileArchive :size="22" /></span>
             <div class="whole-package-drop-copy">
-              <strong>{{ packageName || t('JSON / zip package', 'JSON / zip 格式包') }}</strong>
-              <small>{{ packageName ? t('Ready to parse and preview', '可开始解析并预览') : t('manifest.json + images/, or a project export', 'manifest.json + images/，或项目导出的格式包') }}</small>
+              <strong>{{ packageName || t('JSON / zip package', 'JSON / zip 整卷包') }}</strong>
+              <small>{{ packageName ? t('Ready to parse and preview', '可开始解析并预览') : t('manifest.json + images/, or a project export', 'manifest.json + images/，或项目导出的整卷包') }}</small>
             </div>
             <input ref="fileInput" class="whole-package-hidden-input whole-package-package-input" type="file" accept=".json,.zip,application/json,application/zip" @change="chooseFile">
             <div class="whole-package-drop-actions">
-              <button class="button secondary compact" type="button" :disabled="busy" @click="fileInput?.click()"><FileArchive :size="15" />{{ packageName ? t('Change package', '更换格式包') : t('Choose package', '选择格式包') }}</button>
+              <button class="button secondary compact" type="button" :disabled="busy" @click="fileInput?.click()"><FileArchive :size="15" />{{ packageName ? t('Change package', '更换整卷包') : t('Choose package', '选择整卷包') }}</button>
               <button class="button ghost compact" type="button" :disabled="busy" @click="downloadExample"><Download :size="15" />{{ t('Example', '下载示例') }}</button>
             </div>
           </div>
@@ -807,7 +807,7 @@ function downloadExample() {
         <template v-if="packageDraft && !result">
           <div class="whole-package-preview">
             <div class="whole-package-target">
-              <span class="whole-package-target-label">{{ t('Package paper', '格式包试卷') }}</span>
+              <span class="whole-package-target-label">{{ t('Package paper', '整卷包试卷') }}</span>
               <span>{{ packageDraft.paper?.year ?? '—' }} · {{ packageDraft.paper?.subject ?? '—' }} · {{ packageDraft.paper?.title || t('No title (subjective-only packages match by year + subject)', '未填写标题（仅主观题包按年份 + 科目匹配）') }}</span>
             </div>
             <div v-if="!hasObjectiveSections" class="whole-package-paper-row">
@@ -825,7 +825,7 @@ function downloadExample() {
 
             <div class="whole-package-section-list">
               <div v-for="(section, index) in previewSections" :key="'sec' + index" class="whole-package-section-row">
-                <img v-if="section.imageDataUrl" :src="section.imageDataUrl" :alt="t('Package image preview', '格式包图片预览')">
+                <img v-if="section.imageDataUrl" :src="section.imageDataUrl" :alt="t('Package image preview', '整卷包图片预览')">
                 <span class="whole-package-kind" :class="section.kind">{{ section.kind === 'objective' ? t('Objective', '客观题') : section.kind === 'subjective' ? t('Subjective', '主观题') : t('Unknown', '未知') }}</span>
                 <strong>{{ section.title }}</strong>
                 <small>
@@ -840,7 +840,7 @@ function downloadExample() {
               <div>
                 <strong>{{ t('This paper already exists', '该试卷已存在') }}</strong>
                 <p>{{ validateResult.conflict.existing?.year }} · {{ validateResult.conflict.existing?.subject }} · {{ validateResult.conflict.existing?.title }}</p>
-                <small>{{ t('Review the differences and update it explicitly; matching question IDs and practice history are preserved. Importing as a new paper requires a different paper title in the package.', '可查看差异并明确更新已有试卷，匹配的题目 ID 与练习记录会保留。如需作为新试卷导入，请在格式包中修改 paper.title。') }}</small>
+                <small>{{ t('Review the differences and update it explicitly; matching question IDs and practice history are preserved. Importing as a new paper requires a different paper title in the package.', '可查看差异并明确更新已有试卷，匹配的题目 ID 与练习记录会保留。如需作为新试卷导入，请在整卷包中修改 paper.title。') }}</small>
               </div>
               <button class="button secondary" type="button" :disabled="busy || !validateResult.conflict.can_update" @click="reviewUpdate">{{ t('Review update', '查看更新差异') }}</button>
             </div>
@@ -875,7 +875,7 @@ function downloadExample() {
                 <strong>{{ t('Changes to the existing paper', '已有试卷的变更') }}</strong>
                 <span class="whole-package-diff-state" :class="{ changed: validateResult.diff.has_changes }">{{ validateResult.diff.has_changes ? t('Changes detected', '检测到变更') : t('No content changes', '内容无变化') }}</span>
               </div>
-              <p v-if="!validateResult.diff.has_changes" class="whole-package-diff-empty">{{ t('The package matches the current paper. Importing will update timestamps only.', '格式包内容与当前试卷一致，导入只会刷新更新时间。') }}</p>
+              <p v-if="!validateResult.diff.has_changes" class="whole-package-diff-empty">{{ t('The package matches the current paper. Importing will update timestamps only.', '整卷包内容与当前试卷一致，导入只会刷新更新时间。') }}</p>
               <template v-else>
                 <p class="whole-package-diff-summary">
                   {{ t(`Units: +${validateResult.diff.summary.units_added} / updated ${validateResult.diff.summary.units_updated} / removed ${validateResult.diff.summary.units_removed} · Questions: +${validateResult.diff.summary.questions_added} / updated ${validateResult.diff.summary.questions_updated} / removed ${validateResult.diff.summary.questions_removed} · Subjective: +${validateResult.diff.subjective.new} / updated ${validateResult.diff.subjective.updated}`, `单元：新增 ${validateResult.diff.summary.units_added} / 更新 ${validateResult.diff.summary.units_updated} / 移除 ${validateResult.diff.summary.units_removed} · 题目：新增 ${validateResult.diff.summary.questions_added} / 更新 ${validateResult.diff.summary.questions_updated} / 移除 ${validateResult.diff.summary.questions_removed} · 主观题：新增 ${validateResult.diff.subjective.new} / 更新 ${validateResult.diff.subjective.updated}`) }}
@@ -929,7 +929,7 @@ function downloadExample() {
         <details class="whole-package-help">
           <summary><Info :size="15" />{{ t('How it works & format guide', '使用说明与格式说明') }}</summary>
           <p>{{ t('AI recognition reads every page in the background, builds a standard draft and validates it. Progress is stored on this computer, so refreshing or restarting can reconnect. Nothing is published before you confirm the preview.', 'AI 识图会在后台读取每一页、生成标准草稿并校验。进度保存在本机，刷新或重启后可重新连接。确认预览前不会写入正式题库。') }}</p>
-          <p>{{ t('A structured package is a zip (root manifest.json + images/) or a JSON file. Sections can mix objective types (Cloze, Reading, Part B…) and subjective types (Translation, Writing). By default a whole-paper package creates a new paper; after validation you can review an explicit update to an existing paper. A subjective-only package attaches to an existing paper.', '格式包是 zip（根目录 manifest.json + images/）或 JSON 文件。sections 可同时包含客观题（完形、阅读、Part B 等）与主观题（翻译、作文）。整卷默认新建试卷，校验后可明确选择更新已有试卷；仅含主观题的包会绑定已有试卷。') }}</p>
+          <p>{{ t('A structured package is a zip (root manifest.json + images/) or a JSON file. Sections can mix objective types (Cloze, Reading, Part B…) and subjective types (Translation, Writing). By default a whole-paper package creates a new paper; after validation you can review an explicit update to an existing paper. A subjective-only package attaches to an existing paper.', '整卷包是 zip（根目录 manifest.json + images/）或 JSON 文件。sections 可同时包含客观题（完形、阅读、Part B 等）与主观题（翻译、作文）。整卷默认新建试卷，校验后可明确选择更新已有试卷；仅含主观题的包会绑定已有试卷。') }}</p>
           <p>{{ t('Each item in sections needs kind (objective / subjective) and type. Objective types: cloze / reading / part_b / word_bank / paragraph_matching / listening; each question needs number, options, answer and optional score. Shared-candidate sections (e.g. Part B ordering/matching) put options at section level. Subjective types are writing / translation and may include prompt / requirements / reference_answer / rubric / max_score / min_words / max_words / image / image_note.', 'sections 中每一项都需要 kind（objective / subjective）与 type。客观题类型：cloze / reading / part_b / word_bank / paragraph_matching / listening；每题需要 number、options、answer，可选 score。共享候选题型（如 Part B 排序/匹配）把 options 放在 section 级。主观题类型为 writing / translation，可包含 prompt / requirements / reference_answer / rubric / max_score / min_words / max_words / image / image_note。') }}</p>
           <p>{{ t('Subjective image is a relative path such as images/writing.png. Reference answers and rubrics may be left blank and updated later with a subjective-only package using the same external_id or title.', '主观题 image 使用相对路径（如 images/writing.png）。参考答案与评分标准可留空，之后用以相同 external_id 或标题的主观题包更新。') }}</p>
         </details>

@@ -12,7 +12,7 @@ import { useUiLanguage } from '../services/uiLanguage'
 
 const router = useRouter()
 const { t } = useUiLanguage()
-const emptyHint = computed(() => t('Import a Word paper or an ESQ package from Import first.', '请先到「导入题库」上传 Word 真题或 ESQ 题库包。'))
+const emptyHint = computed(() => t('Import a Word paper or a bank package from Import first.', '请先到「导入题库」上传 Word 真题或题库包。'))
 const papers = ref<any[]>([])
 const error = ref('')
 const batchMode = ref(false)

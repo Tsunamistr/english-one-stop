@@ -102,15 +102,6 @@ class AiProfileTestRequest(BaseModel):
     model: str | None = None
 
 
-class QuestionBankCatalogSettingsWrite(BaseModel):
-    question_bank_catalog_url: str = Field(default="", max_length=2048)
-
-
-class QuestionBankDownloadRequest(BaseModel):
-    package_id: str = Field(min_length=1, max_length=80)
-    content_version: str = Field(min_length=1, max_length=80)
-
-
 class AiChatAttachment(BaseModel):
     name: str = Field(default="图片", max_length=80)
     data_url: str

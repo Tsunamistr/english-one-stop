@@ -227,7 +227,7 @@ def ensure_content_remediation(connection):
 
 
 def validate_remediated_import(paper, manifest=None):
-    from .esq import _question_hash
+    from .bank_pack import _question_hash
     manifest = manifest if manifest is not None else bundled_manifest()
     if not manifest:
         return

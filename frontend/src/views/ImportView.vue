@@ -65,11 +65,11 @@ const router = useRouter()
 const route = useRoute()
 const { t } = useUiLanguage()
 type ImportSection = 'home' | 'document' | 'esq' | 'history' | 'labeling'
-const sectionTitles = computed<Record<ImportSection, string>>(() => ({ home: t('Import', '导入题库'), document: t('Import from document', '从文档导入'), esq: t('Import ESQ bank', '导入 ESQ 题库'), history: t('Import history', '导入记录'), labeling: t('Smart labeling', '智能标注中心') }))
+const sectionTitles = computed<Record<ImportSection, string>>(() => ({ home: t('Import', '导入题库'), document: t('Import from document', '从文档导入'), esq: t('Import bank package', '导入题库包'), history: t('Import history', '导入记录'), labeling: t('Smart labeling', '智能标注中心') }))
 const sectionSubtitles = computed<Record<ImportSection, string>>(() => ({
-  home: t('Bring in papers, ESQ packages or exports. Review everything before it joins your library.', '导入试卷、ESQ 题库包或导出包，所有内容在批准入库前都可以先校对。'),
+  home: t('Bring in papers and bank packages. Review everything before it joins your library.', '导入试卷或题库包，所有内容在批准入库前都可以先校对。'),
   document: t('Upload a Word or PDF paper with optional answer key and listening audio, then review the structured draft.', '上传 Word 或 PDF 试卷，可附带答案与听力附件，解析完成后逐项校对结构化草稿。'),
-  esq: t('Upload an ESQ package, check the preview and resolve year conflicts before publishing.', '上传 ESQ 题库包，先预览内容并处理年份冲突，再发布到本地题库。'),
+  esq: t('Upload a .zip bank package, check the preview and resolve year conflicts before publishing.', '上传 .zip 题库包，先预览内容并处理年份冲突，再发布到本地题库。'),
   history: t('Reopen any import draft for editing, start smart labeling or remove drafts you no longer need.', '可重新打开任意导入草稿继续校对、开始智能标注，或删除不再需要的草稿。'),
   labeling: t('Run model labeling after a paper is published. Locked manual labels are never overwritten.', '题库批准入库后再启动模型标注；已锁定的人工标签不会被覆盖。'),
 }))
@@ -845,7 +845,7 @@ async function performEsqUpload(profileId: number) {
     esqCurrent.value = await get(`/question-banks/imports/${result.id}`)
     esqResolutions.value = {}
     await loadEsqJobs()
-    notice.value = t('The ESQ bank package passed validation. Resolve conflicts, then publish.', 'ESQ 题库包已完成校验，请检查冲突后发布')
+    notice.value = t('The bank package passed validation. Resolve conflicts, then publish.', '题库包已完成校验，请检查冲突后发布')
   } catch (e) { error.value = String(e) }
   finally { await loadStagedEsqTasks(); busy.value = false }
 }
@@ -899,19 +899,19 @@ async function publishEsq() {
   }
   busy.value = true; error.value = ''
   try {
-    beginPublishProgress(t('Publishing ESQ bank package', '正在发布 ESQ 题库包'))
+    beginPublishProgress(t('Publishing bank package', '正在发布题库包'))
     const resolutions = Object.entries(esqResolutions.value).map(([paper_key, action]) => ({ paper_key, action }))
     const result: any = await post(`/question-banks/imports/${esqCurrent.value.id}/publish`, {
       resolutions,
       import_ai_labels: true,
     })
-    notice.value = t(`ESQ bank published${result.subjectiveCreated || result.subjectiveUpdated ? `; subjective: ${result.subjectiveCreated || 0} added, ${result.subjectiveUpdated || 0} updated` : ''}`, `ESQ 题库已发布${result.subjectiveCreated || result.subjectiveUpdated ? `；主观题新建 ${result.subjectiveCreated || 0} 题、更新 ${result.subjectiveUpdated || 0} 题` : ''}`)
+    notice.value = t(`Bank package published${result.subjectiveCreated || result.subjectiveUpdated ? `; subjective: ${result.subjectiveCreated || 0} added, ${result.subjectiveUpdated || 0} updated` : ''}`, `题库包已发布${result.subjectiveCreated || result.subjectiveUpdated ? `；主观题新建 ${result.subjectiveCreated || 0} 题、更新 ${result.subjectiveUpdated || 0} 题` : ''}`)
     esqCurrent.value.status = 'published'
     await loadEsqJobs()
     if (result.paperIds?.length) {
       await prepareLabelPrompt({
         kind: 'papers',
-        title: result.scopeTitle || esqCurrent.value.preview?.title || t('This ESQ question bank', '本次 ESQ 题库'),
+        title: result.scopeTitle || esqCurrent.value.preview?.title || t('This bank package', '本次题库包'),
         year: null,
         paperIds: result.paperIds,
         questionBankProfileId: Number(
@@ -919,7 +919,7 @@ async function publishEsq() {
         ),
       })
     } else {
-      notice.value = t('ESQ bank published. Kept papers do not need to be labeled again.', 'ESQ 题库已发布；本次选择保留的题库无需重新标注')
+      notice.value = t('Bank package published. Kept papers do not need to be labeled again.', '题库包已发布；本次选择保留的题库无需重新标注')
     }
   } catch (e) { error.value = String(e) }
   finally { endPublishProgress(); busy.value = false }
@@ -935,7 +935,7 @@ async function exportEsq(includeLabels = false) {
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
     anchor.href = url
-    anchor.download = 'english-practice-question-bank.esq'
+    anchor.download = 'english-practice-question-bank.zip'
     anchor.click()
     URL.revokeObjectURL(url)
     notice.value = 'Question bank exported (including subjective questions and images when present)'
@@ -975,12 +975,12 @@ async function exportEsq(includeLabels = false) {
         </button>
         <button class="import-entrance" type="button" :disabled="busy" @click="goToSection('esq')">
           <span class="import-row-icon" aria-hidden="true"><FileArchive :size="18" /></span>
-          <span class="import-row-copy"><strong>{{ t('Import ESQ bank', '导入 ESQ 题库') }}</strong><small>{{ t('Validated packages · year conflicts', '题库包校验 · 年份冲突处理') }}</small></span>
+          <span class="import-row-copy"><strong>{{ t('Import bank package', '导入题库包') }}</strong><small>{{ t('Validated packages · year conflicts', '题库包校验 · 年份冲突处理') }}</small></span>
           <ChevronRight class="import-row-chevron" :size="18" aria-hidden="true" />
         </button>
         <button class="import-entrance" type="button" :disabled="busy" @click="packageImportOpen = true">
           <span class="import-row-icon" aria-hidden="true"><PackageOpen :size="18" /></span>
-          <span class="import-row-copy"><strong>{{ t('Whole paper', '整卷导入') }}</strong><small>{{ t('AI recognition for PDFs · direct package import', 'AI 识图 PDF/图片 · 格式包直接导入') }}</small></span>
+          <span class="import-row-copy"><strong>{{ t('Paper pack', '整卷包') }}</strong><small>{{ t('AI recognition for PDFs · direct pack import', 'AI 识图 PDF/图片 · 整卷包直接导入') }}</small></span>
           <ChevronRight class="import-row-chevron" :size="18" aria-hidden="true" />
         </button>
       </div>
@@ -996,7 +996,7 @@ async function exportEsq(includeLabels = false) {
         <div v-for="entry in (section === 'home' ? recentImports.slice(0, 4) : recentImports)" :key="entry.kind + entry.job.id" class="import-record-row">
           <button class="import-record-open" type="button" :disabled="busy" @click="entry.kind === 'esq' ? openEsqJob(entry.job.id) : openJob(entry.job.id)">
             <span class="import-row-icon" aria-hidden="true"><FileArchive v-if="entry.kind === 'esq'" :size="18" /><FileUp v-else :size="18" /></span>
-            <span class="import-row-copy"><strong>{{ entry.job.display_name || entry.job.filename }}</strong><small>{{ entry.kind === 'esq' ? 'ESQ' : t('Document', '文档') }} · {{ importStatusText(entry.job.status) }}</small></span>
+            <span class="import-row-copy"><strong>{{ entry.job.display_name || entry.job.filename }}</strong><small>{{ entry.kind === 'esq' ? t('Bank package', '题库包') : t('Document', '文档') }} · {{ importStatusText(entry.job.status) }}</small></span>
           </button>
           <button v-if="section === 'history' && entry.job.published_paper_ids?.length" class="button ghost compact" type="button" :disabled="busy" @click="promptLabelingForJob(entry.job)"><Sparkles :size="14" />{{ t('Smart labeling', '开始智能标注') }}</button>
           <button v-else-if="section === 'history'" class="button ghost danger compact" type="button" :disabled="busy" :aria-label="t('Delete draft: ', '删除草稿：') + entry.job.filename" @click="removeImportJob(entry.job, entry.kind === 'esq')"><Trash2 :size="16" /></button>
@@ -1063,19 +1063,19 @@ async function exportEsq(includeLabels = false) {
           </div></details>
         </div>
         <div v-show="section === 'esq'" class="card">
-          <details :open="!esqCurrent" class="document-upload-details"><summary><span class="source-heading"><FileArchive :size="22" /><h2>{{ t('ESQ question bank', 'ESQ 共享题库') }}</h2></span></summary><div class="document-upload-fields">
+          <details :open="!esqCurrent" class="document-upload-details"><summary><span class="source-heading"><FileArchive :size="22" /><h2>{{ t('Bank package', '题库包') }}</h2></span></summary><div class="document-upload-fields">
           <div class="import-doc-file" :class="{ selected: selectedEsqFile }">
             <span class="import-doc-file-icon" aria-hidden="true"><FileArchive :size="20" /></span>
             <div class="import-doc-file-copy">
-              <strong>{{ selectedEsqFile ? selectedEsqFile.name : t('Choose an ESQ package', '选择 ESQ 题库包') }}</strong>
-              <small>{{ t('ESQ or ZIP package. Packages are previewed first and never replace your library automatically.', '支持 .esq 或 .zip 格式；题库包会先进入预览，不会自动覆盖本地题库。') }}</small>
+              <strong>{{ selectedEsqFile ? selectedEsqFile.name : t('Choose a .zip bank package', '选择题库包（.zip）') }}</strong>
+              <small>{{ t('ZIP bank package only. Packages are previewed first and never replace your library automatically.', '仅支持 .zip 题库包；会先进入预览，不会自动覆盖本地题库。') }}</small>
             </div>
             <label class="button secondary compact import-doc-file-button">
-              <input class="sr-only" type="file" accept=".esq,.zip" @change="selectedEsqFile=($event.target as HTMLInputElement).files?.[0] || null">
+              <input class="sr-only" type="file" accept=".zip,application/zip" @change="selectedEsqFile=($event.target as HTMLInputElement).files?.[0] || null">
               {{ selectedEsqFile ? t('Change file', '更换文件') : t('Choose file', '选择文件') }}
             </label>
           </div>
-          <button class="button secondary" style="width:100%" :disabled="!selectedEsqFile || busy" @click="uploadEsq"><FileArchive :size="16" />{{ busy ? t('Validating…', '正在校验…') : t('Upload ESQ package', '上传 ESQ 题库包') }}</button>
+          <button class="button secondary" style="width:100%" :disabled="!selectedEsqFile || busy" @click="uploadEsq"><FileArchive :size="16" />{{ busy ? t('Validating…', '正在校验…') : t('Upload bank package', '上传题库包') }}</button>
 <div v-if="stagedEsqTasks.length" class="staged-tasks">
 <div v-for="task in stagedEsqTasks" :key="task.stage_id" class="staged-task-row">
 <span><b>{{ task.filename }}</b><small>{{ stagedTaskSize(task.archive_bytes) }} · {{ stagedTaskPhase(task) }}</small></span>
@@ -1103,7 +1103,7 @@ async function exportEsq(includeLabels = false) {
       <section v-show="section === 'esq'" v-if="esqCurrent?.preview" class="grid">
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <div><span class="pill">ESQ {{ esqCurrent.draft_data?.manifest?.schemaVersion || '1.0' }}</span><h2 style="margin-top:12px">{{ esqCurrent.preview.title }}</h2><p class="lead" style="font-size:0.75rem;margin-top:7px">{{ t('Target bank', '导入目标题库') }}: {{ esqDestinationName }} · {{ t('Publisher', '发布者') }}: {{ esqCurrent.preview.publisher }} · {{ esqCurrent.preview.contentVersion }}</p></div>
+            <div><span class="pill">{{ t('Bank package', '题库包') }}</span><h2 style="margin-top:12px">{{ esqCurrent.preview.title }}</h2><p class="lead" style="font-size:0.75rem;margin-top:7px">{{ t('Target bank', '导入目标题库') }}: {{ esqDestinationName }} · {{ t('Publisher', '发布者') }}: {{ esqCurrent.preview.publisher }} · {{ esqCurrent.preview.contentVersion }}</p></div>
             <button class="button" :disabled="busy || esqCurrent.status === 'published'" @click="publishEsq"><FileCheck2 :size="17" />{{ esqCurrent.status === 'published' ? t('Published', '已入库') : t('Publish package', '发布题库包') }}</button><button class="button secondary" :disabled="busy" @click="closeEsqPreview">{{ t('Close preview', '关闭预览') }}</button>
           </div>
           <div class="grid grid-5" style="margin-top:18px">
@@ -1229,7 +1229,7 @@ async function exportEsq(includeLabels = false) {
           </div>
           <details class="advanced-json-editor">
             <summary>{{ t('Advanced JSON editor (bulk repairs only)', '高级 JSON 入口（仅用于批量修复）') }}</summary>
-            <p class="lead">{{ t('Use the field editor above for normal review. The JSON editor is for users familiar with the ESQ structure.', '普通校对建议使用上方字段编辑器；JSON 入口保留给熟悉 ESQ 结构的用户。') }}</p>
+            <p class="lead">{{ t('Use the field editor above for normal review. The JSON editor is for users familiar with the bank package structure.', '普通校对建议使用上方字段编辑器；JSON 入口保留给熟悉题库包结构的用户。') }}</p>
             <textarea :value="JSON.stringify(current.draft,null,2)" @change="updateDraftJson(($event.target as HTMLTextAreaElement).value)"></textarea>
           </details>
         </div>

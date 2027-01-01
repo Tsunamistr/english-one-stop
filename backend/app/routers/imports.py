@@ -260,7 +260,7 @@ def list_imports(connection: sqlite3.Connection = Depends(get_db)) -> list[dict]
         SELECT id, profile_id, filename, detected_year, detected_format, status,
                warnings, parse_context, created_at, updated_at
         FROM import_jobs
-        WHERE (detected_format <> 'esq-1.0' OR detected_format IS NULL)
+        WHERE (detected_format <> 'bank-pack-v1' OR detected_format IS NULL)
           AND profile_id = ? AND deleted_at IS NULL
         ORDER BY id DESC
         """,

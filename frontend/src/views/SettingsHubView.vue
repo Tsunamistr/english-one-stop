@@ -42,7 +42,7 @@ const groups = computed(() => [
     id: 'library',
     title: t('Library & data', '题库与数据'),
     items: [
-      { label: t('Import', '导入题库'), description: t('Bring in papers, ESQ packages or exports', '导入试卷、ESQ 题库包或导出包'), to: '/imports', icon: Import },
+      { label: t('Import', '导入题库'), description: t('Bring in papers and bank packages', '导入试卷和题库包'), to: '/imports', icon: Import },
       { label: t('Backup & restore', '备份与恢复'), description: t('Automatic snapshots, export and restore', '自动快照、导出与恢复学习数据'), to: '/settings/backup', icon: DatabaseBackup },
       { label: t('Trash', '回收站'), description: t('Restore deleted items within seven days', '恢复七天内删除的内容'), to: '/trash', icon: Trash2 },
     ],
@@ -59,7 +59,7 @@ const groups = computed(() => [
     title: t('Device & maintenance', '设备与维护'),
     items: [
       { label: t('Device sync', '设备同步'), description: t('Pair devices on your local network', '与局域网内的设备同步学习数据'), to: '/settings/sync', icon: MonitorSmartphone },
-      { label: t('Updates & remote banks', '更新与远程题库'), description: t('Check app updates and browse remote banks', '检查程序更新并浏览远程题库'), to: '/settings/updates', icon: Download },
+      { label: t('Updates', '程序更新'), description: t('Check app updates and verify packages', '检查程序更新并校验安装包'), to: '/settings/updates', icon: Download },
       { label: t('Diagnostics', '诊断日志'), description: t('Local redacted logs for troubleshooting', '查看本机脱敏日志，用于排查问题'), to: '/settings/diagnostics', icon: FileWarning },
     ],
   },

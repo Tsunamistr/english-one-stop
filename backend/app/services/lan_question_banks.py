@@ -1,4 +1,4 @@
-"""Explicit, atomic ESQ publication. Only generated snapshots are addressable."""
+"""Explicit, atomic shared bank-pack publication. Only generated snapshots are addressable."""
 from __future__ import annotations
 
 import hashlib
@@ -15,7 +15,7 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from .. import database
-from . import esq
+from . import bank_pack
 
 LOCK = threading.RLock()
 PUBLISH_LOCK = threading.Lock()
@@ -46,26 +46,32 @@ def canonical_package(data: bytes, package_id: str, title: str) -> tuple[bytes, 
     with zipfile.ZipFile(io.BytesIO(data)) as source:
         if len(data) > MAX_PACKAGE_BYTES or sum(i.file_size for i in source.infolist()) > MAX_SNAPSHOT_BYTES:
             raise HTTPException(422, 'Shared package exceeds the size limit')
-        entries = {name: source.read(name) for name in source.namelist()}
+        entries = {name: source.read(name) for name in source.namelist() if not name.endswith('/')}
     manifest = json.loads(entries.pop('manifest.json'))
+    bank = json.loads(entries.pop('bank.json'))
     manifest.update(packageId=package_id, contentVersion='1.0.0', title=title)
+
     def encode(value):
         return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode('utf-8')
-    for name in entries:
+
+    for name in list(entries):
         if name.endswith('.json'):
             entries[name] = encode(json.loads(entries[name]))
-    # Content identity survives republishing the same bank from another host.
-    digest = hashlib.sha256(encode({k: v for k, v in manifest.items() if k not in ('packageId', 'title')}))
+    bank_bytes = encode(bank)
+    digest = hashlib.sha256(encode({k: v for k, v in manifest.items() if k not in ('packageId', 'title', 'contentVersion')}))
+    digest.update(b'bank.json\0' + hashlib.sha256(bank_bytes).digest())
     for name, value in sorted(entries.items()):
         digest.update(name.encode('utf-8') + b'\0' + hashlib.sha256(value).digest())
     manifest['contentVersion'] = '1.0.0+' + digest.hexdigest()
     entries['manifest.json'] = encode(manifest)
+    entries['bank.json'] = bank_bytes
     output = io.BytesIO()
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:
         for name, value in sorted(entries.items()):
             info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(info, value)
+    manifest['_years'] = sorted({p.get('year') for p in bank.get('papers', []) if isinstance(p.get('year'), int)})
     return output.getvalue(), manifest
 
 
@@ -96,7 +102,7 @@ def publish(connection, enabled: bool, profile_ids: list[int]) -> dict:
                 if not saved:
                     connection.execute('INSERT INTO app_settings(key,value) VALUES (?,?)', (key, package_id))
                     connection.commit()
-                data, _ = esq.export_package(connection, profile_id=profile_id)
+                data, _ = bank_pack.export_package(connection, profile_id=profile_id)
                 data, manifest = canonical_package(data, package_id, available[profile_id]['name'])
                 total += len(data)
                 if len(data) > MAX_PACKAGE_BYTES or total > MAX_SNAPSHOT_BYTES:
@@ -104,14 +110,14 @@ def publish(connection, enabled: bool, profile_ids: list[int]) -> dict:
                 if shutil.disk_usage(root()).free < len(data) + 64 * 1024 * 1024:
                     raise HTTPException(507, 'Insufficient sharing storage')
                 sha = hashlib.sha256(data).hexdigest()
-                target = root() / (sha + '.esq')
+                target = root() / (sha + '.zip')
                 if not target.exists():
                     _atomic_write(target, data)
                 packages.append({'packageId': package_id, 'contentVersion': manifest['contentVersion'],
-                                 'title': manifest['title'], 'fileName': sha + '.esq',
+                                 'title': manifest['title'], 'fileName': sha + '.zip',
                                  'sha256': sha, 'size': len(data),
-                                 'years': sorted({p['year'] for p in manifest['papers']}),
-                                 'license': manifest['license']['notice']})
+                                 'years': manifest.get('_years', []),
+                                 'license': (manifest.get('license') or {}).get('notice', '请根据题库原始来源确认传播范围。')})
             result = {'catalogVersion': 1, 'enabled': True, 'profileIds': sorted(profile_ids), 'packages': packages}
         with LOCK:
             if generation != _generation:
@@ -146,4 +152,4 @@ def package(sha: str) -> tuple[Path, dict]:
     item = next((p for p in catalog()['packages'] if p['sha256'] == sha), None)
     if item is None:
         raise HTTPException(409, 'Shared snapshot changed; refresh the catalog')
-    return root() / (sha + '.esq'), item
+    return root() / (sha + '.zip'), item

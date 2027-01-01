@@ -117,8 +117,8 @@ class BundledQuestionBankTests(unittest.TestCase):
         self.assertEqual(
             results,
             [
-                {"fileName": "postgraduate-english-one.esq", "status": "missing"},
-                {"fileName": "postgraduate-english-two.esq", "status": "missing"},
+                {"fileName": "postgraduate-english-one.zip", "status": "missing"},
+                {"fileName": "postgraduate-english-two.zip", "status": "missing"},
             ],
         )
         with connect() as connection:
@@ -138,12 +138,12 @@ class BundledQuestionBankTests(unittest.TestCase):
             install_bundled_question_banks,
             retire_stale_labels,
         )
-        from backend.app.services.esq import load_esq_package
+        from backend.app.services.bank_pack import load_bank_pack
 
         initialize_database()
         install_bundled_question_banks()
-        package_path = BUNDLED_BANK_DIR / 'postgraduate-english-one.esq'
-        package = load_esq_package(package_path)
+        package_path = BUNDLED_BANK_DIR / 'postgraduate-english-one.zip'
+        package = load_bank_pack(package_path)
         with connect() as connection:
             rows = connection.execute(
                 """

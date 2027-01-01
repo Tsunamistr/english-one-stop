@@ -54,7 +54,6 @@ export default createRouter({
     { path: '/settings/diagnostics', component: DiagnosticsSettingsView },
     { path: '/trash', component: TrashView },
     { path: '/help', component: HelpView },
-    { path: '/remote-question-banks', redirect: to => ({ path: '/settings/updates', query: to.query, hash: '#question-banks' }) },
     { path: '/updates', redirect: '/settings/updates' },
   ],
 })

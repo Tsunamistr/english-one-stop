@@ -20,7 +20,6 @@ a = Analysis(
         (str(project_root / 'tts/en_US'), 'tts/en_US'),
         *collect_data_files('sherpa_onnx'),
         (str(project_root / 'frontend/dist'), 'frontend/dist'),
-        (str(project_root / 'docs/schemas/esq-1.0.schema.json'), 'docs/schemas'),
         (str(project_root / 'backend/app/services/convert_word.ps1'), 'backend/app/services'),
         (str(project_root / 'examples/bundled-banks'), 'examples/bundled-banks'),
     ],

@@ -12,12 +12,12 @@ from fastapi.responses import FileResponse, Response
 from ..config import QUESTION_BANK_DIR, UPLOAD_DIR
 from ..database import get_active_profile_id, get_db
 from ..schemas import QuestionBankPublishRequest
-from ..services.esq import (
+from ..services.bank_pack import (
     MAX_PACKAGE_BYTES,
-    EsqValidationError,
+    BankPackError,
     build_preview,
     export_package,
-    load_esq_package,
+    load_bank_pack,
     publish_package,
 )
 from ..services.trash import trash_import_job
@@ -66,7 +66,7 @@ def create_question_bank_import(
         (selected_profile_id,),
     ).fetchone():
         raise _error("PROFILE_NOT_FOUND", "目标题库配置不存在")
-    package = package if package is not None else load_esq_package(stored_path)
+    package = package if package is not None else load_bank_pack(stored_path)
     preview = build_preview(connection, package, profile_id=selected_profile_id)
     serializable = {**package, "source_path": str(stored_path)}
     detected_year = package["papers"][0]["year"] if package["papers"] else None
@@ -75,7 +75,7 @@ def create_question_bank_import(
         INSERT INTO import_jobs
             (profile_id, filename, stored_path, detected_year, detected_format,
              status, draft_data, warnings)
-        VALUES (?, ?, ?, ?, 'esq-1.0', 'draft', ?, '[]')
+        VALUES (?, ?, ?, ?, 'bank-pack-v1', 'draft', ?, '[]')
         """,
         (
             selected_profile_id,
@@ -90,7 +90,7 @@ def create_question_bank_import(
     return {
         "id": cursor.lastrowid,
         "filename": filename,
-        "format": "esq-1.0",
+        "format": "bank-pack-v1",
         "preview": preview,
         "warnings": [],
         "profile_id": selected_profile_id,
@@ -107,7 +107,7 @@ def list_question_bank_imports(
         SELECT id, profile_id, filename, detected_year, detected_format, status,
                warnings, parse_context, created_at, updated_at
         FROM import_jobs
-        WHERE detected_format = 'esq-1.0'
+        WHERE detected_format = 'bank-pack-v1'
           AND profile_id = ? AND deleted_at IS NULL
         ORDER BY id DESC
         """,
@@ -120,30 +120,30 @@ def list_question_bank_imports(
 async def upload_question_bank(file: UploadFile = File(...), profile_id: int | None = Form(default=None),
                                connection: sqlite3.Connection = Depends(get_db)) -> dict:
     from starlette.concurrency import run_in_threadpool
-    from ..services import esq_stage
-    stage_id = await esq_stage.upload(connection, UPLOAD_DIR, file, profile_id)
-    return await run_in_threadpool(esq_stage.resume, connection, UPLOAD_DIR, stage_id)
+    from ..services import pack_stage
+    stage_id = await pack_stage.upload(connection, UPLOAD_DIR, file, profile_id)
+    return await run_in_threadpool(pack_stage.resume, connection, UPLOAD_DIR, stage_id)
 
 
-class StagedEsqRequest(BaseModel):
+class StagedPackRequest(BaseModel):
     stage_id: str = Field(pattern=r'^[a-f0-9]{32}$')
 
 
 @router.get('/imports/staged')
 def staged_imports(connection: sqlite3.Connection = Depends(get_db)) -> list[dict]:
-    from ..services.esq_stage import pending
+    from ..services.pack_stage import pending
     return pending(connection, UPLOAD_DIR)
 
 
 @router.post('/imports/staged/resume')
-def resume_staged_import(request: StagedEsqRequest, connection: sqlite3.Connection = Depends(get_db)) -> dict:
-    from ..services.esq_stage import resume
+def resume_staged_import(request: StagedPackRequest, connection: sqlite3.Connection = Depends(get_db)) -> dict:
+    from ..services.pack_stage import resume
     return resume(connection, UPLOAD_DIR, request.stage_id)
 
 
 @router.post('/imports/staged/discard')
-def discard_staged_import(request: StagedEsqRequest, connection: sqlite3.Connection = Depends(get_db)) -> dict:
-    from ..services.esq_stage import discard
+def discard_staged_import(request: StagedPackRequest, connection: sqlite3.Connection = Depends(get_db)) -> dict:
+    from ..services.pack_stage import discard
     return discard(connection, UPLOAD_DIR, request.stage_id)
 
 
@@ -153,7 +153,7 @@ def question_bank_import_detail(
     connection: sqlite3.Connection = Depends(get_db),
 ) -> dict:
     row = connection.execute(
-        "SELECT * FROM import_jobs WHERE id = ? AND detected_format = 'esq-1.0'",
+        "SELECT * FROM import_jobs WHERE id = ? AND detected_format = 'bank-pack-v1'",
         (job_id,),
     ).fetchone()
     if row is None:
@@ -185,7 +185,7 @@ def publish_question_bank(
     connection: sqlite3.Connection = Depends(get_db),
 ) -> dict:
     row = connection.execute(
-        "SELECT * FROM import_jobs WHERE id = ? AND detected_format = 'esq-1.0'",
+        "SELECT * FROM import_jobs WHERE id = ? AND detected_format = 'bank-pack-v1'",
         (job_id,),
     ).fetchone()
     if row is None:
@@ -285,17 +285,9 @@ def export_question_bank(
         raise _error("EXPORT_FAILED", str(error)) from error
     return Response(
         content=content,
-        media_type="application/vnd.english-study-question-bank",
+        media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
-
-
-@router.get("/schema/{version}")
-def get_question_bank_schema(version: str) -> FileResponse:
-    if version != "1.0":
-        raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "不支持的 ESQ Schema 版本"})
-    schema_path = Path(__file__).resolve().parents[3] / "docs" / "schemas" / "esq-1.0.schema.json"
-    return FileResponse(schema_path, media_type="application/schema+json", filename=schema_path.name)
 
 
 @router.get("/assets/{package_id}/{content_version}/{asset_id}")

@@ -1,8 +1,6 @@
 """Install the public starter question banks on first launch.
 
-Bundled packages are ordinary ESQ files.  Keeping installation on top of the
-normal ESQ publisher means the starter data follows exactly the same schema,
-answer handling, and label import rules as a user-imported package.
+Bundled packages use the same lightweight zip bank-pack format as a user-imported package.
 """
 
 from __future__ import annotations
@@ -13,14 +11,14 @@ from typing import Any
 
 from ..config import ROOT_DIR
 from ..database import connect
-from .esq import load_esq_package, publish_package
+from .bank_pack import load_bank_pack, publish_package
 
 
 logger = logging.getLogger(__name__)
 
 BUNDLED_BANKS: tuple[tuple[str, str], ...] = (
-    ("postgraduate-english-one.esq", "考研英语一"),
-    ("postgraduate-english-two.esq", "考研英语二"),
+    ("postgraduate-english-one.zip", "考研英语一"),
+    ("postgraduate-english-two.zip", "考研英语二"),
 )
 BUNDLED_BANK_DIR = ROOT_DIR / "examples" / "bundled-banks"
 
@@ -129,7 +127,7 @@ def install_bundled_question_banks() -> list[dict[str, Any]]:
             logger.warning("内置题库文件缺失，已跳过：%s", filename)
             results.append({"fileName": filename, "status": "missing"})
             continue
-        package = load_esq_package(package_path)
+        package = load_bank_pack(package_path)
         manifest = package["manifest"]
         package_id = manifest["packageId"]
         content_version = manifest["contentVersion"]

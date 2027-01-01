@@ -11,7 +11,6 @@ function diagnosticContext(path: string, options: RequestInit) {
   if (pathname.startsWith('/ai/profiles')) return { module: 'settings' as const, event: `settings_${method.toLowerCase()}` }
   if (pathname.startsWith('/ai/')) return { module: 'ai' as const, event: `ai_${method.toLowerCase()}` }
   if (pathname.startsWith('/vocabulary')) return { module: 'vocabulary' as const, event: `vocabulary_${method.toLowerCase()}` }
-  if (pathname.startsWith('/remote-question-banks')) return { module: 'import' as const, event: `remote_question_bank_${method.toLowerCase()}` }
   if (pathname.startsWith('/updates')) return { module: 'update' as const, event: `update_${method.toLowerCase()}` }
   return null
 }

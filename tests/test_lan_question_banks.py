@@ -68,8 +68,9 @@ class SharingTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(data).hexdigest(), item['sha256'])
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             manifest = json.loads(archive.read('manifest.json'))
+            bank = json.loads(archive.read('bank.json'))
             self.assertEqual(manifest['packageId'], item['packageId'])
-            self.assertEqual(manifest['papers'][0]['paperKey'], 'paper-1')
+            self.assertEqual(bank['papers'][0]['paperKey'], 'paper-1')
         self.db.execute("UPDATE papers SET title='Synthetic update' WHERE id=100")
         self.db.commit()
         changed = banks.publish(self.db, True, [100])['packages'][0]
@@ -96,7 +97,7 @@ class SharingTests(unittest.TestCase):
 
     def test_failed_publish_keeps_previous_and_scope_is_explicit(self):
         first = banks.publish(self.db, True, [100])
-        with patch.object(banks.esq, 'export_package', side_effect=OSError('synthetic')):
+        with patch.object(banks.bank_pack, 'export_package', side_effect=OSError('synthetic')):
             response = self.client.put('/lan-sync/question-banks/sharing', json={'enabled': True, 'profile_ids': [100]})
         self.assertEqual(response.status_code, 422)
         self.assertEqual(banks.state(), first)
@@ -124,11 +125,11 @@ class SharingTests(unittest.TestCase):
 
     def test_disable_during_export_cancels_publication(self):
         first = banks.publish(self.db, True, [100])
-        original = banks.esq.export_package
+        original = banks.bank_pack.export_package
         def export(*args, **kwargs):
             banks.publish(self.db, False, [])
             return original(*args, **kwargs)
-        with patch.object(banks.esq, 'export_package', side_effect=export):
+        with patch.object(banks.bank_pack, 'export_package', side_effect=export):
             with self.assertRaises(HTTPException) as error:
                 banks.publish(self.db, True, [100])
         self.assertEqual(error.exception.status_code, 409)
@@ -136,7 +137,7 @@ class SharingTests(unittest.TestCase):
         self.assertEqual(banks.state()['packages'], first['packages'])
 
     def test_content_identity_survives_host_and_title_changes(self):
-        raw, _ = banks.esq.export_package(self.db, profile_id=100)
+        raw, _ = banks.bank_pack.export_package(self.db, profile_id=100)
         one, manifest = banks.canonical_package(raw, 'lan.bank.a', 'One')
         two, other = banks.canonical_package(raw, 'lan.bank.b', 'Two')
         self.assertNotEqual(one, two)

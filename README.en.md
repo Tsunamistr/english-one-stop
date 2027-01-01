@@ -62,7 +62,7 @@ The project follows a local-first approach: question banks, practice history, wr
 
 ### 📦 Open question banks
 
-Import Word question banks or use ESQ packages to import, export, and share collections between users. Personal practice history, wrong answers, vocabulary, chats, and API profiles are excluded from shared packages.
+Import Word question banks or use zip bank packages packages to import, export, and share collections between users. Personal practice history, wrong answers, vocabulary, chats, and API profiles are excluded from shared packages.
 
 ### 🤖 AI-assisted learning
 
@@ -78,7 +78,7 @@ Random practice selects complete units, options can be shuffled before each atte
 
 > Even with a limited set of questions, every new attempt should require reading, reasoning, and answering again—not simply recalling the correct option.
 
-The project currently ships `1.0.1`. The main practice, wrong-answer, vocabulary, AI-assistant, model-assisted import, LAN sync, and ESQ sharing workflows are available. Public CI and additional exam templates are still being developed.
+The project currently ships `1.0.1`. The main practice, wrong-answer, vocabulary, AI-assistant, model-assisted import, LAN sync, and zip bank packages sharing workflows are available. Public CI and additional exam templates are still being developed.
 
 ## Feature overview
 
@@ -91,7 +91,7 @@ The project currently ships `1.0.1`. The main practice, wrong-answer, vocabulary
 | Vocabulary | Right-click capture, translation after leaving practice, synonyms/antonyms/similar-form comparison |
 | Reading | RSS/Atom feeds, built-in full-text sources (six The Conversation channels + MIT Technology Review AI), exam-word overlap ranking, OPML import, article reader, select-to-look-up and add to vocabulary |
 | AI assistant | Multiple API profiles, multi-session chat, model sync, wrong-answer analysis, labels, and draft correction |
-| Question bank | Multiple bank profiles, recycle bin, Word/PDF drafts, answer/audio attachments, ESQ 1.1, batch import |
+| Question bank | Multiple bank profiles, recycle bin, Word/PDF drafts, answer/audio attachments, zip bank packages 1.1, batch import |
 | Data | Local storage, folder backup, Windows DPAPI encryption for API keys |
 
 ## Features in detail
@@ -211,7 +211,7 @@ The vocabulary book provides:
 - Add any http(s) RSS/Atom URL (optional display name) or import an OPML subscription list. The Sources dialog lets you pause/enable or delete feeds; deleting a feed removes its downloaded and saved articles.
 - Filter by source in the left rail, and by All / Unread / Saved plus title or summary search at the top. Save articles for later; opening an article marks it read automatically and you can toggle read/unread manually.
 - The reader uses a serif editorial layout with images, lists, quotes and tables, and keeps author, date, source, license and the original link. Select any English word or phrase to open the offline dictionary popup and add it to your vocabulary (reusing ECDICT and the FSRS review queue; words missing from the dictionary can be added and translated by AI in the background).
-- Feeds and cached articles live in the local SQLite database (included in backups). Article HTML is sanitised with a strict whitelist on ingest (scripts, event attributes and embedded frames are removed, relative links resolved, external links open in a new tab). Reading content is excluded from ESQ exports and LAN sharing by default.
+- Feeds and cached articles live in the local SQLite database (included in backups). Article HTML is sanitised with a strict whitelist on ingest (scripts, event attributes and embedded frames are removed, relative links resolved, external links open in a new tab). Reading content is excluded from zip bank packages exports and LAN sharing by default.
 
 ### 5. AI learning assistant and model settings
 
@@ -276,14 +276,14 @@ For large local collections, use the resumable batch tool:
 
 It supports discovery, answer/audio pairing, full-model verification, retry with backoff, resume state, and content-hash deduplication. Validate a small sample before a large run.
 
-### 8. ESQ 1.1 sharing format
+### 8. zip bank packages 1.1 sharing format
 
 `.esq` is a shareable question-bank package made of a ZIP archive and UTF-8 JSON. It is designed to move a bank between users without relying on local SQLite IDs.
 
 Format highlights:
 
 - One package may contain multiple years.
-- ESQ 1.1 adds exam type, month, set number, and listening-track metadata while remaining backward-compatible with ESQ 1.0.
+- zip bank packages 1.1 adds exam type, month, set number, and listening-track metadata while remaining backward-compatible with zip bank packages 1.0.
 - Stable `packageId`, `paperKey`, `unitKey`, and `questionKey`.
 - Standard answers included by default.
 - Optional AI labels.
@@ -303,7 +303,7 @@ Share packages do not contain:
 Read the format documentation, schema, example package, and validator:
 
 - [Question-bank format](docs/question-bank-format.md)
-- [ESQ 1.0 JSON Schema](docs/schemas/esq-1.0.schema.json)
+- [zip bank packages 1.0 JSON Schema](docs/schemas/esq-1.0.schema.json)
 - [Demo package](examples/demo-bank.esq)
 - [CLI validator](tools/validate_question_bank.py)
 
@@ -318,15 +318,15 @@ Validate a custom package:
 The repository now includes two ready-to-practice starter banks:
 **Postgraduate English I (2002 & 2010-2026, content version 1.1.0)** and
 **Postgraduate English II (2010-2025, content version 1.1.2 with locked AI
-labels)**. On first launch, the app validates and installs both ESQ
+labels)**. On first launch, the app validates and installs both zip bank packages
 packages automatically. Later launches use the package ID and content version
 as an idempotency key, so papers are not duplicated and personal practice data
 is not overwritten. Switch banks from the home or question-bank page, and keep
-adding other ESQ, Word, or PDF banks as needed.
+adding other zip bank packages, Word, or PDF banks as needed.
 
 The bundled banks are independent content packages and are not covered by the
 repository's GPL-3.0-only code license. Their source, usage notice, and content
-licensing boundaries are defined by each ESQ package's `manifest.json` and
+licensing boundaries are defined by each zip bank packages package's `manifest.json` and
 included notices.
 
 ### Verified environment
@@ -397,7 +397,7 @@ Default data layout:
 backend/data/
 ├── question_bank.db       # SQLite bank, practice, wrong answers, vocabulary, model profiles
 ├── uploads/               # Imported Word/PDF files
-└── question_banks/        # ESQ packages and media
+└── question_banks/        # zip bank packages packages and media
 ```
 
 - The service listens on `127.0.0.1` by default and has no account system.
@@ -419,7 +419,7 @@ flowchart LR
     A["Vue 3 + Vite frontend"] -->|"HTTP /api"| B["Local FastAPI service"]
     B --> C["Local SQLite database"]
     B --> D["Word / PDF parser"]
-    B --> E["ESQ import/export"]
+    B --> E["zip bank packages import/export"]
     B -.optional.-> F["User-configured AI API"]
 ```
 
@@ -429,7 +429,7 @@ Repository layout:
 backend/
   app/
     routers/       # practice, wrong answers, vocabulary, AI, imports, banks
-    services/      # parsing, grading, translation, labels, ESQ
+    services/      # parsing, grading, translation, labels, zip bank packages
     data/          # local runtime data (ignored)
 frontend/
   src/
@@ -466,7 +466,7 @@ Core workflows already available:
 - Multiple API profiles and model-catalog synchronization
 - Multiple bank profiles, one recycle bin, and batch paper management
 - Visual Word/PDF draft review, model-assisted import, and resumable batch import
-- Postgraduate English II, CET objective formats, and ESQ 1.1 sharing
+- Postgraduate English II, CET objective formats, and zip bank packages 1.1 sharing
 - GPL-3.0-only code license and author metadata
 
 Remaining improvements:
@@ -477,14 +477,14 @@ Remaining improvements:
 
 ## Contributing question banks and code
 
-Code, parser fixes, UI improvements, and legally shareable ESQ packages are welcome. A question-bank contribution should state:
+Code, parser fixes, UI improvements, and legally shareable zip bank packages packages are welcome. A question-bank contribution should state:
 
 - Source and curation method
 - Package license
 - Whether it includes answers, media, or AI labels
 - Whether redistribution is allowed
 
-Code contributions follow GPL-3.0-only. Question-bank content does not automatically inherit the code license; use the `license` and `source` declarations in each ESQ `manifest.json`.
+Code contributions follow GPL-3.0-only. Question-bank content does not automatically inherit the code license; use the `license` and `source` declarations in each zip bank packages `manifest.json`.
 
 <a id="sponsor"></a>
 <h2><img src="docs/assets/fastai-icon.png" alt="FastAI icon" height="40" valign="middle"> FastAI model sponsor</h2>
@@ -508,4 +508,4 @@ Author and maintainer: **往事随风k**
 
 The program code is released under the [GNU General Public License v3.0 only](LICENSE). See [AUTHORS.md](AUTHORS.md) and [NOTICE.md](NOTICE.md) for authorship and third-party notices.
 
-Question banks, question text, answers, AI labels, and ESQ packages may have independent sources and permissions. Confirm that you have the necessary rights before using or sharing a package.
+Question banks, question text, answers, AI labels, and zip bank packages packages may have independent sources and permissions. Confirm that you have the necessary rights before using or sharing a package.

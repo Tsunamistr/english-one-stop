@@ -256,7 +256,7 @@ onMounted(load)
     <header class="page-head">
       <div>
         <h1>Writing</h1>
-        <p class="lead subjective-lead">Maintain reference answers and rubrics for writing and translation questions, and bind them to papers. Import whole-paper packages from Import → Whole paper.</p>
+        <p class="lead subjective-lead">Maintain reference answers and rubrics for writing and translation questions, and bind them to papers. Import paper packs from Import → Paper pack.</p>
       </div>
       <div class="subjective-head-actions">
         <RouterLink class="button secondary" to="/imports"><Upload :size="17" />Import paper</RouterLink>
@@ -287,7 +287,7 @@ onMounted(load)
     <div v-else-if="!filteredQuestions.length" class="card empty subjective-empty">
       <span class="empty-icon" aria-hidden="true"><PenLine :size="24" /></span>
       <strong>{{ questions.length ? 'No questions match this filter' : 'No writing questions yet' }}</strong>
-      <p>Add an essay or translation question manually, or import a whole-paper package (objective + writing in one go), or a writing-only supplement package.</p>
+      <p>Add an essay or translation question manually, or import a paper pack (objective + writing in one go), or a writing-only supplement pack.</p>
       <div class="subjective-empty-actions">
         <button class="button compact" type="button" @click="startCreate"><Plus :size="16" />New question</button>
         <RouterLink class="button secondary compact" to="/imports"><Upload :size="16" />Import paper</RouterLink>

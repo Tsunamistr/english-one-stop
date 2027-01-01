@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import CommunityLinks from '../components/CommunityLinks.vue'
-import RemoteQuestionBanksPanel from '../components/RemoteQuestionBanksPanel.vue'
 import SettingsSubpageHeader from '../components/SettingsSubpageHeader.vue'
 import { Download, FolderOpen, PackageCheck, RefreshCw, ShieldCheck } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
@@ -111,8 +110,8 @@ onMounted(loadStatus)
   <div class="page updates-page">
     <SettingsSubpageHeader
       :icon="Download"
-      :title="t('Updates & remote banks', '更新与远程题库')"
-      :subtitle="t('Keep the app up to date and browse shared question-bank packages.', '保持程序更新，并浏览可下载的共享题库包。')"
+      :title="t('Updates', '程序更新')"
+      :subtitle="t('Keep the app up to date and verify each release before installing.', '保持程序更新，安装前核对每个版本的校验信息。')"
     >
       <template #actions>
         <span v-if="status" class="version-pill"><span>{{ t('Version', '当前') }}</span><strong>{{ status.currentVersion }}</strong><em>({{ status.currentVersionCode }})</em></span>
@@ -122,14 +121,6 @@ onMounted(loadStatus)
 
     <div v-if="error" class="warning" role="alert">{{ error }}</div>
     <div v-if="notice" class="settings-success" role="status"><PackageCheck :size="17" />{{ notice }}</div>
-
-    <section id="question-banks" class="card update-source-card" aria-labelledby="remote-banks-title">
-      <header class="update-section-heading">
-        <span class="update-icon" aria-hidden="true"><PackageCheck :size="20" /></span>
-        <div><h2 id="remote-banks-title">{{ t('Remote question-bank catalog', '远程题库目录') }}</h2><p>{{ t('Browse trusted ESQ packages, then create import drafts for the ones you choose.', '浏览可信的 ESQ 题库包，为选中的题库建立导入草稿。') }}</p></div>
-      </header>
-      <RemoteQuestionBanksPanel embedded />
-    </section>
 
     <section class="card update-card" data-update-section="update">
       <header class="update-section-heading">

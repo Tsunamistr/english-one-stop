@@ -62,7 +62,7 @@ const ERROR_TEXT: Record<string, [string, string]> = {
   paper_package_external_key_conflict: ['This paper key is already used by another paper.', '该试卷标识已被其他试卷使用。'],
   paper_package_target_missing: ['The paper to update no longer exists or was moved to Trash.', '要更新的试卷不存在或已移入回收站。'],
   paper_package_safety_snapshot_failed: ['Could not create a safety snapshot before updating. No changes were made.', '更新前无法创建安全快照，未做任何修改。'],
-  paper_package_import_failed: ['The whole-paper package could not be imported.', '整卷格式包导入失败。'],
+  paper_package_import_failed: ['The paper pack could not be imported.', '整卷包导入失败。'],
 }
 
 export function apiErrorText(error: unknown, fallback?: string): string {

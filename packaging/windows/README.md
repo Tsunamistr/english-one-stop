@@ -14,8 +14,8 @@ Frozen user data stays in LOCALAPPDATA/EnglishPracticeMachinePublic, separate
 from internal data. No legacy data migration is performed by this variant.
 ENGLISH_PRACTICE_DATA_DIR and ENGLISH_PRACTICE_PORT can isolate acceptance runs.
 
-Only frontend assets, the ESQ schema, the Word converter and the two public
-starter banks are bundled. Never include backend/data, private banks, logs,
+Only frontend assets, the Word converter and the two public starter banks
+(zip packages) are bundled. Never include backend/data, private banks, logs,
 credentials or development evidence. GitHub publication remains a separate step.
 
 Resource lookup follows the existing internal freezer and
