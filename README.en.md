@@ -99,6 +99,8 @@ Click the date leaf in the top-right corner to open the full-year check-in calen
 .\start.ps1
 ```
 
+After setup, you can also double-click **`启动英语一站式.bat`** in the project root: it starts the server in the background and opens the browser, or simply opens the page if the app is already running.
+
 Development mode:
 
 ```powershell
