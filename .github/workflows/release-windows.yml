@@ -166,12 +166,12 @@ jobs:
           VERSION_NAME: ${{ inputs.version_name }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
-          $notes = if ($env:RELEASE_NOTES) { $env:RELEASE_NOTES } else { "英语刷题机 Windows 公测版 $env:VERSION_NAME" }
+          $notes = if ($env:RELEASE_NOTES) { $env:RELEASE_NOTES } else { "英语一站式 Windows 发布版 $env:VERSION_NAME" }
           gh release create "$env:TAG" `
             (Join-Path $env:RUNNER_TEMP "english-practice-machine-windows.zip") `
             (Join-Path $env:RUNNER_TEMP "english-practice-machine-windows-$env:VERSION_NAME-setup.exe") `
             (Join-Path $env:RUNNER_TEMP "windows-update.json") `
-            --title "英语刷题机 $env:VERSION_NAME" `
+            --title "英语一站式 $env:VERSION_NAME" `
             --notes "$notes"
 
       - name: Summary

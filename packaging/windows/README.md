@@ -9,14 +9,15 @@ python -m PyInstaller --distpath outputs/windows-public/dist --workpath outputs/
 
 Use a new output directory per candidate; do not overwrite a running build.
 The entry point is EnglishPracticeMachinePublic/EnglishPracticeMachinePublic.exe.
-The public launcher uses port 8775, LAN HTTP 8776 and pinned TLS 8777.
+The public launcher uses local port 8775 (127.0.0.1).
 Frozen user data stays in LOCALAPPDATA/EnglishPracticeMachinePublic, separate
 from internal data. No legacy data migration is performed by this variant.
 ENGLISH_PRACTICE_DATA_DIR and ENGLISH_PRACTICE_PORT can isolate acceptance runs.
 
-Only frontend assets, the Word converter and the two public starter banks
-(zip packages) are bundled. Never include backend/data, private banks, logs,
-credentials or development evidence. GitHub publication remains a separate step.
+Only frontend assets, the Word converter, paper-recognition prompt templates and
+the two public starter banks (zip packages) are bundled. Never include
+backend/data, private banks, logs, credentials or development evidence. GitHub
+publication remains a separate step.
 
 Resource lookup follows the existing internal freezer and
 https://pyinstaller.org/en/v6.22.0/runtime-information.html .
